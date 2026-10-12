@@ -261,7 +261,7 @@ export async function setStudentStatusAction(userId: string, status: unknown): P
   } catch (e) { return fail(e); }
 }
 
-const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
+const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
 export async function adjustCreditAction(input: unknown): Promise<Result> {
   try {
     const actor = await guard("credit-adjust");
@@ -720,5 +720,40 @@ export async function markContactHandledAction(id: string): Promise<Result> {
     await audit({ actorId: actor.id, action: "contact.handled", entity: "ContactMessage", entityId: id });
     refreshAll();
     return { ok: true, message: "Marked as done." };
+  } catch (e) { return fail(e); }
+}
+
+// ───────────────── Mock attempts: reset so the student can retake ─────────────────
+
+const resetSchema = z.object({ attemptId: z.string(), restoreCredit: z.boolean(), reason: z.string().trim().min(3, "Say why, so the record makes sense later.").max(300) });
+
+/**
+ * Takes a student's attempt on a mock away so they can sit that mock again. The attempt is copied to the archive first (nothing is lost),
+ * and when asked, the credit it used is given back. The student's own mock list then shows the mock as not started.
+ */
+export async function resetMockAttemptAction(input: unknown): Promise<Result> {
+  try {
+    const actor = await guard("mock-reset");
+    const p = resetSchema.parse(input);
+    const att = await db.mockAttempt.findUnique({ where: { id: p.attemptId }, include: { mock: { select: { title: true, isTest: true } }, responses: true, user: { select: { isDemo: true } } } });
+    if (!att) throw new AdminError("That attempt no longer exists.");
+    if (actor.isDemo && !att.user.isDemo) throw new AdminError("The demo admin can only work with demo data.");
+    const { adjustCredit, lockUser } = await import("@/server/credits");
+    const kind = att.mock.isTest ? "SNAP_TEST_MOCK" : "SNAP_MOCK";
+    await db.$transaction(async (tx) => {
+      await lockUser(tx, att.userId);
+      await tx.mockAttemptArchive.create({
+        data: {
+          userId: att.userId, mockId: att.mockId, mockTitle: att.mock.title, startedAt: att.startedAt, submittedAt: att.submittedAt, score: att.score, correctCount: att.correctCount, wrongCount: att.wrongCount, skippedCount: att.skippedCount, tabSwitches: att.tabSwitches,
+          responses: att.responses.map((r) => ({ questionId: r.questionId, choice: r.choice, marked: r.marked, visited: r.visited, timeSec: r.timeSec, changes: r.changes })),
+          creditRestored: p.restoreCredit, reason: p.reason, resetById: actor.id,
+        },
+      });
+      await tx.mockAttempt.delete({ where: { id: att.id } });
+      if (p.restoreCredit) await adjustCredit(tx, { userId: att.userId, kind, delta: 1, reason: `Mock reset: ${att.mock.title}. ${p.reason}`, createdById: actor.id });
+    });
+    await audit({ actorId: actor.id, action: "mock.reset", entity: "User", entityId: att.userId, after: { mock: att.mock.title, restoreCredit: p.restoreCredit, reason: p.reason } });
+    refreshAll();
+    return { ok: true, message: p.restoreCredit ? "Attempt cleared and the credit given back. They can take the mock again." : "Attempt cleared. They will need a credit to start it again." };
   } catch (e) { return fail(e); }
 }

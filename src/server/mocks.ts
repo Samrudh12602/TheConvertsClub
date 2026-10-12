@@ -65,8 +65,8 @@ export async function finalizeAttempt(attemptId: string) {
   return db.mockAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { mock: { include: { questions: { include: { section: true }, orderBy: { number: "asc" } } } }, responses: true } });
 }
 
-const toQInfo = (q: { id: string; number: number; section: { name: string }; topic: string | null; correct: number; marks: number; negative: number }): QInfo => ({ id: q.id, number: q.number, sectionName: q.section.name, topic: q.topic, correct: q.correct, marks: q.marks, negative: q.negative });
-const toRInfo = (r: { questionId: string; choice: number | null; marked: boolean; visited: boolean; timeSec: number; changes: number }): RInfo => ({ questionId: r.questionId, choice: r.choice, marked: r.marked, visited: r.visited, timeSec: r.timeSec, changes: r.changes });
+export const toQInfo = (q: { id: string; number: number; section: { name: string }; topic: string | null; correct: number; marks: number; negative: number }): QInfo => ({ id: q.id, number: q.number, sectionName: q.section.name, topic: q.topic, correct: q.correct, marks: q.marks, negative: q.negative });
+export const toRInfo = (r: { questionId: string; choice: number | null; marked: boolean; visited: boolean; timeSec: number; changes: number }): RInfo => ({ questionId: r.questionId, choice: r.choice, marked: r.marked, visited: r.visited, timeSec: r.timeSec, changes: r.changes });
 
 /** Starts the attempt (using one credit) or returns the one already running. A mock can be taken once per student. */
 export async function startAttempt(userId: string, slug: string) {

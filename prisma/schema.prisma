@@ -1198,6 +1198,30 @@ model MockAttempt {
   @@index([mockId, status])
 }
 
+/// A mock attempt the admin reset so the student can retake the mock. The attempt is copied here first, so nothing is lost.
+/// Plain strings and JSON, no relations, so it survives a mock or a student being deleted.
+model MockAttemptArchive {
+  id             String    @id @default(cuid())
+  userId         String
+  mockId         String
+  mockTitle      String
+  startedAt      DateTime
+  submittedAt    DateTime?
+  score          Float?
+  correctCount   Int?
+  wrongCount     Int?
+  skippedCount   Int?
+  tabSwitches    Int       @default(0)
+  /// [{ questionId, choice, marked, visited, timeSec, changes }]
+  responses      Json
+  creditRestored Boolean
+  reason         String
+  resetById      String?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
 model MockResponse {
   id         String       @id @default(cuid())
   attemptId  String

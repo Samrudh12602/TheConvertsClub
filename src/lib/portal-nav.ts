@@ -148,6 +148,7 @@ export const adminPortal: PortalConfig = {
     { pattern: /^\/admin\/calendar$/, title: "Schedule", sub: "Delivery · Week calendar" },
     { pattern: /^\/admin\/profile$/, title: "Your profile", sub: "Account · Profile" },
     { pattern: /^\/admin\/students\/[^/]+$/, title: "Student", sub: "People · Students", crumb: "People · Students" },
+    { pattern: /^\/admin\/students\/[^/]+\/mocks\/[^/]+$/, title: "Mock analysis", sub: "People · Students", crumb: "People · Students" },
     { pattern: /^\/admin\/mentors\/[^/]+$/, title: "Mentor", sub: "People · Mentors", crumb: "People · Mentors" },
   ],
 };
