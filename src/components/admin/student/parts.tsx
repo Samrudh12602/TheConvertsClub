@@ -61,16 +61,16 @@ export function StudentHero({ student, plans, completeness, joined }: { student:
   );
 }
 
-/** Mock results over time, as a percentage of the marks, with a line at 50%. */
-export function PctTrend({ points }: { points: { label: string; pct: number }[] }) {
-  const w = 640, h = 210, padX = 34, padT = 22, padB = 34;
+/** Mock results over time: the score out of the total on each point, the percentage under it, and a line at 50%. */
+export function PctTrend({ points }: { points: { label: string; pct: number; score: number; max: number }[] }) {
+  const w = 640, h = 210, padX = 34, padT = 34, padB = 34;
   const x = (i: number) => padX + (points.length === 1 ? (w - 2 * padX) / 2 : (i / (points.length - 1)) * (w - 2 * padX));
   const y = (v: number) => padT + (1 - v / 100) * (h - padT - padB);
   if (points.length === 0) return <p className="py-8 text-center text-[12.5px] text-ink-faint">The trend line appears after the first finished mock.</p>;
   const pts = points.map((p, i) => [x(i), y(p.pct)] as const);
   const line = smoothPath(pts);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={`Mock scores: ${points.map((p) => `${p.label} ${p.pct} percent`).join(", ")}`}>
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={`Mock scores: ${points.map((p) => `${p.label} ${p.score} out of ${p.max}, ${p.pct} percent`).join(", ")}`}>
       <defs><linearGradient id="pct-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--color-oxblood)" stopOpacity="0.28" /><stop offset="100%" stopColor="var(--color-oxblood)" stopOpacity="0" /></linearGradient></defs>
       {[0, 25, 50, 75, 100].map((g) => <g key={g}><line x1={padX} x2={w - padX} y1={y(g)} y2={y(g)} stroke={g === 50 ? "var(--color-teal)" : "var(--color-line-soft)"} strokeDasharray={g === 50 ? "5 5" : "3 5"} /><text x={4} y={y(g)} fontSize="9.5" dominantBaseline="middle" fill="var(--color-ink-faint)">{g}%</text></g>)}
       {points.length > 1 && <path d={`${line} L${pts[pts.length - 1][0]},${h - padB} L${pts[0][0]},${h - padB} Z`} fill="url(#pct-fill)" />}
@@ -78,7 +78,8 @@ export function PctTrend({ points }: { points: { label: string; pct: number }[] 
       {points.map((p, i) => (
         <g key={i}>
           <circle cx={x(i)} cy={y(p.pct)} r="5" fill="var(--color-card)" stroke="var(--color-oxblood)" strokeWidth="2.6" />
-          <text x={x(i)} y={y(p.pct) - 11} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--color-ink)">{p.pct}%</text>
+          <text x={x(i)} y={y(p.pct) - 22} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--color-ink)">{p.score} / {p.max}</text>
+          <text x={x(i)} y={y(p.pct) - 10} textAnchor="middle" fontSize="10" fill="var(--color-ink-muted)">{p.pct}%</text>
           <text x={x(i)} y={h - 10} textAnchor="middle" fontSize="9.5" fill="var(--color-ink-faint)">{p.label.length > 14 ? `${p.label.slice(0, 13)}…` : p.label}</text>
         </g>
       ))}

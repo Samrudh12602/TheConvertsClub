@@ -131,7 +131,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   <span className="min-w-0">
                     <span className="flex items-baseline justify-between text-[11px] text-ink-faint"><span>Mocks</span><span><b className="tnum text-ink">{r.finished}</b> finished{r.started > r.finished ? ` · ${r.started - r.finished} running` : ""}</span></span>
                     <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line-soft"><span className="block h-full rounded-full bg-gradient-to-r from-indigo to-[#6a68c8]" style={{ width: `${r.started ? Math.round((r.finished / r.started) * 100) : 0}%` }} /></span>
-                    <span className="mt-1 block text-[11.5px] text-ink-muted">{r.avg !== null ? <>Average score <b className="tnum text-ink">{r.avg.toFixed(1)}</b></> : "No finished mock yet"}</span>
+                    <span className="mt-1 block text-[11.5px] text-ink-muted">{r.avg !== null ? <>Average <b className="tnum text-ink">{r.avg.toFixed(1)}</b> marks</> : "No finished mock yet"}</span>
                   </span>
                   <span className="grid grid-cols-2 gap-2 text-center">
                     <span className="rounded-lg bg-gold-tint px-2 py-1.5"><b className="tnum block text-[15px] leading-none text-gold-deep">{Math.max(0, r.credits)}</b><span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-gold-deep/80">credits</span></span>

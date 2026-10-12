@@ -23,6 +23,8 @@ describe("summariseProgress", () => {
     expect(s.bestPct).toBe(75);
     expect(s.latestPct).toBe(75);
     expect(s.improvement).toBe(25);
+    expect(s.trend.map((t) => [t.score, t.max])).toEqual([[30, 60], [45, 60]]);
+    expect([s.avgScore, s.avgMax, s.bestScore, s.latestScore, s.latestMax]).toEqual([37.5, 60, 45, 45, 60]);
   });
   it("has no improvement figure from a single attempt", () => expect(summariseProgress([attempt("1", "2026-10-10T00:00:00Z", 30, [])]).improvement).toBeNull());
   it("a score below zero counts as zero percent, never negative", () => expect(summariseProgress([attempt("1", "2026-10-10T00:00:00Z", -4, [])]).trend[0].pct).toBe(0));

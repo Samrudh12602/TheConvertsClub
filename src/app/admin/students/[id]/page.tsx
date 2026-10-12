@@ -82,7 +82,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
     ]);
     const sm = m.summary;
     const events: ActivityItem[] = [
-      ...m.rows.filter((r) => r.state === "finished").map((r) => ({ kind: "mock" as const, at: r.submittedAt ?? r.startedAt ?? "", title: `Finished ${r.title}`, sub: `${r.pct}% · ${r.correct} right, ${r.wrong} wrong`, href: `/admin/students/${id}/mocks/${r.attemptId}` })),
+      ...m.rows.filter((r) => r.state === "finished").map((r) => ({ kind: "mock" as const, at: r.submittedAt ?? r.startedAt ?? "", title: `Finished ${r.title}`, sub: `${r.score} / ${r.maxScore} (${r.pct}%) · ${r.correct} right, ${r.wrong} wrong`, href: `/admin/students/${id}/mocks/${r.attemptId}` })),
       ...m.rows.filter((r) => r.state === "in-progress").map((r) => ({ kind: "mock" as const, at: r.startedAt ?? "", title: `Started ${r.title}`, sub: "In progress", href: `/admin/students/${id}?tab=mocks` })),
       ...orders.filter((o) => o.status !== "CREATED").slice(0, 5).map((o) => ({ kind: "order" as const, at: o.createdAt.toISOString(), title: `${o.status === "REFUNDED" ? "Refunded" : "Bought"} ${o.product.name}`, sub: formatPaise(o.amountPaise), href: `/admin/students/${id}?tab=payments` })),
       ...feedback.slice(0, 3).map((f) => ({ kind: "contact" as const, at: f.at, title: `Feedback from ${f.mentor}`, sub: `${f.kind} · ${f.overall.toFixed(1)}/10`, href: `/admin/students/${id}?tab=feedback` })),
@@ -92,14 +92,14 @@ export default async function StudentDetail({ params, searchParams }: { params: 
       <>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <StatTile tone="indigo" label="Mocks finished" value={`${sm.finished} / ${m.rows.length}`} sub={m.rows.some((r) => r.state === "in-progress") ? "One is running now" : "Of the published mocks"} icon={<FileCheck2 />} />
-          <StatTile tone="oxblood" label="Average score" value={sm.avgPct !== null ? `${sm.avgPct}%` : "—"} sub={sm.bestPct !== null ? `Best ${sm.bestPct}% · latest ${sm.latestPct}%` : "After the first mock"} icon={<Target />} series={sm.trend.map((t) => t.pct)} />
-          <StatTile tone="teal" label="Improvement" value={sm.improvement !== null ? `${sm.improvement > 0 ? "+" : ""}${sm.improvement} pts` : "—"} sub={sm.improvement !== null ? "First mock to latest" : "Needs two finished mocks"} icon={<TrendingUp />} />
+          <StatTile tone="oxblood" label="Average score" value={sm.avgScore !== null ? `${sm.avgScore} / ${sm.avgMax}` : "—"} sub={sm.avgPct !== null ? `${sm.avgPct}% · best ${sm.bestScore}/${sm.bestMax} · latest ${sm.latestScore}/${sm.latestMax}` : "After the first mock"} icon={<Target />} series={sm.trend.map((t) => t.pct)} />
+          <StatTile tone="teal" label="Improvement" value={sm.improvement !== null ? `${sm.improvement > 0 ? "+" : ""}${sm.improvement} pts` : "—"} sub={sm.improvement !== null ? "Percentage points, first mock to latest" : "Needs two finished mocks"} icon={<TrendingUp />} />
           <StatTile tone="gold" label="Mock credits left" value={mockCredits} sub={`${creditSummary.SNAP_TEST_MOCK?.available ?? 0} test mock`} icon={<Wallet />} />
           <StatTile tone="green" label="Paid so far" value={compactInr(paid)} sub={`${orders.filter((o) => o.status === "PAID").length} order${orders.filter((o) => o.status === "PAID").length === 1 ? "" : "s"}`} icon={<IndianRupee />} />
-          <StatTile tone="plum" label="Accuracy" value={sm.avgAccuracy !== null ? `${sm.avgAccuracy}%` : "—"} sub="Of the questions attempted" icon={<Percent />} />
+          <StatTile tone="plum" label="Accuracy" value={sm.avgAccuracy !== null ? `${sm.avgAccuracy}%` : "—"} sub="Right answers out of those attempted" icon={<Percent />} />
         </div>
         <Section cols={460}>
-          <Panel title="Progress across mocks" flush={false} action={<Link href={`/admin/students/${id}?tab=mocks`} className="text-xs font-semibold">All mocks</Link>}><PctTrend points={sm.trend.map((t) => ({ label: t.title, pct: t.pct }))} /></Panel>
+          <Panel title="Progress across mocks" flush={false} action={<Link href={`/admin/students/${id}?tab=mocks`} className="text-xs font-semibold">All mocks</Link>}><PctTrend points={sm.trend.map((t) => ({ label: t.title, pct: t.pct, score: t.score, max: t.max }))} /></Panel>
           <Panel title="Recent activity" flush={false}><ActivityFeed items={events} now={now} /></Panel>
         </Section>
         <Section cols={460}>
@@ -126,10 +126,10 @@ export default async function StudentDetail({ params, searchParams }: { params: 
       <>
         <div className="grid gap-3 sm:grid-cols-3">
           <StatTile tone="indigo" label="Finished" value={`${sm.finished} / ${m.rows.length}`} icon={<FileCheck2 />} />
-          <StatTile tone="oxblood" label="Average / best" value={sm.avgPct !== null ? `${sm.avgPct}% / ${sm.bestPct}%` : "—"} icon={<Target />} />
+          <StatTile tone="oxblood" label="Average score" value={sm.avgScore !== null ? `${sm.avgScore} / ${sm.avgMax}` : "—"} sub={sm.avgPct !== null ? `${sm.avgPct}% · best ${sm.bestScore} / ${sm.bestMax} (${sm.bestPct}%)` : "After the first mock"} icon={<Target />} />
           <StatTile tone="gold" label="Credits left" value={mockCredits} sub="Give more in the Credits tab" icon={<Wallet />} />
         </div>
-        <Panel title="Score trend" flush={false}><PctTrend points={sm.trend.map((t) => ({ label: t.title, pct: t.pct }))} /></Panel>
+        <Panel title="Score trend" flush={false}><PctTrend points={sm.trend.map((t) => ({ label: t.title, pct: t.pct, score: t.score, max: t.max }))} /></Panel>
         <Panel title="Every mock" flush={false}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left text-[12.5px]">
@@ -151,7 +151,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
           </div>
         </Panel>
         <Section cols={420}>
-          <Panel title="Sections, on average" flush={false}>{sm.sections.length ? <HBars items={sm.sections.map((s) => ({ label: s.name, value: s.pct, text: `${s.pct}%`, sub: `${s.correct}/${s.total} right` }))} /> : <p className="text-[12.5px] text-ink-faint">Appears after the first finished mock.</p>}</Panel>
+          <Panel title="Sections, on average" flush={false}>{sm.sections.length ? <HBars items={sm.sections.map((s) => ({ label: s.name, value: s.pct, text: `${s.score} / ${s.max} · ${s.pct}%`, sub: `${s.correct}/${s.total} right` }))} /> : <p className="text-[12.5px] text-ink-faint">Appears after the first finished mock.</p>}</Panel>
           <Panel title="Topics to work on" flush={false}>{sm.weakTopics.length ? <HBars items={sm.weakTopics.map((t) => ({ label: t.name, value: 100 - t.pct, text: `${t.pct}% right`, sub: `${t.correct}/${t.total}` }))} tone="oxblood" /> : <p className="text-[12.5px] text-ink-faint">Nothing stands out yet.</p>}</Panel>
         </Section>
         {m.archived.length > 0 && (
