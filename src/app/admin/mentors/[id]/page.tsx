@@ -218,7 +218,6 @@ export default async function MentorDetail({ params, searchParams }: { params: P
         <Panel title="Terms accepted" flush={false}><LegalRecord userId={m.userId} role="MENTOR" /></Panel>
 
 
-          <Panel title="Terms accepted" flush={false}><LegalRecord userId={m.userId} role="MENTOR" /></Panel>
         </>
       )}
     </PortalPage>
