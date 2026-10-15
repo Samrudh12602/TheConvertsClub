@@ -7,12 +7,15 @@ export async function ensurePersona() {
   if (existing) {
     if (!existing.isDemo || existing.role !== "STUDENT") throw new Error("The test student address is taken by a real account.");
     if (existing.status !== "ACTIVE" || existing.deletedAt) return db.user.update({ where: { id: existing.id }, data: { status: "ACTIVE", deletedAt: null } });
+    const sp = await db.studentProfile.findUnique({ where: { userId: existing.id }, select: { welcomedAt: true, onboardedAt: true } });
+    if (!sp) await db.studentProfile.create({ data: { userId: existing.id, welcomedAt: new Date(), onboardedAt: new Date(), targetInstitutes: [], weakAreas: [] } });
+    else if (!sp.welcomedAt || !sp.onboardedAt) await db.studentProfile.update({ where: { userId: existing.id }, data: { welcomedAt: sp.welcomedAt ?? new Date(), onboardedAt: sp.onboardedAt ?? new Date() } });
     return existing;
   }
   return db.user.create({
     data: {
       email: PERSONA_EMAIL, name: PERSONA_NAME, role: "STUDENT", isDemo: true, status: "ACTIVE", emailVerified: new Date(),
-      studentProfile: { create: { onboardedAt: new Date(), onboardingStep: 5, targetInstitutes: ["IIM Ahmedabad", "XLRI"], weakAreas: [] } },
+      studentProfile: { create: { welcomedAt: new Date(), onboardedAt: new Date(), onboardingStep: 5, targetInstitutes: ["IIM Ahmedabad", "XLRI"], weakAreas: [] } },
     },
   });
 }
