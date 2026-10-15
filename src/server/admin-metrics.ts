@@ -197,9 +197,8 @@ export interface GuidanceRequest { key: string; userId: string; kind: (typeof GU
 
 const SLUG_FOR_KIND = { TRIAL_GUIDANCE: "guidance-call", STRATEGY_DIRECT: "strategy-call" } as const;
 
-/** One-to-one guidance calls that are paid for and not yet marked as called, newest first, with the number to ring. */
-export async function loadGuidanceRequests(db: Client): Promise<GuidanceRequest[]> {
-  const rows = await db.creditLedger.groupBy({ by: ["userId", "kind"], _sum: { delta: true }, where: { kind: { in: [...GUIDANCE_KINDS] } } });
+async function collectCalls(db: Client, userWhere: { userId?: string }): Promise<GuidanceRequest[]> {
+  const rows = await db.creditLedger.groupBy({ by: ["userId", "kind"], _sum: { delta: true }, where: { kind: { in: [...GUIDANCE_KINDS] }, ...userWhere } });
   const pending = rows.filter((r) => (r._sum.delta ?? 0) > 0) as { userId: string; kind: (typeof GUIDANCE_KINDS)[number]; _sum: { delta: number | null } }[];
   const out: GuidanceRequest[] = [];
   for (const r of pending) {
@@ -212,6 +211,19 @@ export async function loadGuidanceRequests(db: Client): Promise<GuidanceRequest[
       const slots = Array.isArray(b?.proposedSlots) ? (b!.proposedSlots as unknown[]).filter((x): x is string => typeof x === "string") : [];
       out.push({ key: o.id, userId: r.userId, kind: r.kind, name: o.guestName, email: o.guestEmail, phone: o.guestPhone, product: o.product.name, paidAt: o.createdAt.toISOString(), schedule: { status: b?.status ?? "NEEDS_SLOTS", slots, scheduledAt: b?.scheduledAt?.toISOString() ?? null, studentNote: b?.studentNote ?? null } });
     }
+  }
+  return out;
+}
+
+/**
+ * One-to-one guidance calls that are paid for and not yet marked as called, newest first, with the number to ring.
+ * `rawDb` (the unscoped client) lets the admin's own test student's calls show too, labelled "(test)", so the whole flow can be tried.
+ */
+export async function loadGuidanceRequests(db: Client, rawDb?: Client, testEmail?: string): Promise<GuidanceRequest[]> {
+  const out = await collectCalls(db, {});
+  if (rawDb && testEmail) {
+    const t = await rawDb.user.findUnique({ where: { email: testEmail }, select: { id: true } });
+    if (t) out.push(...(await collectCalls(rawDb, { userId: t.id })).map((c) => ({ ...c, name: `${c.name} (test)` })));
   }
   return out.sort((a, b) => b.paidAt.localeCompare(a.paidAt));
 }

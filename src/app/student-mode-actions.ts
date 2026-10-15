@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/server/audit";
 import { adjustCredit, lockUser } from "@/server/credits";
 import { realAdmin } from "@/server/session";
-import { ensurePersona, resetPersona } from "@/server/student-mode";
+import { ensurePersona, grantTestCall, resetPersona } from "@/server/student-mode";
 import { STUDENT_MODE_COOKIE, STUDENT_MODE_STAGES, parseModeCookie, type ModeStage } from "@/lib/student-mode";
 
 const stageOf = (v: unknown): ModeStage => (STUDENT_MODE_STAGES.includes(v as ModeStage) ? (v as ModeStage) : "mocks");
@@ -60,6 +60,17 @@ export async function giveTestCreditsAction(fd: FormData) {
   }
   revalidatePath("/student", "layout");
   redirect("/student");
+}
+
+/** Gives the test student a paid guidance or strategy call to schedule. */
+export async function giveTestCallAction(fd: FormData) {
+  const admin = await realAdmin();
+  if (!admin) redirect("/login");
+  const persona = await ensurePersona();
+  const slug = String(fd.get("slug")) === "strategy-call" ? "strategy-call" : "guidance-call";
+  await grantTestCall(persona.id, slug, admin.id);
+  revalidatePath("/student", "layout");
+  redirect("/student/guidance");
 }
 
 export async function resetStudentModeAction() {

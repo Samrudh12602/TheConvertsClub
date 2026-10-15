@@ -11,6 +11,8 @@ import { GuidanceRequests } from "@/components/admin/guidance-requests";
 import { LaunchChecklist } from "@/components/admin/viz/launch-checklist";
 import { StatTile } from "@/components/admin/viz/stat-tile";
 import { TrendChart } from "@/components/admin/viz/trend-chart";
+import { db as rawDb } from "@/lib/db";
+import { PERSONA_EMAIL } from "@/lib/student-mode";
 import { adminDb, demoEnabled } from "@/server/demo";
 import { googleEnabled } from "@/auth";
 import { emailConfigured } from "@/server/email";
@@ -46,7 +48,7 @@ export default async function AdminDashboard() {
   const weekAhead = new Date(now.getTime() + 7 * 86_400_000);
 
   const [t, funnel, board, activity, early, money, demoOn, calls, contacts] = await Promise.all([
-    loadTrends(db, DAYS, now), loadFunnel(db), loadMockBoard(db), loadActivity(db, 12), loadEarlyBird(), loadMoney(db, now), demoEnabled(), loadGuidanceRequests(db), loadContactMessages(db),
+    loadTrends(db, DAYS, now), loadFunnel(db), loadMockBoard(db), loadActivity(db, 12), loadEarlyBird(), loadMoney(db, now), demoEnabled(), loadGuidanceRequests(db, rawDb, PERSONA_EMAIL), loadContactMessages(db),
   ]);
   const checklist = await loadLaunchChecklist(db, { googleOn: googleEnabled(), emailOn: emailConfigured(), demoOn });
   const fee = gatewayFeeNotice(now);

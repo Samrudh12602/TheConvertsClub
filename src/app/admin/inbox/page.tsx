@@ -6,6 +6,8 @@ import { loadInbox, loadWatchlist, type InboxGroup } from "@/server/inbox";
 import { ContactMessages } from "@/components/admin/contact-messages";
 import { GuidanceRequests } from "@/components/admin/guidance-requests";
 import { ago } from "@/components/admin/viz/activity-feed";
+import { db as rawDb } from "@/lib/db";
+import { PERSONA_EMAIL } from "@/lib/student-mode";
 import { adminDb } from "@/server/demo";
 import { loadContactMessages, loadGuidanceRequests } from "@/server/admin-metrics";
 import { requireAdmin } from "@/server/session";
@@ -18,7 +20,7 @@ const TONE: Record<string, string> = { oxblood: "bg-oxblood-tint text-oxblood", 
 
 export default async function AdminInbox() {
   const admin = await requireAdmin();
-  const [groups, watch, calls, contacts] = await Promise.all([loadInbox(admin.isDemo), loadWatchlist(), adminDb().then(loadGuidanceRequests), adminDb().then(loadContactMessages)]);
+  const [groups, watch, calls, contacts] = await Promise.all([loadInbox(admin.isDemo), loadWatchlist(), adminDb().then((d) => loadGuidanceRequests(d, rawDb, PERSONA_EMAIL)), adminDb().then(loadContactMessages)]);
   const now = new Date();
   const open = groups.filter((g) => g.total > 0);
   const total = open.reduce((n, g) => n + g.total, 0);

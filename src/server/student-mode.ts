@@ -20,12 +20,25 @@ export async function ensurePersona() {
   });
 }
 
+/** Gives the test student a paid guidance or strategy call (a no-money order and its credit), so the scheduling flow can be tried end to end. */
+export async function grantTestCall(userId: string, slug: "guidance-call" | "strategy-call", adminId: string) {
+  const product = await db.product.findUnique({ where: { slug }, select: { id: true } });
+  if (!product) throw new Error("That product doesn't exist.");
+  const kind = slug === "guidance-call" ? "TRIAL_GUIDANCE" : "STRATEGY_DIRECT";
+  await db.$transaction(async (tx) => {
+    await tx.order.create({ data: { userId, productId: product.id, listPricePaise: 0, discountPaise: 0, amountPaise: 0, status: "PAID", guestName: PERSONA_NAME, guestEmail: PERSONA_EMAIL, guestPhone: "9999999999" } });
+    await tx.creditLedger.create({ data: { userId, kind, type: "GRANT", delta: 1, reason: "Student mode: test call", createdById: adminId } });
+  });
+}
+
 /** Wipes what the admin created while testing: attempts, credits and tracked calls. The account itself stays. */
 export async function resetPersona(userId: string) {
   await db.$transaction([
     db.mockAttempt.deleteMany({ where: { userId } }),
     db.mockAttemptArchive.deleteMany({ where: { userId } }),
     db.callTracker.deleteMany({ where: { studentId: userId } }),
+    db.guidanceBooking.deleteMany({ where: { userId } }),
+    db.order.deleteMany({ where: { userId } }),
     db.creditLedger.deleteMany({ where: { userId } }),
   ]);
 }
