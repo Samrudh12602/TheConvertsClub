@@ -73,7 +73,7 @@ export function GuidanceRequests({ rows }: { rows: RequestRow[] }) {
                 <button type="button" className="ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-2.5 text-[11.5px] font-semibold text-ink hover:border-ink" onClick={() => {
                   setOpen(isOpen ? null : r.key);
                   setNote("");
-                  setAt(toLocalInput(r.schedule.scheduledAt ?? r.schedule.slots[0] ?? new Date(Date.now() + 86_400_000).toISOString()));
+                  setAt(toLocalInput(r.schedule.scheduledAt ?? r.schedule.slots[0] ?? new Date(Math.ceil((Date.now() + 86_400_000) / 3_600_000) * 3_600_000).toISOString()));
                 }}>
                   <CalendarClock className="size-3.5" aria-hidden />{r.schedule.scheduledAt ? "Change time" : "Set time"}
                 </button>
