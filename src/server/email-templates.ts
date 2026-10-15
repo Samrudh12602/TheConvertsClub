@@ -12,7 +12,7 @@ export type TemplateKey =
   | "application_received" | "application_admin_alert"
   | "payout_processed" | "refund_processed" | "broadcast" | "contact_message" | "contact_received" | "credits_expiring" | "credits_expired" | "nudge_mentor_hours" | "nudge_credits" | "nudge_onboarding" | "free_guide" | "direct_request" | "welcome_guidance" | "guidance_request"
   | "mentor_reminder_24h" | "mentor_reminder_1h" | "mentor_feedback_reminder" | "mentor_feedback_overdue" | "mentor_feedback_escalated" | "admin_escalation" | "trial_followup" | "abandoned_checkout" | "admin_digest" | "panel_invite" | "panel_response" | "panel_confirmed" | "welcome_snap"
-  | "guidance_slots_received" | "guidance_slots_admin" | "guidance_time_set" | "guidance_confirmed_admin" | "guidance_change_admin";
+  | "guidance_slots_received" | "guidance_slots_admin" | "guidance_time_set" | "guidance_confirmed_admin" | "guidance_change_admin" | "owner_alert";
 
 export interface TemplateDef {
   subject: string;
@@ -55,6 +55,7 @@ export const TEMPLATES: Record<TemplateKey, TemplateDef> = {
   guidance_slots_received: { subject: "We have your times for your {package}", head: "Your two windows are in", body: "You chose: {slots}. We will pick one of them and set the exact time. You will get an email with your Zoom link as soon as that is done.", cta: "See my call", footer: "Need to change your choice? Open your dashboard and pick again." },
   guidance_slots_admin: { subject: "Set a time: {student}, {product}", head: "{student} chose two windows", body: "{slots}. Open the Needs you page, choose one and set the exact time. They are emailed the Zoom link the moment you do.", cta: "Set the time", footer: "They can still confirm or ask for a change after you set it." },
   guidance_time_set: { subject: "Your {package} is on {when}", head: "Your call is set", body: "{when}, on Zoom. The meeting link is below and behind the button. Please confirm that this works for you, or suggest a change and we will find another time.", cta: "Confirm or suggest a change", footer: "Join with the Zoom link a minute or two early." },
+  owner_alert: { subject: "{title}", head: "{title}", body: "{body}", cta: "Open in the admin", footer: "An instant update from your site. You get one for every payment, signup, message, application and booking." },
   guidance_confirmed_admin: { subject: "Confirmed: {student}, {when}", head: "{student} confirmed", body: "{student} confirmed the {product} on {when}. It is on the Zoom link you set.", cta: "Open the calls to make" },
   guidance_change_admin: { subject: "Change asked: {student}, {product}", head: "{student} wants a different time", body: "{note}", cta: "Set a new time", footer: "Their message and any times they prefer are on the Needs you page." },
   guidance_request: { subject: "Call {student}: {product}", head: "{student} is waiting for your call", body: "They paid for {product}. They will choose two 2-hour windows, and you set the exact time on the Needs you page; they are emailed the Zoom link. Their number is {phone} if you need it. Mark the call as done there after you have made it.", cta: "Open the calls to make", footer: "Calls you have not marked as done stay on your Needs you page and dashboard." },

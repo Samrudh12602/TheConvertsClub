@@ -117,6 +117,8 @@ export const { handlers, auth, signIn, signOut, unstable_update: refreshSession 
   events: {
     async createUser({ user }) {
       await promoteIfAdmin(user.email);
+      const { alertOwner } = await import("@/server/owner-alerts");
+      if (user.email && user.email.toLowerCase() !== adminEmail()) await alertOwner({ title: `New student signed up: ${user.name ?? user.email}`, body: `${user.email} signed in for the first time (Google or an email link).`, href: user.id ? `/admin/students/${user.id}` : "/admin/students" });
     },
   },
 });

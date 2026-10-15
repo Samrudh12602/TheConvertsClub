@@ -2,6 +2,7 @@ import type { CreditKind, Mock } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { analyse, percentile, MIN_COHORT_FOR_QUESTION_STATS, type Analysis, type QInfo, type RInfo } from "@/lib/mock-analysis";
 import { consumeCredit, getBalances, lockUser, reserveCredit } from "@/server/credits";
+import { alertOwner, who } from "@/server/owner-alerts";
 
 /**
  * SNAP mocks. The questions and the answer key live only here: the exam page is sent the questions without the key, every
@@ -61,7 +62,11 @@ export async function finalizeAttempt(attemptId: string) {
   if (att.status === "SUBMITTED") return att;
   const a = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60);
   const submittedAt = new Date(Math.min(Date.now(), att.endsAt.getTime()));
-  await db.mockAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS" }, data: { status: "SUBMITTED", submittedAt, score: a.score, correctCount: a.correct, wrongCount: a.wrong, skippedCount: a.skipped } });
+  const moved = await db.mockAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS" }, data: { status: "SUBMITTED", submittedAt, score: a.score, correctCount: a.correct, wrongCount: a.wrong, skippedCount: a.skipped } });
+  if (moved.count > 0) {
+    const u = await db.user.findUnique({ where: { id: att.userId }, select: { name: true, email: true, phone: true, isDemo: true } });
+    if (u) await alertOwner({ title: `${att.mock.title} finished: ${u.name ?? u.email}`, body: `${who(u)} scored ${a.score} out of ${a.maxScore} (${a.correct} right, ${a.wrong} wrong).`, href: `/admin/students/${att.userId}?tab=mocks`, isDemo: u.isDemo });
+  }
   return db.mockAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { mock: { include: { questions: { include: { section: true }, orderBy: { number: "asc" } } } }, responses: true } });
 }
 

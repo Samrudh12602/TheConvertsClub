@@ -7,6 +7,7 @@ import { consumeCredit, lockUser, reviewCreditKind, sessionCreditKind } from "@/
 import { PANEL_PANELIST_PAISE, accrualFor, overallScore, serviceForReview, serviceForSession, type RateTable } from "@/server/payroll";
 import { sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
+import { alertOwner } from "@/server/owner-alerts";
 
 export class FeedbackError extends Error {}
 
@@ -118,6 +119,7 @@ export async function submitSessionFeedback(mentorId: string, sessionId: string,
     await sendEmail({ template: "feedback_published", to: student.email, vars: { session: title, score: done.overall.toFixed(1) }, url: `/student/sessions/${done.sessionId}`,
       details: [{ k: "Session", v: title }, { k: "Overall", v: done.overall.toFixed(1) }] });
     await notify(student.id, { title: `Feedback ready: ${title}`, href: `/student/sessions/${done.sessionId}` });
+    await alertOwner({ title: `Feedback submitted: ${title}, ${student.name ?? student.email}`, body: `A mentor submitted feedback for ${student.name ?? student.email}: ${done.overall.toFixed(1)} overall. The student has been told.`, href: `/admin/students/${student.id}?tab=feedback`, isDemo: student.isDemo });
   }
   return done;
 }

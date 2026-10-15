@@ -9,6 +9,7 @@ import { icsAttachment } from "@/server/ics";
 import { ensureMeetingUrl } from "@/server/meeting";
 import { sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
+import { alertOwner, who } from "@/server/owner-alerts";
 
 import { BookingError, isDemoStudent, now, openOrExpiredHold } from "@/server/booking-shared";
 import { panelistsOf, releasePanelSeats } from "@/server/panel";
@@ -194,6 +195,11 @@ async function afterBooked(sessionId: string, kind: "new" | "moved") {
   } else {
     await sendEmail({ template: "booking_requested", to: s.student.email, vars, url: "/student/sessions" });
   }
+  await alertOwner({
+    title: `${kind === "new" ? "New booking" : "Session moved"}: ${s.student.name ?? s.student.email}, ${vars.when}`,
+    body: `${who(s.student)} ${kind === "new" ? "booked" : "moved"} ${title} for ${vars.when} IST.${s.status === "CONFIRMED" ? (s.mentor ? "" : " No mentor is assigned yet.") : " It is waiting for your approval."}`,
+    href: "/admin/sessions", isDemo: s.student.isDemo,
+  });
   await notify(s.student.id, { title: s.status === "CONFIRMED" ? `${title} confirmed — ${vars.when}` : `Request received — ${title}, ${vars.when}`, href: `/student/sessions/${s.id}` });
   if (s.mentor && s.status === "CONFIRMED") {
     await sendEmail({ template: "mentor_assignment", to: s.mentor.user.email, vars: { student: s.student.name ?? "A student", when: vars.when, detail: `${title} with ${s.student.name ?? "a student"}, ${vars.when} IST. Feedback is due ${settings.feedbackDueHours} hours after the session.` }, url: `/mentor/sessions/${s.id}`,
@@ -237,6 +243,7 @@ async function afterCancel(sessionId: string, outcome: "RELEASE" | "CONSUME") {
   if (!s?.startsAt || !s.student) return;
   const title = sessionTitle(s.type, s.focus);
   const settings = await getSettings();
+  await alertOwner({ title: `Session cancelled: ${s.student.name ?? s.student.email}, ${fmtWhen(s.startsAt)}`, body: `${who(s.student)} cancelled ${title}. ${outcome === "RELEASE" ? "The credit was returned." : "Cancelled late, so the credit was used."}`, href: "/admin/sessions", isDemo: s.student.isDemo });
   await sendEmail({ template: "session_cancelled", to: s.student.email, vars: { session: title, when: fmtWhen(s.startsAt), detail: outcome === "RELEASE" ? "Your credit has been returned." : `Cancelled under ${settings.cancelNoticeHours} hours before the start, so the credit was used.` }, url: "/student/book" });
   if (s.mentor) {
     await sendEmail({ template: "mentor_availability_change", to: s.mentor.user.email, vars: { when: fmtWhen(s.startsAt), detail: `${s.student.name ?? "A student"} cancelled ${title} on ${fmtWhen(s.startsAt)}. The slot is open again.` }, url: "/mentor/availability" });

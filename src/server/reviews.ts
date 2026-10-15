@@ -7,6 +7,7 @@ import { HOUR } from "@/server/scheduling";
 import { lockUser, reserveCredit, reviewCreditKind, InsufficientCreditsError } from "@/server/credits";
 import { serviceForReview } from "@/server/payroll";
 import { notify } from "@/server/notify";
+import { alertOwner, who } from "@/server/owner-alerts";
 
 import { MAX_BYTES, ReviewError, sniff } from "@/server/upload-validation";
 
@@ -53,6 +54,8 @@ export async function createReview(studentId: string, kind: ReviewKind, input: {
       await reserveCredit(tx, { userId: studentId, kind: reviewCreditKind(kind), reviewId: r.id });
       return r;
     });
+    const stu = await db.user.findUnique({ where: { id: studentId }, select: { name: true, email: true, phone: true, isDemo: true } });
+    if (stu) await alertOwner({ title: `New ${kind === "WAT" ? "WAT" : "SOP"} review from ${stu.name ?? stu.email}`, body: `${who(stu)} sent a ${kind === "WAT" ? "WAT essay" : "SOP"}.${mentorId ? " It was assigned to a mentor automatically." : " No mentor is free, so it needs you to assign one."}`, href: "/admin/reviews", isDemo: stu.isDemo });
     if (mentorId) {
       const m = await db.mentorProfile.findUnique({ where: { id: mentorId } });
       if (m) await notify(m.userId, { title: `New ${kind === "WAT" ? "WAT" : "SOP"} to review`, href: "/mentor/reviews" });

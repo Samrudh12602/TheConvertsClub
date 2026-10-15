@@ -13,6 +13,7 @@ import { paymentsConfigured, rzp } from "@/server/razorpay";
 import { createLoginLink } from "@/server/magic-link";
 import { adminInbox, sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
+import { alertOwner, who } from "@/server/owner-alerts";
 import { audit } from "@/server/audit";
 import { hasAcceptedCurrent } from "@/server/legal-acceptance";
 import { LEGAL_VERSION, REQUIRED_DOCS } from "@/lib/legal";
@@ -201,6 +202,11 @@ export async function fulfilOrder(razorpayOrderId: string, pay: PaymentFacts) {
         attachments,
       });
       await notify(result.user.id, { title: `Payment confirmed: ${result.product.name}`, href: "/student" });
+      await alertOwner({
+        title: `New payment ${formatPaise(result.amountPaise)}: ${result.product.name}`, body: `${who({ name: result.user.name, email: result.user.email, phone: result.guestPhone || result.user.phone })} just paid.${result.created ? " They are a new student." : ""}`,
+        details: [{ k: "Product", v: result.product.name }, { k: "Paid", v: formatPaise(result.amountPaise) }, { k: "Student", v: who({ name: result.user.name, email: result.user.email, phone: result.guestPhone || result.user.phone }) }],
+        href: `/admin/students/${result.user.id}`, isDemo: result.user.isDemo,
+      });
       if (result.product.withAdmin || result.product.slug === PANEL_PI_SLUG) await alertAdminDirectRequest(result);
       if (result.upgradeFailed) await alertAdminUnfulfilledUpgrade(result);
     } catch (e) { console.error("post-fulfil side effects failed", e); }
@@ -220,7 +226,9 @@ async function alertAdminUnfulfilledUpgrade(r: { orderId: string; user: { id: st
 
 /** A failed payment attempt only marks a still-unpaid order as failed. */
 export async function markOrderFailed(razorpayOrderId: string) {
+  const o = await db.order.findFirst({ where: { razorpayOrderId, status: "CREATED" }, select: { id: true, guestName: true, guestEmail: true, guestPhone: true, amountPaise: true, product: { select: { name: true } } } });
   await db.order.updateMany({ where: { razorpayOrderId, status: "CREATED" }, data: { status: "FAILED" } });
+  if (o) await alertOwner({ title: `Payment failed ${formatPaise(o.amountPaise)}: ${o.product.name}`, body: `${who({ name: o.guestName, email: o.guestEmail, phone: o.guestPhone })} tried to pay and it did not go through. A quick message may win them back.`, href: "/admin/finance" });
 }
 
 /**
@@ -304,6 +312,7 @@ export async function refundOrder(actor: { id: string; isDemo: boolean }, orderI
   });
   await audit({ actorId: actor.id, action: "order.refund", entity: "Order", entityId: order.id, after: { amountPaise: amount, reason, full } });
   await sendEmail({ template: "refund_processed", to: order.guestEmail, vars: { amount: formatPaise(amount) } });
+  await alertOwner({ title: `Refund ${formatPaise(amount)}: ${order.guestName}`, body: `${full ? "Full" : "Partial"} refund sent. Reason: ${reason}`, href: `/admin/students/${order.userId}`, isDemo: Boolean(order.user?.isDemo) });
   return { amountPaise: amount, full };
 }
 

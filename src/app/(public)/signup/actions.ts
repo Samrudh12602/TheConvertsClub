@@ -10,6 +10,7 @@ import { hashPassword, PasswordError } from "@/server/password";
 import { rateLimit } from "@/server/ratelimit";
 import { sendEmail } from "@/server/email";
 import { createVerifyEmailLink } from "@/server/auth-tokens";
+import { alertOwner } from "@/server/owner-alerts";
 import { audit } from "@/server/audit";
 import { REQUIRED_DOCS } from "@/lib/legal";
 import { recordAcceptance, requestMeta } from "@/server/legal-acceptance";
@@ -45,6 +46,7 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
   const meta = await requestMeta();
   await recordAcceptance({ userId: user.id, docs: REQUIRED_DOCS.STUDENT, source: "signup", ...meta });
   await audit({ actorId: user.id, action: "auth.signup", entity: "User", entityId: user.id, ip });
+  await alertOwner({ title: `New student signed up: ${name.trim()}`, body: `${email} created an account with a password.`, href: `/admin/students/${user.id}` });
   const verifyLink = await createVerifyEmailLink(email);
   await sendEmail({ template: "verify_email", to: email, url: verifyLink });
 
