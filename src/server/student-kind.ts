@@ -37,7 +37,7 @@ export async function isMockOnly(client: Pick<typeof Db, "enrollment" | "session
 }
 
 /** Pages everyone sees. A student who hasn't bought anything yet sees only these: they are there to buy mocks. */
-export const NEW_STUDENT_NAV = ["/student", "/student/mocks", "/student/library", "/student/messages", "/student/payments", "/student/settings", "/student/help"];
+export const NEW_STUDENT_NAV = ["/student", "/student/mocks", "/student/guidance", "/student/library", "/student/messages", "/student/payments", "/student/settings", "/student/help"];
 
 /**
  * Where a student is in their journey, which decides what the portal shows them:

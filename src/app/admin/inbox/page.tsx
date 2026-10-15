@@ -27,7 +27,7 @@ export default async function AdminInbox() {
   return (
     <PortalPage width="max-w-[1100px]">
       <ContactMessages rows={contacts.map((c) => ({ ...c, when: ago(c.createdAt, now) }))} />
-      <GuidanceRequests rows={calls.map((c) => ({ key: c.key, userId: c.userId, kind: c.kind, name: c.name, email: c.email, phone: c.phone, product: c.product, when: ago(c.paidAt, now) }))} />
+      <GuidanceRequests rows={calls.map((c) => ({ key: c.key, userId: c.userId, kind: c.kind, name: c.name, email: c.email, phone: c.phone, product: c.product, schedule: c.schedule, when: ago(c.paidAt, now) }))} />
       <KpiGrid>
         <Kpi label="Needs you" value={total} note={total ? `Across ${open.length} area${open.length === 1 ? "" : "s"}` : "All clear"} noteTone={total ? "oxblood" : "green"} icon={total ? <Inbox /> : <CheckCircle2 />} accent={total ? "oxblood" : "teal"} />
         <Kpi label="Feedback overdue" value={groups.find((g) => g.key === "overdue")?.total ?? 0} note="Mentors late with feedback" icon={<Clock />} accent="gold" />

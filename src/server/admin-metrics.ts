@@ -192,7 +192,8 @@ export async function loadMoney(db: Client, now: Date = new Date()) {
 }
 
 
-export interface GuidanceRequest { key: string; userId: string; kind: (typeof GUIDANCE_KINDS)[number]; name: string; email: string; phone: string; product: string; paidAt: string }
+export interface GuidanceSchedule { status: "NEEDS_SLOTS" | "SLOTS_SENT" | "TIME_SET" | "CONFIRMED" | "CHANGE_ASKED" | "DONE" | "CANCELLED"; slots: string[]; scheduledAt: string | null; studentNote: string | null }
+export interface GuidanceRequest { key: string; userId: string; kind: (typeof GUIDANCE_KINDS)[number]; name: string; email: string; phone: string; product: string; paidAt: string; schedule: GuidanceSchedule }
 
 const SLUG_FOR_KIND = { TRIAL_GUIDANCE: "guidance-call", STRATEGY_DIRECT: "strategy-call" } as const;
 
@@ -203,7 +204,14 @@ export async function loadGuidanceRequests(db: Client): Promise<GuidanceRequest[
   const out: GuidanceRequest[] = [];
   for (const r of pending) {
     const orders = await db.order.findMany({ where: { userId: r.userId, status: { in: [...REVENUE] }, product: { slug: SLUG_FOR_KIND[r.kind] } }, orderBy: { createdAt: "desc" }, take: r._sum.delta ?? 1, select: { id: true, guestName: true, guestEmail: true, guestPhone: true, createdAt: true, product: { select: { name: true } } } });
-    for (const o of orders) out.push({ key: o.id, userId: r.userId, kind: r.kind, name: o.guestName, email: o.guestEmail, phone: o.guestPhone, product: o.product.name, paidAt: o.createdAt.toISOString() });
+    const books = await db.guidanceBooking.findMany({ where: { orderId: { in: orders.map((o) => o.id) } } });
+    const by = new Map(books.map((b) => [b.orderId, b]));
+    for (const o of orders) {
+      const b = by.get(o.id);
+      if (b?.status === "DONE" || b?.status === "CANCELLED") continue;
+      const slots = Array.isArray(b?.proposedSlots) ? (b!.proposedSlots as unknown[]).filter((x): x is string => typeof x === "string") : [];
+      out.push({ key: o.id, userId: r.userId, kind: r.kind, name: o.guestName, email: o.guestEmail, phone: o.guestPhone, product: o.product.name, paidAt: o.createdAt.toISOString(), schedule: { status: b?.status ?? "NEEDS_SLOTS", slots, scheduledAt: b?.scheduledAt?.toISOString() ?? null, studentNote: b?.studentNote ?? null } });
+    }
   }
   return out.sort((a, b) => b.paidAt.localeCompare(a.paidAt));
 }

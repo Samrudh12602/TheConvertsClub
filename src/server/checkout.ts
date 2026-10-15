@@ -192,7 +192,7 @@ export async function fulfilOrder(razorpayOrderId: string, pay: PaymentFacts) {
     try {
       const snap = result.product.slug.startsWith("snap-");
       const guidance = isGuidanceSlug(result.product.slug);
-      const link = await createLoginLink(result.user.email, snap ? "/student/mocks" : guidance ? "/student" : "/student/onboarding");
+      const link = await createLoginLink(result.user.email, snap ? "/student/mocks" : guidance ? "/student/guidance" : "/student/onboarding");
       const receipt = await loadReceiptData(result.orderId);
       const attachments = receipt ? [{ filename: `receipt-${result.orderId}.pdf`, content: await renderReceiptPdf(receipt), contentType: "application/pdf" }] : undefined;
       await sendEmail({

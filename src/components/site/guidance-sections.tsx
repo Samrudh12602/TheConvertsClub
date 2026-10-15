@@ -59,8 +59,8 @@ const COVER = [
 
 const STEPS = [
   { icon: Check, title: "Choose a call", body: "Pick the trial or the strategy call and pay securely online." },
-  { icon: PhoneCall, title: "We phone you", body: "Give us your mobile number when you pay. We call you within one working day to agree a time." },
-  { icon: Video, title: "Have the call", body: "One-to-one, with an expert from our team. Bring your questions." },
+  { icon: PhoneCall, title: "Pick your times", body: "After you pay, choose two 2-hour windows from the next three days (or any later day). We pick one and email you the exact time and a Zoom link." },
+  { icon: Video, title: "Have the call", body: "One-to-one on Zoom, with an expert from our team. Confirm the time, or suggest a change, in one click. Bring your questions." },
   { icon: ListChecks, title: "Leave with a plan", body: "A short list of what to do next, while it is fresh." },
 ];
 
@@ -87,9 +87,9 @@ function CallCard({ product, label, bullets, tone }: { product: CatalogProduct; 
 export function GuidancePage({ p, refundHours }: { p: GuidanceProducts; refundHours: number }) {
   const faqs = [
     { q: "Who will I talk to?", a: "An expert from our team who has been through the MBA admissions process and has helped many aspirants plan theirs." },
-    { q: "How long is the call and how does it work?", a: "The guidance call is 30 minutes and the detailed strategy call is 45 minutes, both one-to-one. After you pay, we phone you on the mobile number you gave us, within one working day, and agree a time that suits you." },
+    { q: "How long is the call and how does it work?", a: "The guidance call is 30 minutes and the detailed strategy call is 45 minutes, both one-to-one. After you pay, you choose two 2-hour windows between 10 am and midnight, over the next three days or any later day. We pick one, set the exact time and email you the Zoom link. You can confirm it or suggest a change." },
     { q: "What should I bring?", a: "Your scores so far, the exams and dates you are considering, and your questions. A short list of colleges you like helps." },
-    { q: "Why do you need my phone number?", a: "So we can call you. It is the only way we contact you about the call, and we do not share it. Please give a number you answer." },
+    { q: "Why do you need my phone number?", a: "So we can reach you if the Zoom link is not enough, for example if you do not join. We do not share it. Please give a number you answer." },
     { q: "Can I get a refund?", a: `If you have not used the call, ask within ${refundHours} hours of paying and you get your money back. See our refund policy for the details.` },
     { q: "Do you guarantee admission?", a: "No. We give honest guidance and a plan. The result depends on your preparation and the exams." },
   ];

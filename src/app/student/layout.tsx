@@ -11,6 +11,7 @@ import { inStudentMode, requireStudent } from "@/server/session";
 import { StudentModeBar } from "@/components/portal/student-mode-bar";
 import { NEW_STUDENT_NAV, lockedKeyFor, studentStage } from "@/server/student-kind";
 import { gdpiComingSoon } from "@/server/site-mode";
+import { GUIDANCE_SLUGS } from "@/lib/guidance";
 
 export const metadata: Metadata = { title: { default: "Student portal", template: "%s · The Converts Club" }, robots: { index: false, follow: false } };
 
@@ -31,16 +32,21 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const days = nextCall?.interviewDate ? Math.ceil((nextCall.interviewDate.getTime() - nowMs()) / 86_400_000) : null;
   const onboarded = Boolean(user.studentProfile?.onboardedAt);
   const [stage, soon, preview] = await Promise.all([studentStage(db, user.id), gdpiComingSoon(), inStudentMode()]);
-  const navGroups = studentPortal.groups.map((g) => ({
-    ...g,
-    items:
-      stage === "new"
-        ? g.items.filter((i) => NEW_STUDENT_NAV.includes(i.href))
-        : stage === "mocks"
-          // Bought mocks only: the rest of the portal is listed but locked, so they can see what a plan adds.
-          ? g.items.filter((i) => i.href !== "/student/onboarding").map((i) => { const k = lockedKeyFor(i.href); return k ? { ...i, href: `/student/locked/${k}`, iconHref: i.href, lock: soon ? ("soon" as const) : ("buy" as const) } : i; })
-          : onboarded ? g.items.filter((i) => i.href !== "/student/onboarding") : g.items,
-  }));
+  const hasCall = (await db.order.count({ where: { userId: user.id, status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, product: { slug: { in: [...GUIDANCE_SLUGS] } } } })) > 0;
+  const navGroups = studentPortal.groups.map((g) => {
+    // "My guidance call" is only listed for someone who bought one.
+    const pool = g.items.filter((i) => i.href !== "/student/guidance" || hasCall);
+    return {
+      ...g,
+      items:
+        stage === "new"
+          ? pool.filter((i) => NEW_STUDENT_NAV.includes(i.href))
+          : stage === "mocks"
+            // Bought mocks only: the rest of the portal is listed but locked, so they can see what a plan adds.
+            ? pool.filter((i) => i.href !== "/student/onboarding").map((i) => { const k = lockedKeyFor(i.href); return k ? { ...i, href: `/student/locked/${k}`, iconHref: i.href, lock: soon ? ("soon" as const) : ("buy" as const) } : i; })
+            : onboarded ? pool.filter((i) => i.href !== "/student/onboarding") : pool,
+    };
+  });
 
   return (
     <PortalFrame

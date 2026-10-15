@@ -375,6 +375,7 @@ const settingsSchema = z.object({
   bonusPeriod: z.enum(["SEASON", "MONTH"]), seasonStart: z.string(), seasonEnd: z.string(),
   referralBonusEvery: z.coerce.number().int().min(1).max(1000), referralBonusPercent: z.coerce.number().min(0).max(50),
   seniorRequiredFocuses: z.array(z.string()), mockCounts: z.array(z.string()),
+  guidanceZoomUrl: z.string().trim().url().max(500).refine((u) => /^https:\/\//.test(u), "Use the full https:// Zoom link."),
 });
 export async function saveSettingsAction(input: unknown): Promise<Result> {
   try {
@@ -694,7 +695,7 @@ export async function deleteMockAction(input: unknown): Promise<Result> {
 
 // ───────────────── Guidance calls (the owner phones the buyer) ─────────────────
 
-export async function markGuidanceCalledAction(userId: string, kind: string): Promise<Result> {
+export async function markGuidanceCalledAction(userId: string, kind: string, orderId?: string): Promise<Result> {
   try {
     const actor = await guard("guidance");
     const k = z.enum(GUIDANCE_KINDS).parse(kind);
@@ -703,10 +704,25 @@ export async function markGuidanceCalledAction(userId: string, kind: string): Pr
       const bal = (await getBalances(tx, userId))[k];
       if (!bal || bal.available < 1) throw new AdminError("That call is already marked as done.");
       await adjustCredit(tx, { userId, kind: k, delta: -1, reason: "Guidance call made", createdById: actor.id });
+      if (orderId) await tx.guidanceBooking.updateMany({ where: { orderId, userId }, data: { status: "DONE" } });
     });
     await audit({ actorId: actor.id, action: "guidance.called", entity: "User", entityId: userId, after: { kind: k } });
     refreshAll();
     return { ok: true, message: "Marked as called." };
+  } catch (e) { return fail(e); }
+}
+
+/** Sets the exact time of a guidance call and emails the student the Zoom link. */
+export async function setGuidanceTimeAction(orderId: string, atIso: string, note?: string): Promise<Result> {
+  try {
+    const actor = await guard("guidance-time");
+    const { adminSetTime, GuidanceError } = await import("@/server/guidance-booking");
+    try {
+      const r = await adminSetTime(actor.id, z.string().min(5).max(40).parse(orderId), z.string().max(40).parse(atIso), note?.trim().slice(0, 300) || null);
+      await audit({ actorId: actor.id, action: "guidance.time_set", entity: "Order", entityId: orderId, after: { at: atIso } });
+      refreshAll();
+      return { ok: true, message: `Set for ${r.when}. They've been emailed the Zoom link.` };
+    } catch (e) { if (e instanceof GuidanceError) return { ok: false, error: e.message }; throw e; }
   } catch (e) { return fail(e); }
 }
 

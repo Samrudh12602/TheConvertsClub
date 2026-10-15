@@ -49,6 +49,7 @@ export const studentPortal: PortalConfig = {
       items: [
         { href: "/student", label: "Dashboard", title: "Dashboard", sub: "Everything in IST" },
         { href: "/student/mocks", label: "SNAP Mocks", title: "SNAP Mocks", sub: "Take a full mock, see what went wrong", match: ["/student/mocks"] },
+        { href: "/student/guidance", label: "My guidance call", title: "My guidance call", sub: "Pick a time, get your Zoom link" },
         { href: "/student/book", label: "Book a session", title: "Book a session", sub: "Slots are released by mentors each Sunday" },
         { href: "/student/gd", label: "GD / GE batches", title: "GD / GE batches", sub: `Group sessions, ${s.gdCapacity} seats each` },
         { href: "/student/sessions", label: "My sessions", title: "My sessions", sub: "Past and upcoming" },

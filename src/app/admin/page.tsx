@@ -122,7 +122,7 @@ export default async function AdminDashboard() {
       </section>
 
       <ContactMessages rows={contacts.map((c) => ({ ...c, when: ago(c.createdAt, now) }))} />
-      <GuidanceRequests rows={calls.map((c) => ({ key: c.key, userId: c.userId, kind: c.kind, name: c.name, email: c.email, phone: c.phone, product: c.product, when: ago(c.paidAt, now) }))} />
+      <GuidanceRequests rows={calls.map((c) => ({ key: c.key, userId: c.userId, kind: c.kind, name: c.name, email: c.email, phone: c.phone, product: c.product, schedule: c.schedule, when: ago(c.paidAt, now) }))} />
 
       {fee.freeNow && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-teal-line bg-gradient-to-r from-teal-tint via-white to-gold-tint px-4 py-3 shadow-xs" role="status">

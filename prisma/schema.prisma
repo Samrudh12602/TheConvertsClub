@@ -1238,3 +1238,42 @@ model MockResponse {
 
   @@unique([attemptId, questionId])
 }
+
+/// Where a paid one-to-one call (guidance or strategy) is in being scheduled. One row per paid order, created the first time
+/// the student picks times or the admin sets one. Plain ids, no relations, like the other small log tables.
+enum GuidanceBookingStatus {
+  /// Student sent two time windows; the admin picks one and sets the exact time.
+  SLOTS_SENT
+  /// Admin set an exact time and emailed the Zoom link; waiting for the student to confirm or suggest changes.
+  TIME_SET
+  CONFIRMED
+  /// Student asked for something different; the admin sets a new time.
+  CHANGE_ASKED
+  /// The call has been made.
+  DONE
+  CANCELLED
+}
+
+model GuidanceBooking {
+  id            String                @id @default(cuid())
+  orderId       String                @unique
+  userId        String
+  /// TRIAL_GUIDANCE (30 min guidance call) or STRATEGY_DIRECT (45 min strategy call).
+  kind          String
+  status        GuidanceBookingStatus
+  /// The student's two choices: ISO start instants of 2-hour windows (IST wall clock 10:00 to 24:00).
+  proposedSlots Json                  @default("[]")
+  /// The exact start the admin set.
+  scheduledAt   DateTime?
+  durationMin   Int                   @default(30)
+  /// The Zoom link as it was when the time was set.
+  zoomUrl       String?
+  studentNote   String?
+  adminNote     String?
+  confirmedAt   DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
