@@ -34,7 +34,8 @@ const CREDIT_KINDS = [
   { kind: "SNAP_TEST_MOCK", label: "SNAP test mock", tone: "gold" as const },
   { kind: "PI", label: "Mock PI", tone: "indigo" as const }, { kind: "GD", label: "GD / GE batch", tone: "teal" as const }, { kind: "WAT", label: "WAT", tone: "plum" as const },
   { kind: "SOP_BASIC", label: "SOP basic", tone: "gold" as const }, { kind: "SOP_DETAILED", label: "SOP detailed", tone: "gold" as const }, { kind: "SOP_REVISION", label: "SOP revision", tone: "gold" as const },
-  { kind: "STRATEGY", label: "Strategy call", tone: "teal" as const }, { kind: "GUIDANCE", label: "Guidance call", tone: "teal" as const },
+  { kind: "TRIAL_GUIDANCE", label: "Guidance call (30 min)", tone: "teal" as const }, { kind: "STRATEGY_DIRECT", label: "Strategy call (45 min)", tone: "teal" as const },
+  { kind: "STRATEGY", label: "Strategy call (older kind)", tone: "teal" as const }, { kind: "GUIDANCE", label: "Guidance call (older kind)", tone: "teal" as const },
 ];
 
 export default async function StudentDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {

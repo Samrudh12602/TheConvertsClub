@@ -261,7 +261,7 @@ export async function setStudentStatusAction(userId: string, status: unknown): P
   } catch (e) { return fail(e); }
 }
 
-const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
+const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE", "TRIAL_GUIDANCE", "STRATEGY_DIRECT"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
 export async function adjustCreditAction(input: unknown): Promise<Result> {
   try {
     const actor = await guard("credit-adjust");
