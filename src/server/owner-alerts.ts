@@ -1,5 +1,6 @@
 import { BUSINESS } from "@/lib/business";
 import { sendEmail } from "@/server/email";
+import { calendarConfigured, upsertCalendarEvent } from "@/server/google-calendar";
 import { buildInvite } from "@/server/ics";
 
 /**
@@ -55,11 +56,20 @@ export interface CalendarEntry {
 const when = (d: Date) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true }).format(d) + " IST";
 
 /**
- * Puts a call or session on the owner's Google Calendar by emailing them a calendar invitation (the same UID again
- * moves or updates the event). Never throws, and never blocks what scheduled it.
+ * Puts a call or session on the owner's Google Calendar: written directly when a Google service account is configured,
+ * otherwise by emailing a calendar invitation (the same UID again moves or updates the event). Never throws, and never blocks what scheduled it.
  */
 export async function addToOwnerCalendar(c: CalendarEntry): Promise<void> {
   if (c.isDemo) return;
+  // With a Google service account set up, the event is written straight to the calendar: no email, always lands.
+  if (calendarConfigured()) {
+    try {
+      await upsertCalendarEvent({ uid: c.uid, title: c.title, startsAt: c.startsAt, endsAt: c.endsAt, description: c.description, location: c.url, status: c.status });
+      return;
+    } catch (e) {
+      console.error("google calendar failed, falling back to an invitation email", e);
+    }
+  }
   try {
     const to = ownerEmail();
     const ical = buildInvite({ uid: c.uid, title: c.title, startsAt: c.startsAt, endsAt: c.endsAt, description: c.description, url: c.url, status: c.status, organizer: BUSINESS.supportEmail, attendee: to });
