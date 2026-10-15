@@ -36,6 +36,29 @@ export function buildIcs(e: IcsEvent, now = new Date()): string {
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
+export interface InviteEvent extends IcsEvent { organizer: string; attendee: string; status?: "CONFIRMED" | "TENTATIVE" | "CANCELLED"; sequence?: number }
+
+/**
+ * A calendar invitation (METHOD:REQUEST) to one attendee. Unlike a plain attachment, Gmail treats this as a real invite and
+ * puts it on the calendar. The same UID with a higher SEQUENCE updates the event instead of adding a second one.
+ */
+export function buildInvite(e: InviteEvent, now = new Date()): string {
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//The Converts Club//Calls//EN", "CALSCALE:GREGORIAN", "METHOD:REQUEST",
+    "BEGIN:VEVENT",
+    `UID:${e.uid}@convertclub`, `SEQUENCE:${e.sequence ?? Math.floor(now.getTime() / 1000)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(e.startsAt)}`, `DTEND:${stamp(e.endsAt)}`,
+    `SUMMARY:${esc(e.title)}`,
+    ...(e.description ? [`DESCRIPTION:${esc(e.description)}`] : []),
+    ...(e.url ? [`LOCATION:${esc(e.url)}`, `URL:${e.url}`] : []),
+    `ORGANIZER;CN=The Converts Club:mailto:${e.organizer}`,
+    `ATTENDEE;CN=${e.attendee};ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${e.attendee}`,
+    `STATUS:${e.status ?? "CONFIRMED"}`, "TRANSP:OPAQUE",
+    "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", `DESCRIPTION:${esc(e.title)} starts in 15 minutes`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ];
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
 export function icsAttachment(e: IcsEvent): EmailAttachment {
   return { filename: "session.ics", content: Buffer.from(buildIcs(e), "utf8"), contentType: "text/calendar; charset=utf-8; method=PUBLISH" };
 }

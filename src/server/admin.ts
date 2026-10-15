@@ -9,6 +9,7 @@ import { icsAttachment } from "@/server/ics";
 import { ensureMeetingUrl } from "@/server/meeting";
 import { sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
+import { addToOwnerCalendar } from "@/server/owner-alerts";
 import { audit } from "@/server/audit";
 
 export class AdminError extends Error {}
@@ -65,6 +66,10 @@ export async function assignSession(actor: Actor, sessionId: string, mentorId: s
   const when = fmtWhen(out.s.startsAt!);
   await sendEmail({ template: "mentor_assignment", to: out.mentor.user.email, vars: { student: out.s.student?.name ?? "A student", when, detail: `${title} with ${out.s.student?.name ?? "a student"}, ${when} IST.` }, url: `/mentor/sessions/${out.s.id}` });
   await notify(out.mentor.userId, { title: `Assigned: ${out.s.student?.name ?? "session"}, ${when}`, href: `/mentor/sessions/${out.s.id}` });
+  if (out.mentor.user.role === "ADMIN" && out.s.startsAt && out.s.endsAt) {
+    const fresh = await db.session.findUnique({ where: { id: out.s.id }, select: { meetingUrl: true } });
+    await addToOwnerCalendar({ uid: `session-${out.s.id}`, title: `${title}: ${out.s.student?.name ?? "student"}`, startsAt: out.s.startsAt, endsAt: out.s.endsAt, url: fresh?.meetingUrl, description: `${title} with ${out.s.student?.name ?? "a student"} (${out.s.student?.email ?? ""})`, isDemo: out.s.student?.isDemo });
+  }
   if (out.old) {
     await sendEmail({ template: "mentor_availability_change", to: out.old.user.email, vars: { when, detail: `${title} on ${when} has been reassigned to another mentor.` }, url: "/mentor/sessions" });
     await notify(out.old.userId, { title: `Reassigned away: ${title}, ${when}`, href: "/mentor/sessions" });
@@ -86,6 +91,9 @@ export async function confirmRequested(actor: Actor, sessionId: string) {
     await notify(s.student.id, { title: `Confirmed: ${sessionTitle(s.type, s.focus)}, ${fmtWhen(s.startsAt)}`, href: `/student/sessions/${s.id}` });
   }
   if (s.mentor) await notify(s.mentor.userId, { title: "A session was confirmed for you", href: `/mentor/sessions/${s.id}` });
+  if (s.mentor?.user.role === "ADMIN" && s.startsAt && s.endsAt) {
+    await addToOwnerCalendar({ uid: `session-${s.id}`, title: `${sessionTitle(s.type, s.focus)}: ${s.student?.name ?? "student"}`, startsAt: s.startsAt, endsAt: s.endsAt, url: meetingUrl, description: `${sessionTitle(s.type, s.focus)} with ${s.student?.name ?? "a student"}`, isDemo: s.student?.isDemo });
+  }
   await audit({ actorId: actor.id, action: "session.confirm", entity: "Session", entityId: sessionId });
 }
 

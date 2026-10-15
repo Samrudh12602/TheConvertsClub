@@ -9,7 +9,7 @@ import { icsAttachment } from "@/server/ics";
 import { ensureMeetingUrl } from "@/server/meeting";
 import { sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
-import { alertOwner, who } from "@/server/owner-alerts";
+import { addToOwnerCalendar, alertOwner, who } from "@/server/owner-alerts";
 
 import { BookingError, isDemoStudent, now, openOrExpiredHold } from "@/server/booking-shared";
 import { panelistsOf, releasePanelSeats } from "@/server/panel";
@@ -205,6 +205,10 @@ async function afterBooked(sessionId: string, kind: "new" | "moved") {
     await sendEmail({ template: "mentor_assignment", to: s.mentor.user.email, vars: { student: s.student.name ?? "A student", when: vars.when, detail: `${title} with ${s.student.name ?? "a student"}, ${vars.when} IST. Feedback is due ${settings.feedbackDueHours} hours after the session.` }, url: `/mentor/sessions/${s.id}`,
       attachments: s.endsAt ? [icsAttachment({ uid: s.id, title: `${title} with ${s.student.name ?? "a student"}`, startsAt: s.startsAt, endsAt: s.endsAt, url: s.meetingUrl })] : undefined });
     await notify(s.mentor.userId, { title: `New session: ${s.student.name ?? "Student"}, ${vars.when}`, href: `/mentor/sessions/${s.id}` });
+    // The owner's own sessions go straight onto their Google Calendar (a move updates the same event).
+    if (s.mentor.user.role === "ADMIN" && s.endsAt) {
+      await addToOwnerCalendar({ uid: `session-${s.id}`, title: `${title}: ${s.student.name ?? "student"}`, startsAt: s.startsAt, endsAt: s.endsAt, url: s.meetingUrl, description: `${title} with ${who(s.student)}`, isDemo: s.student.isDemo });
+    }
     // Panel PI: the owner picks the other two panelists next, so tell them it's waiting (the invites go out when they choose).
     if (s.type === "PANEL_PI") {
       await notify(s.mentor.userId, { title: `Pick 2 panelists for ${s.student.name ?? "a student"}'s Panel PI, ${vars.when}`, href: "/admin/scheduler" });
@@ -245,6 +249,9 @@ async function afterCancel(sessionId: string, outcome: "RELEASE" | "CONSUME") {
   const settings = await getSettings();
   await alertOwner({ title: `Session cancelled: ${s.student.name ?? s.student.email}, ${fmtWhen(s.startsAt)}`, body: `${who(s.student)} cancelled ${title}. ${outcome === "RELEASE" ? "The credit was returned." : "Cancelled late, so the credit was used."}`, href: "/admin/sessions", isDemo: s.student.isDemo });
   await sendEmail({ template: "session_cancelled", to: s.student.email, vars: { session: title, when: fmtWhen(s.startsAt), detail: outcome === "RELEASE" ? "Your credit has been returned." : `Cancelled under ${settings.cancelNoticeHours} hours before the start, so the credit was used.` }, url: "/student/book" });
+  if (s.mentor?.user.role === "ADMIN" && s.endsAt) {
+    await addToOwnerCalendar({ uid: `session-${s.id}`, title: `${title}: ${s.student.name ?? "student"} (cancelled)`, startsAt: s.startsAt, endsAt: s.endsAt, url: s.meetingUrl, status: "CANCELLED", isDemo: s.student.isDemo });
+  }
   if (s.mentor) {
     await sendEmail({ template: "mentor_availability_change", to: s.mentor.user.email, vars: { when: fmtWhen(s.startsAt), detail: `${s.student.name ?? "A student"} cancelled ${title} on ${fmtWhen(s.startsAt)}. The slot is open again.` }, url: "/mentor/availability" });
     await notify(s.mentor.userId, { title: `Cancelled: ${s.student.name ?? "student"}, ${fmtWhen(s.startsAt)}`, href: "/mentor/sessions" });

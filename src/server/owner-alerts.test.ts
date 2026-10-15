@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sendEmail = vi.fn(async (_a: unknown) => ({ status: "SENT" as const }));
+const sendEmail = vi.fn(async (a: unknown) => { void a; return { status: "SENT" as const }; });
 vi.mock("@/server/email", () => ({ sendEmail: (a: unknown) => sendEmail(a) }));
 
 import { alertOwner, ownerEmail, who } from "./owner-alerts";

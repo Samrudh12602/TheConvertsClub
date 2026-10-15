@@ -5,6 +5,7 @@ import { isValidSlot, slotFull, withinWindow } from "@/lib/guidance-slots";
 import { getSettings } from "@/lib/settings-db";
 import { sendEmail, adminInbox } from "@/server/email";
 import { notify } from "@/server/notify";
+import { addToOwnerCalendar } from "@/server/owner-alerts";
 
 export class GuidanceError extends Error {}
 
@@ -92,7 +93,7 @@ export async function submitSlots(userId: string, orderId: string, raw: unknown,
 
 /** The admin sets the exact start. It has to sit inside one of the windows the student chose, unless they asked for a change. */
 export async function adminSetTime(adminId: string, orderId: string, atIso: string, note: string | null, now = new Date()) {
-  const order = await db.order.findUnique({ where: { id: orderId }, select: { id: true, userId: true, guestName: true, guestEmail: true, product: { select: { name: true, slug: true } } } });
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { id: true, userId: true, guestName: true, guestEmail: true, guestPhone: true, product: { select: { name: true, slug: true } } } });
   if (!order || !order.userId || !KIND_FOR_SLUG[order.product.slug]) throw new GuidanceError("That call wasn't found.");
   const meta = KIND_FOR_SLUG[order.product.slug];
   const existing = await db.guidanceBooking.findUnique({ where: { orderId } });
@@ -117,6 +118,12 @@ export async function adminSetTime(adminId: string, orderId: string, atIso: stri
     details: [{ k: "Call", v: `${order.product.name} · ${meta.minutes} minutes` }, { k: "When", v: when }, { k: "Zoom link", v: zoomUrl }, ...(note ? [{ k: "Note", v: note }] : [])],
   });
   await notify(order.userId, { title: `Your ${order.product.name} is set for ${when}`, href: "/student/guidance" });
+  const buyer = await db.user.findUnique({ where: { id: order.userId }, select: { name: true, email: true, phone: true, isDemo: true } });
+  await addToOwnerCalendar({
+    uid: `guidance-${orderId}`, title: `${order.product.name}: ${names(order)}`, startsAt: at, endsAt: new Date(at.getTime() + meta.minutes * 60_000),
+    description: [`${order.product.name} (${meta.minutes} min) with ${names(order)}`, `Phone: ${order.guestPhone || buyer?.phone || "not given"}`, `Email: ${buyer?.email ?? order.guestEmail}`, note ? `Note: ${note}` : "", "Waiting for the student to confirm."].filter(Boolean).join("\n"),
+    url: zoomUrl, status: "TENTATIVE", isDemo: buyer?.isDemo,
+  });
   return { when };
 }
 
@@ -130,6 +137,10 @@ export async function confirmTime(userId: string, orderId: string) {
   const user = await db.user.findUnique({ where: { id: userId }, select: { isDemo: true } });
   if (inbox && !user?.isDemo) await sendEmail({ template: "guidance_confirmed_admin", to: inbox, url: "/admin/inbox", vars: { student: names(order), product: order.product.name, when } });
   await tellAdmins(`${names(order)} confirmed their ${order.product.name}, ${when}`, "/admin/inbox");
+  await addToOwnerCalendar({
+    uid: `guidance-${orderId}`, title: `${order.product.name}: ${names(order)} (confirmed)`, startsAt: existing.scheduledAt, endsAt: new Date(existing.scheduledAt.getTime() + existing.durationMin * 60_000),
+    description: `Confirmed by ${names(order)}.`, url: existing.zoomUrl, status: "CONFIRMED", isDemo: user?.isDemo,
+  });
 }
 
 /** The student wants something different. A note, and optionally up to two new windows. */

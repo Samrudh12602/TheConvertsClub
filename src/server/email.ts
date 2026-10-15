@@ -39,12 +39,14 @@ export interface SendArgs {
   /** Where replies go. Defaults to the sending mailbox (Gmail) or EMAIL_REPLY_TO / the From address (Resend). */
   replyTo?: string;
   attachments?: EmailAttachment[];
+  /** A calendar invitation, sent as the email's calendar part so the mail app offers (or makes) the event. */
+  ical?: { method: "REQUEST" | "CANCEL"; content: string };
 }
 
 interface Rendered { subject: string; html: string; text: string }
 
 /** The business mailbox over SMTP (Hostinger by default). EMAIL_FROM may be any address the mailbox is allowed to send as, e.g. an alias. */
-async function deliverSmtp(to: string, r: Rendered, replyTo?: string, attachments?: EmailAttachment[]) {
+async function deliverSmtp(to: string, r: Rendered, replyTo?: string, attachments?: EmailAttachment[], ical?: SendArgs["ical"]) {
   const user = process.env.SMTP_USER as string;
   const port = Number(process.env.SMTP_PORT) || 465;
   const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST || "smtp.hostinger.com", port, secure: port === 465, auth: { user, pass: process.env.SMTP_PASS as string } });
@@ -52,16 +54,18 @@ async function deliverSmtp(to: string, r: Rendered, replyTo?: string, attachment
   const info = await transport.sendMail({
     from: process.env.EMAIL_FROM || { name: "The Converts Club", address: user }, to, ...(reply ? { replyTo: reply } : {}), subject: r.subject, html: r.html, text: r.text,
     attachments: attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
+    ...(ical ? { icalEvent: { method: ical.method, content: ical.content, filename: "invite.ics" } } : {}),
   });
   return info.messageId as string;
 }
 
-async function deliverGmail(to: string, r: Rendered, replyTo?: string, attachments?: EmailAttachment[]) {
+async function deliverGmail(to: string, r: Rendered, replyTo?: string, attachments?: EmailAttachment[], ical?: SendArgs["ical"]) {
   const user = process.env.GMAIL_USER as string;
   const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass: process.env.GMAIL_APP_PASSWORD as string } });
   const info = await transport.sendMail({
     from: { name: "The Converts Club", address: user }, to, replyTo: replyTo ?? user, subject: r.subject, html: r.html, text: r.text,
     attachments: attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
+    ...(ical ? { icalEvent: { method: ical.method, content: ical.content, filename: "invite.ics" } } : {}),
   });
   return info.messageId as string;
 }
@@ -103,7 +107,7 @@ export async function sendEmail(a: SendArgs): Promise<{ status: "SENT" | "FAILED
     const text = await render(createElement(TransactionalEmail, props), { plainText: true });
     const rendered = { subject, html, text };
     const deliver = provider === "smtp" ? deliverSmtp : provider === "gmail" ? deliverGmail : deliverResend;
-    const id = await deliver(a.to, rendered, a.replyTo, a.attachments);
+    const id = await deliver(a.to, rendered, a.replyTo, a.attachments, a.ical);
     await log("SENT", { providerId: id });
     return { status: "SENT", id };
   } catch (e) {
