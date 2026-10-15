@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { enterStudentModeAction } from "@/app/student-mode-actions";
 import { PortalFrame } from "@/components/portal/portal-frame";
 import { UserChip } from "@/components/portal/user-chip";
 import { adminDb } from "@/server/demo";
@@ -22,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       titleOverrides={{ "/admin": { title: `Good ${greeting()}, ${user.name?.split(" ")[0]?.replace(/\(.*\)/, "").trim() || "Samrudh"}` } }}
       topRight={
         <>
+          <form action={enterStudentModeAction}><button type="submit" className="inline-flex items-center rounded-lg border border-line-strong bg-white px-2.5 py-[7px] text-[11.5px] font-semibold text-ink hover:border-ink">Student mode →</button></form>
           {user.mentorProfile?.isAdminMentor && user.mentorProfile.status === "ACTIVE" && (
             <Link href="/mentor" className="inline-flex items-center rounded-lg border border-line-strong bg-white px-2.5 py-[7px] text-[11.5px] font-semibold text-ink no-underline hover:border-ink hover:no-underline">Mentor mode →</Link>
           )}

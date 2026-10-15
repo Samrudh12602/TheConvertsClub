@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { roleHome } from "@/lib/roles";
 import { signOut } from "@/auth";
@@ -12,6 +12,7 @@ import { rateLimit } from "@/server/ratelimit";
 import { audit } from "@/server/audit";
 
 export async function signOutAction() {
+  (await cookies()).delete("tcc_sm");
   await signOut({ redirectTo: "/" });
 }
 

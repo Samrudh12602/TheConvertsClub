@@ -7,7 +7,8 @@ import { firstName, fmtFull } from "@/lib/format";
 import { CREDIT_KIND_ORDER, CREDIT_LABEL } from "@/lib/labels";
 import { studentPortal } from "@/lib/portal-nav";
 import { getCreditSummary } from "@/server/credits";
-import { requireStudent } from "@/server/session";
+import { inStudentMode, requireStudent } from "@/server/session";
+import { StudentModeBar } from "@/components/portal/student-mode-bar";
 import { NEW_STUDENT_NAV, lockedKeyFor, studentStage } from "@/server/student-kind";
 import { gdpiComingSoon } from "@/server/site-mode";
 
@@ -29,7 +30,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   });
   const days = nextCall?.interviewDate ? Math.ceil((nextCall.interviewDate.getTime() - nowMs()) / 86_400_000) : null;
   const onboarded = Boolean(user.studentProfile?.onboardedAt);
-  const [stage, soon] = await Promise.all([studentStage(db, user.id), gdpiComingSoon()]);
+  const [stage, soon, preview] = await Promise.all([studentStage(db, user.id), gdpiComingSoon(), inStudentMode()]);
   const navGroups = studentPortal.groups.map((g) => ({
     ...g,
     items:
@@ -54,6 +55,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
         </>
       }
     >
+      {preview && <StudentModeBar stage={stage} />}
       {children}
     </PortalFrame>
   );

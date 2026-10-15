@@ -1,5 +1,6 @@
 import type { db as Db } from "@/lib/db";
 import { GUIDANCE_KINDS, GUIDANCE_SLUGS } from "@/lib/guidance";
+import { STUDENT_MODE_COOKIE, parseModeCookie } from "@/lib/student-mode";
 
 /** SNAP mock products are sold as `snap-…`. Everything else is part of the GDPI prep offering. */
 export const isSnapSlug = (slug: string) => slug.startsWith("snap-");
@@ -47,6 +48,12 @@ export const NEW_STUDENT_NAV = ["/student", "/student/mocks", "/student/library"
 export type StudentStage = "new" | "mocks" | "gdpi";
 
 export async function studentStage(client: Pick<typeof Db, "enrollment" | "session" | "review" | "creditLedger" | "mockAttempt">, userId: string): Promise<StudentStage> {
+  // Student mode: the admin picks which kind of student to look like (their cookie names the test student's id).
+  try {
+    const { cookies } = await import("next/headers");
+    const mode = parseModeCookie((await cookies()).get(STUDENT_MODE_COOKIE)?.value);
+    if (mode && mode.personaId === userId) return mode.stage;
+  } catch { /* not in a request (cron, tests): no override */ }
   const [gdpiPlan, sessions, reviews, gdpiCredits, snapPlan, snapCredits, attempts] = await Promise.all([
     hasGdpiPlan(client, userId),
     client.session.count({ where: { studentId: userId, ...NOT_GUIDANCE_SESSION } }),

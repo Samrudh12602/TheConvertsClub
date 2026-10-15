@@ -1,5 +1,6 @@
 "use server";
 
+import { VIEW_AS_HEADER } from "@/lib/student-mode";
 import { headers } from "next/headers";
 import { auth } from "@/auth";
 import { CheckoutError, quote, startCheckout, type CheckoutStart } from "@/server/checkout";
@@ -23,6 +24,7 @@ export async function startCheckoutAction(input: { slug: string; name: string; e
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!(await rateLimit(`checkout:${ip}`, 10, 600)).ok) return { ok: false, error: "Too many attempts. Wait a few minutes and try again." };
   if (!paymentsConfigured()) return { ok: false, error: "Payments aren't enabled in this environment yet, so nothing was charged." };
+  if ((await headers()).get(VIEW_AS_HEADER)) return { ok: false, error: "Student mode: payments are switched off, so nothing was charged. Exit student mode to test a real purchase." };
   try {
     const session = await auth();
     return { ok: true, start: await startCheckout({ ...input, userId: session?.user?.id ?? null, ip }) };

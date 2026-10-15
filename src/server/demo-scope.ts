@@ -19,6 +19,9 @@ const REAL_ONLY: Record<string, Where> = {
   slot: { mentor: { user: { isDemo: false } } },
   payment: { order: { NOT: { user: { isDemo: true } } } },
   refund: { payment: { order: { NOT: { user: { isDemo: true } } } } },
+  mockAttempt: { user: { isDemo: false } },
+  creditLedger: { user: { isDemo: false } },
+  enrollment: { user: { isDemo: false } },
 };
 
 const narrow = (frag: Where | undefined) => async ({ args, query }: Op) => {
@@ -35,6 +38,7 @@ export function scopedClient(realOnly: boolean) {
       review: ops(f("review")), payoutAccrual: ops(f("payoutAccrual")), mentorApplication: ops(f("mentorApplication")),
       studentProfile: ops(f("studentProfile")), sessionRating: ops(f("sessionRating")), feedback: ops(f("feedback")),
       callTracker: ops(f("callTracker")), slot: ops(f("slot")), payment: ops(f("payment")), refund: ops(f("refund")),
+      mockAttempt: ops(f("mockAttempt")), creditLedger: ops(f("creditLedger")), enrollment: ops(f("enrollment")),
     },
   } as never);
 }
