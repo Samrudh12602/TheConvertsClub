@@ -4,7 +4,7 @@ import { ExamClient, type ExamSection, type SavedState } from "@/components/mock
 import { ExamEntry } from "@/components/mocks/exam-entry";
 import { nowMs } from "@/lib/datetime";
 import { roleHome } from "@/lib/roles";
-import { loadExam } from "@/server/mocks";
+import { examAccess, loadExam, type Exam } from "@/server/mocks";
 import { currentUser, requireStudent } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,8 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
   const { mock, attempt } = data;
 
   if (attempt?.status === "SUBMITTED") redirect(`/student/mocks/${attempt.id}`);
+  // Not their exam: no instructions page, no paper. They are sent to their own mocks.
+  if (!preview && !attempt && !(await examAccess(user.id))[mock.exam as Exam]) redirect("/student/mocks");
 
   const sections: ExamSection[] = mock.sections.map((s) => ({ id: s.id, name: s.name, questions: s.questions.map((q) => ({ id: q.id, number: q.number, stem: q.stem, context: q.context, options: q.options, marks: q.marks, negative: q.negative, kind: q.kind === "TITA" ? ("TITA" as const) : ("MCQ" as const) })) }));
   const candidate = (user.name ?? user.email).replace(/\s*\(demo\)/, "");

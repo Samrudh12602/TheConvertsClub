@@ -18,9 +18,10 @@ import { formatPaise } from "@/lib/money";
 import { priceView } from "@/lib/pricing";
 import { isSinglePiStudent } from "@/server/eligibility";
 import { listMocksFor } from "@/server/mocks";
+import { holdingsFor } from "@/server/snap-offers";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { studentStage } from "@/server/student-kind";
-import { CatOffers } from "@/components/student/cat-offers";
+import { CatOffers, SnapAddonOffers } from "@/components/student/cat-offers";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { GuidanceCard } from "@/components/student/guidance-card";
 import { listGuidanceCalls } from "@/server/guidance-booking";
@@ -51,7 +52,8 @@ export default async function StudentDashboard() {
     getCreditSummary(db, user.id),
   ]);
   const bookable = (["PI", "STRATEGY", "GUIDANCE", "PI_DIRECT", "STRATEGY_DIRECT", "GD"] as const).reduce((n, k) => n + (creditSummary[k]?.available ?? 0), 0);
-  const [soon, stage, snap] = await Promise.all([gdpiComingSoon(), studentStage(db, user.id), listMocksFor(user.id)]);
+  const holdings = await holdingsFor(db, user.id);
+  const [soon, stage, snap] = await Promise.all([gdpiComingSoon(), studentStage(db, user.id), listMocksFor(user.id, new Date(), { onlyMine: true })]);
   const guidanceCalls = stage !== "gdpi" ? await listGuidanceCalls(user.id) : [];
   const inProgress = snap.mocks.find((m) => m.attempt?.status === "IN_PROGRESS");
   const startable = snap.mocks.find((m) => m.canStart);
@@ -126,7 +128,13 @@ export default async function StudentDashboard() {
         </div>
       )}
 
-      {stage === "mocks" && <SnapOffers user={user} title="Want more mocks?" />}
+      {stage === "mocks" && (
+        <>
+          {!(holdings.cat && !holdings.snap) && <SnapOffers user={user} title="Want more mocks?" />}
+          <SnapAddonOffers user={user} />
+          <CatOffers user={user} title="Preparing for CAT too?" />
+        </>
+      )}
 
       {promoPanel && panelProduct && !soon && (
         <section className="relative overflow-hidden rounded-2xl bg-night p-5 text-surface shadow-lift ring-1 ring-white/5" aria-label="Panel PI">

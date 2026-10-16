@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/db", () => ({ db: {} }));
+vi.mock("@/lib/settings-db", () => ({ getSettings: async () => ({ gdpiComingSoon: true }) }));
+
+import { accessFrom } from "./mocks";
+import { catAddonEligible, catOfferSlugs, holdingsFor, holdingsOf, snapAddonEligible, snapAddonSlugs, snapStanding, offerSlugs } from "./snap-offers";
+import { studentStage } from "./student-kind";
+
+/** A stand-in database that only knows enrollments by product slug. */
+function fake(slugs: string[]) {
+  const has = (f: { startsWith?: string; in?: string[] }, s: string) => (f.startsWith ? s.startsWith(f.startsWith) : true) && (f.in ? f.in.includes(s) : true);
+  return { enrollment: { findMany: async ({ where }: { where: { product: { slug: { startsWith?: string; in?: string[] } } } }) => slugs.filter((s) => has(where.product.slug, s)).map((s) => ({ product: { slug: s } })) } } as never;
+}
+const holds = async (slugs: string[]) => holdingsFor(fake(slugs), "u");
+
+describe("who holds which exam", () => {
+  it("a SNAP buyer holds SNAP only, and a CAT buyer CAT only", async () => {
+    expect(await holds(["snap-mocks-5"])).toEqual({ snap: true, cat: false });
+    expect(await holds(["snap-test-mock"])).toEqual({ snap: true, cat: false });
+    expect(await holds(["cat-mocks-10"])).toEqual({ snap: false, cat: true });
+  });
+  it("the 1,499 bundle holds both", async () => expect(await holds(["snap-cat-bundle"])).toEqual({ snap: true, cat: true }));
+  it("an add-on counts as holding that exam", async () => {
+    expect(await holds(["snap-mocks-10", "cat-addon-10"])).toEqual({ snap: true, cat: true });
+    expect(await holds(["cat-mocks-10", "snap-addon-5"])).toEqual({ snap: true, cat: true });
+  });
+  it("nothing bought holds nothing", async () => expect(await holds([])).toEqual({ snap: false, cat: false }));
+});
+
+describe("the returning-student offers", () => {
+  it("a SNAP-only student is offered the CAT add-on, and only that", () => {
+    const h = { snap: true, cat: false };
+    expect(catAddonEligible(h)).toBe(true);
+    expect(catOfferSlugs(h)).toEqual(["cat-addon-10"]);
+    expect(snapAddonEligible(h)).toBe(false);
+    expect(snapAddonSlugs(h)).toEqual([]);
+  });
+  it("a CAT-only student is offered 10 SNAP mocks and 5 SNAP mocks, and no CAT", () => {
+    const h = { snap: false, cat: true };
+    expect(snapAddonEligible(h)).toBe(true);
+    expect(snapAddonSlugs(h)).toEqual(["snap-addon-10", "snap-addon-5"]);
+    expect(catOfferSlugs(h)).toEqual([]);
+    expect(catAddonEligible(h)).toBe(false);
+  });
+  it("a bundle buyer is offered nothing more", () => {
+    const h = { snap: true, cat: true };
+    expect(catOfferSlugs(h)).toEqual([]);
+    expect(snapAddonSlugs(h)).toEqual([]);
+    expect(catAddonEligible(h)).toBe(false);
+    expect(snapAddonEligible(h)).toBe(false);
+  });
+  it("someone with neither sees the full-price CAT pack and the bundle, and no add-ons", () => {
+    const h = { snap: false, cat: false };
+    expect(catOfferSlugs(h)).toEqual(["cat-mocks-10", "snap-cat-bundle"]);
+    expect(catAddonEligible(h)).toBe(false);
+    expect(snapAddonEligible(h)).toBe(false);
+  });
+  it("a CAT student who adds 5 SNAP mocks is then offered the +5 upgrade", async () => {
+    const st = await snapStanding(fake(["cat-mocks-10", "snap-addon-5"]), "u");
+    expect(st.five).toBe(true);
+    expect(offerSlugs(st)).toEqual(["snap-upgrade-10"]);
+  });
+  it("holdings combine standings", () => expect(holdingsOf({ test: false, five: true, ten: false, upgraded: false }, { pack: false, bundle: false })).toEqual({ snap: true, cat: false }));
+});
+
+describe("access to an exam", () => {
+  it("is given by credits, per exam, and never carries across", () => {
+    expect(accessFrom({ SNAP_MOCK: 5 }, [])).toEqual({ SNAP: true, CAT: false });
+    expect(accessFrom({ SNAP_TEST_MOCK: 1 }, [])).toEqual({ SNAP: true, CAT: false });
+    expect(accessFrom({ CAT_MOCK: 10 }, [])).toEqual({ SNAP: false, CAT: true });
+    expect(accessFrom({ SNAP_MOCK: 10, CAT_MOCK: 10 }, [])).toEqual({ SNAP: true, CAT: true });
+  });
+  it("is kept by an attempt, even with the credits all used", () => {
+    expect(accessFrom({ CAT_MOCK: 0 }, ["CAT"])).toEqual({ SNAP: false, CAT: true });
+  });
+  it("is lost when a refund takes the credits back and nothing was attempted", () => {
+    expect(accessFrom({ SNAP_MOCK: 0 }, [])).toEqual({ SNAP: false, CAT: false });
+  });
+  it("is nothing for someone with no credits", () => expect(accessFrom({}, [])).toEqual({ SNAP: false, CAT: false }));
+});
+
+describe("mock buyers are never interview-prep students", () => {
+  const stageFake = (enrollments: string[], credits: string[]) => ({
+    enrollment: { count: async ({ where }: { where: { product: { OR?: { slug: { startsWith: string } }[]; AND?: { slug: { not: { startsWith: string } } }[]; slug?: { notIn: string[] } } } }) => enrollments.filter((s) => {
+      const p = where.product;
+      return (!p.OR || p.OR.some((x) => s.startsWith(x.slug.startsWith))) && (!p.AND || p.AND.every((x) => !s.startsWith(x.slug.not.startsWith))) && (!p.slug || !p.slug.notIn.includes(s));
+    }).length },
+    creditLedger: { count: async ({ where }: { where: { kind: { in?: string[]; notIn?: string[] } } }) => credits.filter((k) => (!where.kind.in || where.kind.in.includes(k)) && (!where.kind.notIn || !where.kind.notIn.includes(k))).length },
+    session: { count: async () => 0 }, review: { count: async () => 0 }, mockAttempt: { count: async () => 0 },
+  }) as never;
+  it("the bundle, the packs and every add-on make a mocks student", async () => {
+    for (const [e, c] of [["snap-cat-bundle", ["SNAP_MOCK", "CAT_MOCK"]], ["cat-addon-10", ["CAT_MOCK"]], ["snap-addon-5", ["SNAP_MOCK"]], ["snap-addon-10", ["SNAP_MOCK"]], ["cat-mocks-10", ["CAT_MOCK"]]] as const) {
+      expect(await studentStage(stageFake([e], [...c]), "u")).toBe("mocks");
+    }
+  });
+});

@@ -39,13 +39,35 @@ export async function hadTestMock(userId: string): Promise<boolean> {
   return granted > 0 || attempted > 0;
 }
 
-export async function listMocksFor(userId: string | null, at = new Date()) {
+export type Exam = "SNAP" | "CAT";
+export type ExamAccess = Record<Exam, boolean>;
+
+/** Pure: access to an exam is having been given credits for it (net of refunds) or having an attempt on it. A student sees and can open only the exams they hold. */
+export function accessFrom(granted: Partial<Record<CreditKind, number>>, attemptExams: string[]): ExamAccess {
+  return {
+    SNAP: (granted.SNAP_MOCK ?? 0) + (granted.SNAP_TEST_MOCK ?? 0) > 0 || attemptExams.includes("SNAP"),
+    CAT: (granted.CAT_MOCK ?? 0) > 0 || attemptExams.includes("CAT"),
+  };
+}
+
+/** Which exams this student holds. Everything about the other exam stays out of their portal and can't be opened. */
+export async function examAccess(userId: string): Promise<ExamAccess> {
+  const [rows, attempts] = await Promise.all([
+    db.creditLedger.groupBy({ by: ["kind"], where: { userId, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK"] }, type: { in: ["GRANT", "ADJUST"] } }, _sum: { delta: true } }),
+    db.mockAttempt.findMany({ where: { userId }, select: { mock: { select: { exam: true } } } }),
+  ]);
+  return accessFrom(Object.fromEntries(rows.map((r) => [r.kind, r._sum.delta ?? 0])), attempts.map((a) => a.mock.exam));
+}
+
+export async function listMocksFor(userId: string | null, at = new Date(), opts: { onlyMine?: boolean } = {}) {
   const mocks = await db.mock.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ isTest: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { questions: true } }, sections: { select: { name: true }, orderBy: { sortOrder: "asc" } } } });
   const attempts = userId ? await db.mockAttempt.findMany({ where: { userId }, select: { id: true, mockId: true, status: true, score: true, endsAt: true, submittedAt: true } }) : [];
   const bal = userId ? await mockBalances(userId) : { series: 0, test: 0, cat: 0 };
+  const access: ExamAccess = userId ? await examAccess(userId) : { SNAP: true, CAT: true };
   return {
     balances: bal,
-    mocks: mocks.map((m) => {
+    access,
+    mocks: mocks.filter((m) => !(opts.onlyMine && userId) || access[m.exam as Exam]).map((m) => {
       const att = attempts.find((a) => a.mockId === m.id) ?? null;
       const expired = att?.status === "IN_PROGRESS" && att.endsAt.getTime() + GRACE_MS < at.getTime();
       return {
@@ -86,6 +108,8 @@ export async function startAttempt(userId: string, slug: string) {
     return db.mockAttempt.findUniqueOrThrow({ where: { id: existing.id } });
   }
   const kind = creditKindFor(mock);
+  // The exam must be one they hold: a SNAP student can't open a CAT mock, and the other way round.
+  if (!(await examAccess(userId))[mock.exam as Exam]) throw new MockError(mock.exam === "CAT" ? "The CAT mocks aren't part of your plan yet." : "The SNAP mocks aren't part of your plan yet.");
   return db.$transaction(async (tx) => {
     await lockUser(tx, userId);
     const again = await tx.mockAttempt.findUnique({ where: { userId_mockId: { userId, mockId: mock.id } } });

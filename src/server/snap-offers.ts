@@ -1,5 +1,5 @@
 import type { db as Db } from "@/lib/db";
-import { CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG } from "@/lib/cat";
+import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG } from "@/lib/cat";
 
 export const SNAP_TEST_SLUG = "snap-test-mock";
 export const SNAP_FIVE_SLUG = "snap-mocks-5";
@@ -14,22 +14,44 @@ export interface SnapStanding { test: boolean; five: boolean; ten: boolean; upgr
 export async function snapStanding(client: Pick<typeof Db, "enrollment">, userId: string): Promise<SnapStanding> {
   const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { startsWith: "snap-" } } }, select: { product: { select: { slug: true } } } });
   const has = (slug: string) => rows.some((r) => r.product.slug === slug);
-  // The SNAP + CAT bundle includes the full 10 SNAP mocks.
-  return { test: has(SNAP_TEST_SLUG), five: has(SNAP_FIVE_SLUG), ten: has(SNAP_TEN_SLUG) || has(CAT_BUNDLE_SLUG), upgraded: has(SNAP_UPGRADE_SLUG) };
+  // The SNAP + CAT bundle and the returning-student add-ons carry the same SNAP mocks as the packs they match.
+  return { test: has(SNAP_TEST_SLUG), five: has(SNAP_FIVE_SLUG) || has(SNAP_ADDON_FIVE_SLUG), ten: has(SNAP_TEN_SLUG) || has(CAT_BUNDLE_SLUG) || has(SNAP_ADDON_TEN_SLUG), upgraded: has(SNAP_UPGRADE_SLUG) };
 }
 
 export interface CatStanding { pack: boolean; bundle: boolean }
 
 /** What a student has bought from the CAT range (active purchases only). */
 export async function catStanding(client: Pick<typeof Db, "enrollment">, userId: string): Promise<CatStanding> {
-  const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { in: [CAT_TEN_SLUG, CAT_BUNDLE_SLUG] } } }, select: { product: { select: { slug: true } } } });
-  return { pack: rows.some((r) => r.product.slug === CAT_TEN_SLUG), bundle: rows.some((r) => r.product.slug === CAT_BUNDLE_SLUG) };
+  const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { in: [CAT_TEN_SLUG, CAT_BUNDLE_SLUG, CAT_ADDON_SLUG] } } }, select: { product: { select: { slug: true } } } });
+  return { pack: rows.some((r) => r.product.slug === CAT_TEN_SLUG || r.product.slug === CAT_ADDON_SLUG), bundle: rows.some((r) => r.product.slug === CAT_BUNDLE_SLUG) };
 }
 
-/** The CAT products worth showing: nothing once they hold the 10 CAT mocks (by the pack or the bundle). Someone with all 10 SNAP mocks is not sold the bundle: it would double up what they own. */
-export function catOfferSlugs(cat: CatStanding, snap: SnapStanding): string[] {
-  if (cat.pack || cat.bundle) return [];
-  return snap.ten || snap.upgraded ? [CAT_TEN_SLUG] : [CAT_TEN_SLUG, CAT_BUNDLE_SLUG];
+/**
+ * Which exams a student holds, from what they bought. The basis of every returning-student price and of which mock products they may be sold.
+ * `snap`: any SNAP mock product (the test mock, a pack, the upgrade, an add-on) or the bundle. `cat`: the CAT pack, the add-on or the bundle.
+ */
+export interface Holdings { snap: boolean; cat: boolean }
+export const holdingsOf = (snap: SnapStanding, cat: CatStanding): Holdings => ({ snap: snap.test || snap.five || snap.ten || snap.upgraded, cat: cat.pack || cat.bundle });
+
+export async function holdingsFor(client: Pick<typeof Db, "enrollment">, userId: string): Promise<Holdings> {
+  const [snap, cat] = await Promise.all([snapStanding(client, userId), catStanding(client, userId)]);
+  return holdingsOf(snap, cat);
+}
+
+/** A SNAP-only student may buy the 10 CAT mocks at the returning-student price. Nobody else may. */
+export const catAddonEligible = (h: Holdings) => h.snap && !h.cat;
+/** A CAT-only student may buy 10 or 5 SNAP mocks at the returning-student prices. Nobody else may. */
+export const snapAddonEligible = (h: Holdings) => h.cat && !h.snap;
+
+/** The CAT products worth showing: the full-price pack and the bundle to someone with neither exam, the add-on to a SNAP student, nothing to a CAT holder. */
+export function catOfferSlugs(h: Holdings): string[] {
+  if (h.cat) return [];
+  return h.snap ? [CAT_ADDON_SLUG] : [CAT_TEN_SLUG, CAT_BUNDLE_SLUG];
+}
+
+/** The SNAP add-ons for a CAT-only student (10 mocks, or 5). */
+export function snapAddonSlugs(h: Holdings): string[] {
+  return snapAddonEligible(h) ? [SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG] : [];
 }
 
 export { CAT_SERIES_TOTAL };

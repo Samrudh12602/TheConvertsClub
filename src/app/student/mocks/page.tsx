@@ -3,12 +3,12 @@ import Link from "next/link";
 import { ArrowRight, BarChart3, CheckCircle2, Clock, FileCheck2, Lock, Play } from "lucide-react";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, Kpi, KpiGrid, Panel, StatusPill } from "@/components/portal/ui";
-import { CatOffers } from "@/components/student/cat-offers";
+import { CatOffers, SnapAddonOffers } from "@/components/student/cat-offers";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { ButtonLink } from "@/components/ui/button";
 import { fmtWhen } from "@/lib/format";
 import { listMocksFor } from "@/server/mocks";
-import { snapStanding } from "@/server/snap-offers";
+import { holdingsFor, snapStanding } from "@/server/snap-offers";
 import { db } from "@/lib/db";
 import { requireStudent } from "@/server/session";
 
@@ -18,9 +18,19 @@ export const metadata = { title: "Mocks" };
 export default async function StudentMocksPage({ searchParams }: { searchParams: Promise<{ exam?: string }> }) {
   const user = await requireStudent();
   const sp = await searchParams;
-  const [{ mocks: all, balances }, standing] = await Promise.all([listMocksFor(user.id), snapStanding(db, user.id)]);
-  // SNAP and CAT are kept apart: a tab for each. With no choice made, a student who only holds CAT credits lands on CAT.
-  const exam: "SNAP" | "CAT" = sp.exam === "cat" ? "CAT" : sp.exam === "snap" ? "SNAP" : balances.cat > 0 && balances.series + balances.test === 0 ? "CAT" : "SNAP";
+  const [{ mocks: all, balances, access }, standing, holdings] = await Promise.all([listMocksFor(user.id, new Date(), { onlyMine: true }), snapStanding(db, user.id), holdingsFor(db, user.id)]);
+  // A student sees only the exams they hold, and a tab only when they hold both. Someone who holds neither sees the plans and no mocks.
+  const held = (["SNAP", "CAT"] as const).filter((e) => access[e]);
+  const asked = sp.exam === "cat" ? "CAT" : sp.exam === "snap" ? "SNAP" : null;
+  const exam = asked && access[asked] ? asked : held[0] ?? null;
+  if (exam === null) {
+    return (
+      <PortalPage width="max-w-[980px]">
+        <SnapOffers user={user} title="Pick a plan and take your first mock" lead="A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went." />
+        <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Or take the SNAP + CAT bundle and get 20 mocks." />
+      </PortalPage>
+    );
+  }
   const cat = exam === "CAT";
   const mocks = all.filter((m) => m.exam === exam);
   const done = mocks.filter((m) => m.attempt?.status === "SUBMITTED");
@@ -28,11 +38,13 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
   const best = scores.length ? Math.max(...scores) : null;
   return (
     <PortalPage width="max-w-[980px]">
-      <nav aria-label="Exam" className="flex gap-2">
-        {([["SNAP", "snap", all.filter((m) => m.exam === "SNAP").length], ["CAT", "cat", all.filter((m) => m.exam === "CAT").length]] as const).map(([label, q, n]) => (
-          <Link key={q} href={`/student/mocks?exam=${q}`} aria-current={exam === label ? "page" : undefined} className={`rounded-full px-4 py-2.5 text-[13px] font-semibold no-underline hover:no-underline ${exam === label ? "bg-ink text-white shadow-xs" : "border border-line bg-card text-ink-muted hover:border-ink hover:text-ink"}`}>{label} mocks <span className={exam === label ? "text-white/70" : "text-ink-faint"}>· {n}</span></Link>
-        ))}
-      </nav>
+      {held.length > 1 && (
+        <nav aria-label="Exam" className="flex gap-2">
+          {([["SNAP", "snap", all.filter((m) => m.exam === "SNAP").length], ["CAT", "cat", all.filter((m) => m.exam === "CAT").length]] as const).map(([label, q, n]) => (
+            <Link key={q} href={`/student/mocks?exam=${q}`} aria-current={exam === label ? "page" : undefined} className={`rounded-full px-4 py-2.5 text-[13px] font-semibold no-underline hover:no-underline ${exam === label ? "bg-ink text-white shadow-xs" : "border border-line bg-card text-ink-muted hover:border-ink hover:text-ink"}`}>{label} mocks <span className={exam === label ? "text-white/70" : "text-ink-faint"}>· {n}</span></Link>
+          ))}
+        </nav>
+      )}
       <KpiGrid>
         <Kpi label="Mocks left" value={cat ? balances.cat : balances.series + balances.test} note={cat ? "CAT credits" : `${balances.series} series · ${balances.test} test`} icon={<FileCheck2 />} accent="oxblood" />
         <Kpi label="Taken" value={done.length} note="Analysis ready" icon={<CheckCircle2 />} accent="teal" />
@@ -70,10 +82,14 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
         )}
       </Panel>
 
-      {cat ? <CatOffers user={user} title="Get the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Every mock ends with an analysis of exactly where your marks went." /> : <>
-  <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />
-      </>}
-      {!cat && <CatOffers user={user} title="Preparing for CAT too?" />}
+      {cat ? (
+        <SnapAddonOffers user={user} />
+      ) : (
+        <>
+          {!(holdings.cat && !holdings.snap) && <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />}
+          <CatOffers user={user} title="Preparing for CAT too?" />
+        </>
+      )}
       <p className="text-[11.5px] text-ink-faint">Each mock can be taken once, in one sitting, on a laptop or desktop. <Link href="/student/help" className="underline">Need help?</Link></p>
     </PortalPage>
   );

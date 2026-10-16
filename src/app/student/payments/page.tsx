@@ -4,6 +4,7 @@ import { Empty, Flash, Panel } from "@/components/portal/ui";
 import { CreditBreakdown } from "@/components/portal/credit-breakdown";
 import { PortalBuy } from "@/components/student/portal-buy";
 import { getProducts } from "@/lib/catalog";
+import { isMockSlug } from "@/server/student-kind";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
 import { formatPaise } from "@/lib/money";
@@ -39,7 +40,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   // any other coupon) is what brings the price down, entered on the buy button below.
   const mayBuyAdditionalPi = enrolled > 0 && (await canBuyAdditionalPi(db, user.id));
   const soon = await gdpiComingSoon();
-  const extra = enrolled > 0 && !soon ? products.filter((p) => p.kind === "SINGLE" && (p.enrolledOnly || p.withAdmin) && !p.slug.startsWith("trial-") && p.slug !== PANEL_UPGRADE_SLUG && (p.slug !== ADDITIONAL_PI_SLUG || mayBuyAdditionalPi)) : [];
+  const extra = enrolled > 0 && !soon ? products.filter((p) => p.kind === "SINGLE" && (p.enrolledOnly || p.withAdmin) && !p.slug.startsWith("trial-") && !isMockSlug(p.slug) && p.slug !== PANEL_UPGRADE_SLUG && (p.slug !== ADDITIONAL_PI_SLUG || mayBuyAdditionalPi)) : [];
   // Panel PI: buy it outright, or (Call Convert Plus only) swap one of your unused PIs for a Panel PI for Rs 199.
   const panel = products.find((p) => p.slug === "panel-pi");
   const upgrade = products.find((p) => p.slug === PANEL_UPGRADE_SLUG);
