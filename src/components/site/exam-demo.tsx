@@ -21,6 +21,7 @@ const SEQ: PaletteState[] = ["answered", "answered", "marked", "answered", "notA
 const SECTION_SECONDS = 40 * 60;
 const FRAMES_PER_Q = 3; // 0 read, 1 pick, 2 save and next
 
+const hms = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 export function ExamDemo({ className }: { className?: string }) {
@@ -62,7 +63,7 @@ export function ExamDemo({ className }: { className?: string }) {
       <div className="flex items-center justify-between bg-[#2f2f2f] px-3 py-2 text-[10.5px]"><span className="font-semibold text-[#e8e07a]">CAT 2026 Mock 4</span><span className="text-white/80">Tools ▾ · Accessibility · Magnifier</span></div>
       <div className="flex items-center justify-between border-b border-[#ddd] px-3 py-1 text-[9.5px] font-semibold text-[#444]">
         <span>Section {section + 1} of 3</span>
-        <span className="flex items-center gap-3"><span className="font-normal text-[#777]">Exam time left : {clock(Math.max(0, 7200 - 1 - (elapsed % 7200)))}:{String(59 - (elapsed % 60)).padStart(2, "0")}</span><span className={clsx("tnum tabular-nums", left < 300 ? "text-[#d9261c]" : "text-[#d9261c]")}>Section time left : {clock(left)}</span></span>
+        <span className="flex items-center gap-3"><span className="font-normal text-[#777]">Exam time left : {hms(7200 - 1 - (elapsed % 7200))}</span><span className={clsx("tnum tabular-nums", left < 300 ? "text-[#d9261c]" : "text-[#d9261c]")}>Section time left : {clock(left)}</span></span>
       </div>
       <div className="flex border-b border-[#ddd] text-[10px] font-semibold">
         {SECTIONS.map((s, i) => (

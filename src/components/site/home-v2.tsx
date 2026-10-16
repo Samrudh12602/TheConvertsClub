@@ -43,7 +43,7 @@ export function HomeHero({ d }: { d: HomeData }) {
         </div>
         <div className="relative mx-auto w-full max-w-[520px] pb-10 sm:pb-20 sm:pt-6 lg:max-w-none">
           <div className="sm:rotate-[1.5deg] sm:transition-transform sm:duration-500 sm:hover:rotate-0"><ExamDemo /></div>
-          <div aria-hidden className="absolute -right-2 top-0 z-10 hidden w-[170px] animate-float-slow rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
+          <div aria-hidden className="absolute -left-4 top-0 z-10 hidden w-[170px] animate-float-slow rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
             <p className="type-label text-ink-faint">Server-kept clock</p>
             <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Timer className="size-4" /></span><p className="text-[12px] font-bold leading-[1.3] text-ink">Sections switch when 40:00 runs out</p></div>
           </div>
