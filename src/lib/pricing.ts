@@ -22,7 +22,8 @@ export type CreditKind =
   | "PANEL_PI"
   | "SNAP_MOCK"
   | "SNAP_TEST_MOCK"
-  | "CAT_MOCK";
+  | "CAT_MOCK"
+  | "XAT_MOCK";
 
 export interface Credit {
   kind: CreditKind;
@@ -98,6 +99,7 @@ const LABELS: Record<CreditKind, { long: [string, string]; short: [string, strin
   SNAP_MOCK: { long: ["SNAP mock", "SNAP mocks"], short: ["SNAP mock", "SNAP mocks"] },
   SNAP_TEST_MOCK: { long: ["SNAP test mock", "SNAP test mocks"], short: ["SNAP test mock", "SNAP test mock"] },
   CAT_MOCK: { long: ["CAT mock", "CAT mocks"], short: ["CAT mock", "CAT mocks"] },
+  XAT_MOCK: { long: ["XAT mock", "XAT mocks"], short: ["XAT mock", "XAT mocks"] },
 };
 
 /** "4 mock PIs" (long) or "4 Mock PI" (short chip). */

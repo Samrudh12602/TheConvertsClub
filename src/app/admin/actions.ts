@@ -261,7 +261,7 @@ export async function setStudentStatusAction(userId: string, status: unknown): P
   } catch (e) { return fail(e); }
 }
 
-const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE", "TRIAL_GUIDANCE", "STRATEGY_DIRECT", "CAT_MOCK"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
+const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE", "TRIAL_GUIDANCE", "STRATEGY_DIRECT", "CAT_MOCK", "XAT_MOCK"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
 export async function adjustCreditAction(input: unknown): Promise<Result> {
   try {
     const actor = await guard("credit-adjust");
@@ -760,7 +760,7 @@ export async function resetMockAttemptAction(input: unknown): Promise<Result> {
     if (!att) throw new AdminError("That attempt no longer exists.");
     if (actor.isDemo && !att.user.isDemo) throw new AdminError("The demo admin can only work with demo data.");
     const { adjustCredit, lockUser } = await import("@/server/credits");
-    const kind = att.mock.exam === "CAT" ? "CAT_MOCK" : att.mock.isTest ? "SNAP_TEST_MOCK" : "SNAP_MOCK";
+    const kind = att.mock.exam === "XAT" ? "XAT_MOCK" : att.mock.exam === "CAT" ? "CAT_MOCK" : att.mock.isTest ? "SNAP_TEST_MOCK" : "SNAP_MOCK";
     await db.$transaction(async (tx) => {
       await lockUser(tx, att.userId);
       await tx.mockAttemptArchive.create({

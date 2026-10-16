@@ -1,5 +1,5 @@
 import type { db as Db } from "@/lib/db";
-import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG } from "@/lib/cat";
+import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
 
 export const SNAP_TEST_SLUG = "snap-test-mock";
 export const SNAP_FIVE_SLUG = "snap-mocks-5";
@@ -15,15 +15,15 @@ export async function snapStanding(client: Pick<typeof Db, "enrollment">, userId
   const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { startsWith: "snap-" } } }, select: { product: { select: { slug: true } } } });
   const has = (slug: string) => rows.some((r) => r.product.slug === slug);
   // The SNAP + CAT bundle and the returning-student add-ons carry the same SNAP mocks as the packs they match.
-  return { test: has(SNAP_TEST_SLUG), five: has(SNAP_FIVE_SLUG) || has(SNAP_ADDON_FIVE_SLUG), ten: has(SNAP_TEN_SLUG) || has(CAT_BUNDLE_SLUG) || has(SNAP_ADDON_TEN_SLUG), upgraded: has(SNAP_UPGRADE_SLUG) };
+  return { test: has(SNAP_TEST_SLUG), five: has(SNAP_FIVE_SLUG) || has(SNAP_ADDON_FIVE_SLUG), ten: has(SNAP_TEN_SLUG) || has(CAT_BUNDLE_SLUG) || has(TRIPLE_SLUG) || has(SNAP_ADDON_TEN_SLUG), upgraded: has(SNAP_UPGRADE_SLUG) };
 }
 
 export interface CatStanding { pack: boolean; bundle: boolean }
 
 /** What a student has bought from the CAT range (active purchases only). */
 export async function catStanding(client: Pick<typeof Db, "enrollment">, userId: string): Promise<CatStanding> {
-  const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { in: [CAT_TEN_SLUG, CAT_BUNDLE_SLUG, CAT_ADDON_SLUG] } } }, select: { product: { select: { slug: true } } } });
-  return { pack: rows.some((r) => r.product.slug === CAT_TEN_SLUG || r.product.slug === CAT_ADDON_SLUG), bundle: rows.some((r) => r.product.slug === CAT_BUNDLE_SLUG) };
+  const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { in: [CAT_TEN_SLUG, CAT_BUNDLE_SLUG, CAT_ADDON_SLUG, TRIPLE_SLUG] } } }, select: { product: { select: { slug: true } } } });
+  return { pack: rows.some((r) => r.product.slug === CAT_TEN_SLUG || r.product.slug === CAT_ADDON_SLUG), bundle: rows.some((r) => r.product.slug === CAT_BUNDLE_SLUG || r.product.slug === TRIPLE_SLUG) };
 }
 
 /**
@@ -38,7 +38,7 @@ export async function holdingsFor(client: Pick<typeof Db, "enrollment">, userId:
   return holdingsOf(snap, cat);
 }
 
-/** A SNAP-only student may buy the 10 CAT mocks at the returning-student price. Nobody else may. */
+/** A SNAP-only student may buy the CAT mocks at the returning-student price. Nobody else may. */
 export const catAddonEligible = (h: Holdings) => h.snap && !h.cat;
 /** A CAT-only student may buy 10 or 5 SNAP mocks at the returning-student prices. Nobody else may. */
 export const snapAddonEligible = (h: Holdings) => h.cat && !h.snap;
@@ -46,7 +46,7 @@ export const snapAddonEligible = (h: Holdings) => h.cat && !h.snap;
 /** The CAT products worth showing: the full-price pack and the bundle to someone with neither exam, the add-on to a SNAP student, nothing to a CAT holder. */
 export function catOfferSlugs(h: Holdings): string[] {
   if (h.cat) return [];
-  return h.snap ? [CAT_ADDON_SLUG] : [CAT_TEN_SLUG, CAT_BUNDLE_SLUG];
+  return h.snap ? [CAT_ADDON_SLUG] : [CAT_TEN_SLUG, CAT_BUNDLE_SLUG, TRIPLE_SLUG];
 }
 
 /** The SNAP add-ons for a CAT-only student (10 mocks, or 5). */
@@ -78,6 +78,6 @@ export function upgradeStatus(st: SnapStanding): { eligible: boolean; reason?: s
 }
 
 /** How many series mocks are live right now (the test mock is not counted). */
-export async function seriesLive(client: Pick<typeof Db, "mock">, exam: "SNAP" | "CAT" = "SNAP"): Promise<number> {
+export async function seriesLive(client: Pick<typeof Db, "mock">, exam: "SNAP" | "CAT" | "XAT" = "SNAP"): Promise<number> {
   return client.mock.count({ where: { status: "PUBLISHED", isTest: false, exam, OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }] } });
 }

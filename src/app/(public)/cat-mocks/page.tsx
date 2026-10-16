@@ -5,7 +5,7 @@ import { FaqTeaser } from "@/components/site/home-sections";
 import { SnapCatalogue } from "@/components/site/snap-sections";
 import { ButtonLink } from "@/components/ui/button";
 import { getProduct } from "@/lib/catalog";
-import { CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG } from "@/lib/cat";
+import { CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
 import { CAT_FAQS } from "@/lib/cat-content";
 import { listMocksFor } from "@/server/mocks";
 import { currentUser } from "@/server/session";
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CatMocksPage() {
-  const [pack, bundle, { mocks }, viewer] = await Promise.all([getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), listMocksFor(null), currentUser()]);
-  const p = { pack, bundle };
+  const [pack, bundle, triple, { mocks }, viewer] = await Promise.all([getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), listMocksFor(null), currentUser()]);
+  const p = { pack, bundle, triple };
   const cat = mocks.filter((m) => m.exam === "CAT");
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5">

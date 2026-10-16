@@ -21,6 +21,12 @@ describe("who holds which exam", () => {
     expect(await holds(["cat-mocks-10"])).toEqual({ snap: false, cat: true });
   });
   it("the 1,499 bundle holds both", async () => expect(await holds(["snap-cat-bundle"])).toEqual({ snap: true, cat: true }));
+  it("the 1,999 SNAP + CAT + XAT pack holds SNAP and CAT too, and is offered nothing more", async () => {
+    const h = await holds(["snap-cat-xat-bundle"]);
+    expect(h).toEqual({ snap: true, cat: true });
+    expect(catOfferSlugs(h)).toEqual([]);
+    expect(snapAddonSlugs(h)).toEqual([]);
+  });
   it("an add-on counts as holding that exam", async () => {
     expect(await holds(["snap-mocks-10", "cat-addon-10"])).toEqual({ snap: true, cat: true });
     expect(await holds(["cat-mocks-10", "snap-addon-5"])).toEqual({ snap: true, cat: true });
@@ -52,7 +58,7 @@ describe("the returning-student offers", () => {
   });
   it("someone with neither sees the full-price CAT pack and the bundle, and no add-ons", () => {
     const h = { snap: false, cat: false };
-    expect(catOfferSlugs(h)).toEqual(["cat-mocks-10", "snap-cat-bundle"]);
+    expect(catOfferSlugs(h)).toEqual(["cat-mocks-10", "snap-cat-bundle", "snap-cat-xat-bundle"]);
     expect(catAddonEligible(h)).toBe(false);
     expect(snapAddonEligible(h)).toBe(false);
   });
@@ -66,18 +72,19 @@ describe("the returning-student offers", () => {
 
 describe("access to an exam", () => {
   it("is given by credits, per exam, and never carries across", () => {
-    expect(accessFrom({ SNAP_MOCK: 5 }, [])).toEqual({ SNAP: true, CAT: false });
-    expect(accessFrom({ SNAP_TEST_MOCK: 1 }, [])).toEqual({ SNAP: true, CAT: false });
-    expect(accessFrom({ CAT_MOCK: 10 }, [])).toEqual({ SNAP: false, CAT: true });
-    expect(accessFrom({ SNAP_MOCK: 10, CAT_MOCK: 10 }, [])).toEqual({ SNAP: true, CAT: true });
+    expect(accessFrom({ SNAP_MOCK: 5 }, [])).toEqual({ SNAP: true, CAT: false, XAT: false });
+    expect(accessFrom({ SNAP_TEST_MOCK: 1 }, [])).toEqual({ SNAP: true, CAT: false, XAT: false });
+    expect(accessFrom({ CAT_MOCK: 10 }, [])).toEqual({ SNAP: false, CAT: true, XAT: false });
+    expect(accessFrom({ SNAP_MOCK: 10, CAT_MOCK: 15 }, [])).toEqual({ SNAP: true, CAT: true, XAT: false });
+    expect(accessFrom({ XAT_MOCK: 15 }, [])).toEqual({ SNAP: false, CAT: false, XAT: true });
   });
   it("is kept by an attempt, even with the credits all used", () => {
-    expect(accessFrom({ CAT_MOCK: 0 }, ["CAT"])).toEqual({ SNAP: false, CAT: true });
+    expect(accessFrom({ CAT_MOCK: 0 }, ["CAT"])).toEqual({ SNAP: false, CAT: true, XAT: false });
   });
   it("is lost when a refund takes the credits back and nothing was attempted", () => {
-    expect(accessFrom({ SNAP_MOCK: 0 }, [])).toEqual({ SNAP: false, CAT: false });
+    expect(accessFrom({ SNAP_MOCK: 0 }, [])).toEqual({ SNAP: false, CAT: false, XAT: false });
   });
-  it("is nothing for someone with no credits", () => expect(accessFrom({}, [])).toEqual({ SNAP: false, CAT: false }));
+  it("is nothing for someone with no credits", () => expect(accessFrom({}, [])).toEqual({ SNAP: false, CAT: false, XAT: false }));
 });
 
 describe("mock buyers are never interview-prep students", () => {
@@ -90,7 +97,7 @@ describe("mock buyers are never interview-prep students", () => {
     session: { count: async () => 0 }, review: { count: async () => 0 }, mockAttempt: { count: async () => 0 },
   }) as never;
   it("the bundle, the packs and every add-on make a mocks student", async () => {
-    for (const [e, c] of [["snap-cat-bundle", ["SNAP_MOCK", "CAT_MOCK"]], ["cat-addon-10", ["CAT_MOCK"]], ["snap-addon-5", ["SNAP_MOCK"]], ["snap-addon-10", ["SNAP_MOCK"]], ["cat-mocks-10", ["CAT_MOCK"]]] as const) {
+    for (const [e, c] of [["snap-cat-bundle", ["SNAP_MOCK", "CAT_MOCK"]], ["snap-cat-xat-bundle", ["SNAP_MOCK", "CAT_MOCK", "XAT_MOCK"]], ["cat-addon-10", ["CAT_MOCK"]], ["snap-addon-5", ["SNAP_MOCK"]], ["snap-addon-10", ["SNAP_MOCK"]], ["cat-mocks-10", ["CAT_MOCK"]]] as const) {
       expect(await studentStage(stageFake([e], [...c]), "u")).toBe("mocks");
     }
   });

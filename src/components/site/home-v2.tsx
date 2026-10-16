@@ -1,15 +1,17 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, BarChart3, Check, Compass, FileText, Gauge, GraduationCap, Layers, Lock, MessagesSquare, MonitorPlay, PhoneCall, ShieldCheck, Sparkles, Target, TrendingDown, Users, Video } from "lucide-react";
+import { ArrowRight, BarChart3, Trophy, Timer, Check, Compass, FileText, Gauge, GraduationCap, Layers, Lock, MessagesSquare, MonitorPlay, PhoneCall, ShieldCheck, Sparkles, Target, TrendingDown, Users, Video } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
+import { ExamDemo } from "@/components/site/exam-demo";
 import { buyHref } from "@/components/site/price";
+import { BUNDLE_COUNT, CAT_SERIES_TOTAL, SNAP_SERIES_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 
 export interface HomeData {
   snapTest: CatalogProduct | null; snapFive: CatalogProduct | null; snapTen: CatalogProduct | null;
-  catPack: CatalogProduct | null; bundle: CatalogProduct | null;
+  catPack: CatalogProduct | null; bundle: CatalogProduct | null; triple: CatalogProduct | null;
   guidance: CatalogProduct | null; strategy: CatalogProduct | null;
   live: { snap: number; cat: number };
 }
@@ -20,22 +22,17 @@ function Eyebrow({ children, tone = "oxblood" }: { children: React.ReactNode; to
   return <p className={clsx("type-eyebrow", tone === "gold" ? "text-gold" : "text-oxblood")}>{children}</p>;
 }
 
-/** 1. The promise, and the whole journey at a glance. */
+/** 1. The promise, with the real exam screen running beside it. */
 export function HomeHero({ d }: { d: HomeData }) {
-  const steps = [
-    { n: "1", icon: MonitorPlay, title: "Practice", sub: "CAT and SNAP mocks on the real exam screen", tag: "Live", live: true },
-    { n: "2", icon: Compass, title: "Plan", sub: "One-to-one guidance and strategy calls on Zoom", tag: "Live", live: true },
-    { n: "3", icon: GraduationCap, title: "Convert", sub: "GD, PI, WAT and SOP prep with people who converted", tag: "Opens after SNAP", live: false },
-  ];
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-hero shadow-lift">
       <span aria-hidden className="absolute -left-24 top-24 size-72 rounded-full bg-oxblood/10 blur-3xl" />
       <span aria-hidden className="absolute -right-20 -top-16 size-80 rounded-full bg-gold/20 blur-3xl" />
-      <div className="relative grid items-center gap-12 px-6 py-10 sm:px-10 sm:py-16 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="relative grid items-center gap-12 px-6 py-10 sm:px-10 sm:py-16 lg:grid-cols-[1.02fr_0.98fr]">
         <div className="min-w-0 animate-fade-up">
           <span className="inline-flex items-center gap-2 rounded-full border border-oxblood-line bg-white/80 px-3 py-1.5 text-[11.5px] font-semibold leading-none text-oxblood shadow-xs backdrop-blur"><Sparkles className="size-3.5" aria-hidden />MBA admissions, from the first mock to the final call</span>
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Crack the exam. <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">Plan the route.</span> Convert the call.</h1>
-          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT and SNAP, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview prep with last year&apos;s converts, when you get there.</p>
+          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT and SNAP (XAT is coming), with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview prep with last year&apos;s converts, when you get there.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="#practice" size="lg" className="px-6" data-track="home_start_mock">Start with a mock <ArrowRight className="size-4" /></ButtonLink>
             <ButtonLink href="/guidance" variant="secondary" size="lg" className="px-5" data-track="home_start_call">{d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call"}</ButtonLink>
@@ -44,21 +41,46 @@ export function HomeHero({ d }: { d: HomeData }) {
             {([[ShieldCheck, "Built by people who converted"], [Target, "Original papers, honest analysis"], [Video, "Real people on Zoom"]] as const).map(([Icon, t]) => <li key={t} className="flex items-center gap-2"><span className="flex size-7 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Icon className="size-4" aria-hidden /></span>{t}</li>)}
           </ul>
         </div>
-        <ol className="relative mx-auto flex w-full max-w-[470px] flex-col gap-3 lg:max-w-none" aria-label="The journey">
-          <span aria-hidden className="absolute bottom-10 left-[29px] top-10 w-px bg-gradient-to-b from-oxblood/40 via-gold/50 to-line" />
-          {steps.map((s, i) => {
-            const Icon = s.icon;
-            return (
-              <li key={s.title} className={clsx("relative flex items-center gap-4 rounded-2xl border p-4 shadow-card backdrop-blur", s.live ? "border-line bg-white/90" : "border-dashed border-line-strong bg-white/60", i === 1 && "sm:ml-6", i === 2 && "sm:ml-12")}>
-                <span className={clsx("relative flex size-[46px] flex-none items-center justify-center rounded-xl", s.live ? "bg-brand text-white shadow-glow" : "bg-line-soft text-ink-faint")}><Icon className="size-5" aria-hidden /><span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-white text-[10px] font-bold text-oxblood shadow-xs">{s.n}</span></span>
-                <span className="min-w-0 flex-1"><span className="block font-display text-[17px] font-bold leading-tight text-ink">{s.title}</span><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-ink-muted">{s.sub}</span></span>
-                <span className={clsx("flex-none rounded-full px-2.5 py-1 text-[10.5px] font-semibold leading-none", s.live ? "bg-teal-tint text-teal" : "bg-gold-tint text-gold-deep")}>{s.tag}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="relative mx-auto w-full max-w-[520px] pb-10 sm:pb-20 sm:pt-6 lg:max-w-none">
+          <div className="sm:rotate-[1.5deg] sm:transition-transform sm:duration-500 sm:hover:rotate-0"><ExamDemo /></div>
+          <div aria-hidden className="absolute -right-2 top-0 z-10 hidden w-[170px] animate-float-slow rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
+            <p className="type-label text-ink-faint">Server-kept clock</p>
+            <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Timer className="size-4" /></span><p className="text-[12px] font-bold leading-[1.3] text-ink">Sections switch when 40:00 runs out</p></div>
+          </div>
+          <div aria-hidden className="absolute -left-3 bottom-0 z-10 hidden w-[200px] animate-float rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
+            <p className="type-label text-ink-faint">After you submit</p>
+            <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-teal-tint text-teal"><Trophy className="size-4" /></span><div><p className="tnum text-[15px] font-bold leading-none text-ink">96 / 204</p><p className="mt-1 text-[11px] text-ink-muted">and where the marks went</p></div></div>
+          </div>
+          <div aria-hidden className="absolute -right-3 bottom-8 z-10 hidden w-[170px] animate-float rounded-2xl bg-night p-3 text-surface shadow-pop ring-1 ring-white/10 sm:block">
+            <p className="type-eyebrow text-gold">Real marking</p>
+            <p className="mt-1 font-display text-[18px] font-bold leading-none">+3 / −1</p>
+            <p className="mt-1 text-[11px] leading-[1.4] text-dark-soft">MCQ and type-in, like CAT</p>
+          </div>
+        </div>
       </div>
     </section>
+  );
+}
+
+/** The three stages, as a strip right under the hero. */
+export function HomePath() {
+  const steps = [
+    { n: "1", icon: MonitorPlay, title: "Practice", sub: "CAT and SNAP mocks on the real exam screen. XAT is coming.", tag: "Live", live: true },
+    { n: "2", icon: Compass, title: "Plan", sub: "One-to-one guidance and strategy calls on Zoom", tag: "Live", live: true },
+    { n: "3", icon: GraduationCap, title: "Convert", sub: "GD, PI, WAT and SOP prep with people who converted", tag: "Opens after SNAP", live: false },
+  ];
+  return (
+    <ol className="grid gap-3 md:grid-cols-3" aria-label="The journey">
+      {steps.map((s, i) => {
+        const Icon = s.icon;
+        return (
+          <Reveal key={s.title} as="li" delay={i * 70} className={clsx("relative flex items-center gap-4 rounded-2xl border p-4 shadow-card", s.live ? "border-line bg-card" : "border-dashed border-line-strong bg-surface")}>
+            <span className={clsx("relative flex size-[46px] flex-none items-center justify-center rounded-xl", s.live ? "bg-brand text-white shadow-glow" : "bg-line-soft text-ink-faint")}><Icon className="size-5" aria-hidden /><span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-white text-[10px] font-bold text-oxblood shadow-xs">{s.n}</span></span>
+            <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="font-display text-[17px] font-bold leading-tight text-ink">{s.title}</span><span className={clsx("rounded-full px-2 py-0.5 text-[10px] font-semibold leading-none", s.live ? "bg-teal-tint text-teal" : "bg-gold-tint text-gold-deep")}>{s.tag}</span></span><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-ink-muted">{s.sub}</span></span>
+          </Reveal>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -83,49 +105,71 @@ function Row({ children }: { children: React.ReactNode }) {
   return <li className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-ink-2"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal-tint text-teal"><Check className="size-3" aria-hidden /></span><span>{children}</span></li>;
 }
 
-/** 3. Practice: CAT and SNAP given equal weight, then the bundle. */
+/** 3. Practice: CAT, SNAP and XAT (coming soon) side by side, then the bundles. */
 export function HomePractice({ d }: { d: HomeData }) {
   return (
     <section id="practice" aria-labelledby="practice-title" className="scroll-mt-24">
-      <Reveal className="mb-6 max-w-[640px]"><Eyebrow>Step 1 · Practice</Eyebrow><h2 id="practice-title" className="type-display mt-3 text-ink">Two exams. Real screens. Real marking.</h2><p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">Pick the exam you are sitting. Each mock ends with the analysis that tells you what to fix before the next one.</p></Reveal>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Reveal className="mb-6 max-w-[640px]"><Eyebrow>Step 1 · Practice</Eyebrow><h2 id="practice-title" className="type-display mt-3 text-ink">Real screens. Real marking. Every exam you&apos;re sitting.</h2><p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">Pick the exam you are sitting. Each mock ends with the analysis that tells you what to fix before the next one.</p></Reveal>
+      <div className="grid gap-4 lg:grid-cols-3">
         <Reveal className="h-full">
-          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-white/10 sm:p-7">
+          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-white/10">
             <span aria-hidden className="absolute -right-12 -top-12 size-48 rounded-full bg-oxblood/45 blur-3xl" />
-            <div className="relative flex items-center justify-between"><span className="font-display text-[26px] font-bold">CAT 2026</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-gold">{d.live.cat} live · more coming</span></div>
+            <div className="relative flex items-center justify-between"><span className="font-display text-[26px] font-bold">CAT 2026</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-gold">{d.live.cat} of {CAT_SERIES_TOTAL} live</span></div>
             <p className="relative mt-1 text-[13px] text-dark-soft">68 questions · 120 minutes · 204 marks</p>
-            <ul className="relative mt-5 flex flex-col gap-2.5 text-[13px] leading-[1.55] text-dark-text">
-              {["Three sections of 40 minutes (VARC, DILR, QA) that switch by themselves, like the real CAT", "MCQs and type-in answers, +3 for right, −1 for a wrong MCQ, no negative on type-in", "Analysis by section and topic, and a worked solution for all 68 questions"].map((t) => <li key={t} className="flex items-start gap-2.5"><Check className="mt-0.5 size-4 flex-none text-gold" aria-hidden />{t}</li>)}
+            <ul className="relative mt-5 flex flex-1 flex-col gap-2.5 text-[13px] leading-[1.55] text-dark-text">
+              {["Three sections of 40 minutes (VARC, DILR, QA) that switch by themselves", "MCQs and type-in answers: +3, −1 for a wrong MCQ, no negative on type-in", "Analysis by section and topic, and a worked solution for all 68 questions"].map((t) => <li key={t} className="flex items-start gap-2.5"><Check className="mt-0.5 size-4 flex-none text-gold" aria-hidden />{t}</li>)}
             </ul>
-            <div className="relative mt-6 flex flex-wrap items-end justify-between gap-4">
-              <div><p className="tnum font-display text-[34px] font-bold leading-none">{rs(d.catPack)} {was(d.catPack) && <s className="ml-1 text-[15px] font-medium text-dark-muted">{was(d.catPack)}</s>}</p><p className="mt-1 text-[12px] text-gold">10 CAT mocks{d.catPack ? ` · ${formatPaise(Math.round(priceView(d.catPack).payablePaise / 10))} a mock` : ""}</p></div>
-              <div className="flex flex-wrap gap-2.5"><ButtonLink href="/cat-mocks" variant="onDark" data-track="home_cat_open">See the CAT mocks <ArrowRight className="size-4" /></ButtonLink></div>
+            <div className="relative mt-6">
+              <p className="tnum font-display text-[32px] font-bold leading-none">{rs(d.catPack)} {was(d.catPack) && <s className="ml-1 text-[14px] font-medium text-dark-muted">{was(d.catPack)}</s>}</p>
+              <p className="mt-1 text-[12px] text-gold">{CAT_SERIES_TOTAL} CAT mocks{d.catPack ? ` · ${formatPaise(Math.round(priceView(d.catPack).payablePaise / CAT_SERIES_TOTAL))} a mock` : ""}</p>
+              <ButtonLink href="/cat-mocks" variant="onDark" className="mt-4" data-track="home_cat_open">See the CAT mocks <ArrowRight className="size-4" /></ButtonLink>
             </div>
           </article>
         </Reveal>
         <Reveal delay={80} className="h-full">
-          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card p-6 shadow-card sm:p-7">
-            <div className="flex items-center justify-between"><span className="font-display text-[26px] font-bold text-ink">SNAP 2026</span><span className="rounded-full bg-teal-tint px-2.5 py-1 text-[11px] font-semibold text-teal">{d.live.snap} live now</span></div>
+          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card p-6 shadow-card">
+            <div className="flex items-center justify-between"><span className="font-display text-[26px] font-bold text-ink">SNAP 2026</span><span className="rounded-full bg-teal-tint px-2.5 py-1 text-[11px] font-semibold text-teal">{d.live.snap} of {SNAP_SERIES_COUNT} live</span></div>
             <p className="mt-1 text-[13px] text-ink-muted">60 questions · 60 minutes · 4 sections</p>
-            <ul className="mt-5 flex flex-col gap-2.5"><Row>The real SNAP screen: question palette, review flags and a countdown on a server clock</Row><Row>+1 for a right answer, −0.25 for a wrong one, nothing for a skip</Row><Row>The same analysis and worked solutions, and a PDF to revise from</Row></ul>
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-              <div><p className="tnum font-display text-[34px] font-bold leading-none text-ink">{rs(d.snapTest)} {was(d.snapTest) && <s className="ml-1 text-[15px] font-medium text-ink-faint">{was(d.snapTest)}</s>}</p><p className="mt-1 text-[12px] font-medium text-teal">Start with the test mock · packs of 5 and 10 from {rs(d.snapFive)}</p></div>
-              <ButtonLink href="/mocks" variant="dark" data-track="home_snap_open">See the SNAP mocks <ArrowRight className="size-4" /></ButtonLink>
+            <ul className="mt-5 flex flex-1 flex-col gap-2.5"><Row>The real SNAP screen: question palette, review flags and a countdown on a server clock</Row><Row>+1 for a right answer, −0.25 for a wrong one, nothing for a skip</Row><Row>The same analysis and worked solutions, and a PDF to revise from</Row></ul>
+            <div className="mt-6">
+              <p className="tnum font-display text-[32px] font-bold leading-none text-ink">{rs(d.snapTest)} {was(d.snapTest) && <s className="ml-1 text-[14px] font-medium text-ink-faint">{was(d.snapTest)}</s>}</p>
+              <p className="mt-1 text-[12px] font-medium text-teal">Start with the test mock · packs of 5 and 10 from {rs(d.snapFive)}</p>
+              <ButtonLink href="/mocks" variant="dark" className="mt-4" data-track="home_snap_open">See the SNAP mocks <ArrowRight className="size-4" /></ButtonLink>
+            </div>
+          </article>
+        </Reveal>
+        <Reveal delay={160} className="h-full">
+          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-dashed border-gold-line bg-gradient-to-br from-gold-tint via-white to-white p-6 shadow-card">
+            <div className="flex items-center justify-between"><span className="font-display text-[26px] font-bold text-ink">XAT 2026</span><span className="inline-flex items-center gap-1.5 rounded-full bg-gold px-2.5 py-1 text-[11px] font-semibold text-white"><Lock className="size-3" aria-hidden />Coming soon</span></div>
+            <p className="mt-1 text-[13px] text-ink-muted">{XAT_FACTS.full}, {XAT_FACTS.sectionNote}</p>
+            <ul className="mt-5 flex flex-1 flex-col gap-2.5"><Row>{XAT_SERIES_TOTAL} full-length XAT mocks, including the Decision Making section</Row><Row>The same real-screen practice and the same analysis of what went wrong</Row><Row>Same price as the CAT pack: {rs(d.catPack)}</Row></ul>
+            <div className="mt-6">
+              <p className="text-[12.5px] font-semibold text-gold-deep">Don&apos;t wait: the three-exam pack below already includes all {XAT_SERIES_TOTAL}. They open in your account the day they are released.</p>
+              <ButtonLink href={d.triple ? buyHref(d.triple) : "/cat-mocks"} variant="secondary" className="mt-4" data-track="home_xat_pack">Get XAT with the full pack <ArrowRight className="size-4" /></ButtonLink>
             </div>
           </article>
         </Reveal>
       </div>
-      {d.bundle && (
-        <Reveal className="mt-4">
-          <div className="relative overflow-hidden rounded-3xl border border-gold-line bg-gradient-to-r from-gold-tint via-white to-oxblood-tint p-5 shadow-card sm:p-6">
-            <div className="relative flex flex-wrap items-center gap-5">
-              <span className="flex size-12 flex-none items-center justify-center rounded-2xl bg-gold text-white shadow-glow"><Layers className="size-6" aria-hidden /></span>
-              <div className="min-w-[240px] flex-1"><p className="font-display text-[20px] font-bold leading-tight text-ink">Sitting both? 20 mocks for {rs(d.bundle)} <s className="ml-1 text-[14px] font-medium text-ink-faint">{was(d.bundle)}</s></p><p className="mt-1 text-[13px] leading-[1.55] text-ink-muted">10 CAT mocks and 10 SNAP mocks together, with the same analysis and solutions for each. {formatPaise(Math.round(priceView(d.bundle).payablePaise / 20))} a mock.</p></div>
-              <ButtonLink href={buyHref(d.bundle)} size="lg" data-track="home_bundle">Get both exams <ArrowRight className="size-4" /></ButtonLink>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {d.triple && (
+          <Reveal className="h-full">
+            <div className="relative h-full overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-gold/40">
+              <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
+              <div className="relative flex flex-wrap items-start justify-between gap-3"><div><p className="type-eyebrow text-gold">Best value · buy now</p><h3 className="mt-1 font-display text-[22px] font-bold leading-tight">SNAP + CAT + XAT · {TRIPLE_COUNT} mocks</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-dark-soft">SNAP {SNAP_SERIES_COUNT}, CAT {CAT_SERIES_TOTAL} and XAT {XAT_SERIES_TOTAL}. The XAT mocks open in your account the moment they are released.</p></div><p className="tnum font-display text-[36px] font-bold leading-none">{rs(d.triple)}</p></div>
+              <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-dark-soft">{was(d.triple) ? <><s>{was(d.triple)}</s> if bought separately · </> : null}{formatPaise(Math.round(priceView(d.triple).payablePaise / TRIPLE_COUNT))} a mock</p><ButtonLink href={buyHref(d.triple)} variant="onDark" data-track="home_triple">Buy all three <ArrowRight className="size-4" /></ButtonLink></div>
             </div>
-          </div>
-        </Reveal>
-      )}
+          </Reveal>
+        )}
+        {d.bundle && (
+          <Reveal delay={80} className="h-full">
+            <div className="relative h-full overflow-hidden rounded-3xl border border-gold-line bg-gradient-to-r from-gold-tint via-white to-oxblood-tint p-6 shadow-card">
+              <div className="relative flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex size-11 flex-none items-center justify-center rounded-2xl bg-gold text-white shadow-glow"><Layers className="size-5" aria-hidden /></span><div><h3 className="font-display text-[20px] font-bold leading-tight text-ink">SNAP + CAT · {BUNDLE_COUNT} mocks</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-ink-muted">{SNAP_SERIES_COUNT} SNAP and {CAT_SERIES_TOTAL} CAT mocks, with the same analysis and solutions for each.</p></div></div><p className="tnum font-display text-[32px] font-bold leading-none text-ink">{rs(d.bundle)}</p></div>
+              <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-ink-muted">{was(d.bundle) ? <><s>{was(d.bundle)}</s> · </> : null}{formatPaise(Math.round(priceView(d.bundle).payablePaise / BUNDLE_COUNT))} a mock</p><ButtonLink href={buyHref(d.bundle)} variant="dark" data-track="home_bundle">Get both exams <ArrowRight className="size-4" /></ButtonLink></div>
+            </div>
+          </Reveal>
+        )}
+      </div>
     </section>
   );
 }
@@ -217,9 +261,9 @@ export function HomeConvert() {
 /** 7. A way in for anyone who is not sure where to start. */
 export function HomeStart({ d }: { d: HomeData }) {
   const options = [
-    { t: "I'm sitting CAT", b: "Ten full-length mocks in the real pattern.", href: "/cat-mocks", cta: "CAT mocks" },
+    { t: "I'm sitting CAT", b: `${CAT_SERIES_TOTAL} full-length mocks in the real pattern.`, href: "/cat-mocks", cta: "CAT mocks" },
     { t: "I'm sitting SNAP", b: "Start with a test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" },
-    { t: "I'm sitting both", b: "20 mocks for one price.", href: d.bundle ? buyHref(d.bundle) : "/cat-mocks", cta: d.bundle ? `Get the bundle · ${rs(d.bundle)}` : "See the packs" },
+    { t: "I'm sitting more than one", b: `${TRIPLE_COUNT} mocks across SNAP, CAT and XAT for one price.`, href: d.triple ? buyHref(d.triple) : "/cat-mocks", cta: d.triple ? `Get the full pack · ${rs(d.triple)}` : "See the packs" },
     { t: "I'm not sure yet", b: "Talk it through on a 30-minute call.", href: "/guidance", cta: "Book a guidance call" },
   ];
   return (

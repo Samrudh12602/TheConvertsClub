@@ -53,7 +53,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const [attempts, finished, credits, paid] = await Promise.all([
     db.mockAttempt.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _count: { _all: true }, _max: { startedAt: true } }),
     db.mockAttempt.groupBy({ by: ["userId"], where: { userId: { in: ids }, status: "SUBMITTED" }, _count: { _all: true }, _avg: { score: true } }),
-    db.creditLedger.groupBy({ by: ["userId"], where: { userId: { in: ids }, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK"] } }, _sum: { delta: true } }),
+    db.creditLedger.groupBy({ by: ["userId"], where: { userId: { in: ids }, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] } }, _sum: { delta: true } }),
     db.order.groupBy({ by: ["userId"], where: { userId: { in: ids }, status: { in: ["PAID", "PARTIALLY_REFUNDED"] } }, _sum: { amountPaise: true } }),
   ]);
   const by = <T extends { userId: string | null }>(rows: T[]) => new Map(rows.map((r) => [r.userId, r]));

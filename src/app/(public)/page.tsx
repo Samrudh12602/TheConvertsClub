@@ -10,7 +10,7 @@ import { ReferralBanner } from "@/components/site/referral-banner";
 import { Reveal } from "@/components/ui/motion";
 import { getProduct, getProducts } from "@/lib/catalog";
 import { faqs, getPublicMentors, steps } from "@/lib/content";
-import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG } from "@/lib/cat";
+import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
 import { FEATURED_SLUG, priceView } from "@/lib/pricing";
 import { getPolicy } from "@/lib/settings-db";
 import { isMockSlug } from "@/server/student-kind";
@@ -19,9 +19,9 @@ import { isMockSlug } from "@/server/student-kind";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [soon, snapTest, snapFive, snapTen, guideCall, guideStrategy, catPack, catBundle] = await Promise.all([gdpiComingSoon(), getProduct("snap-test-mock"), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), getProduct("guidance-call"), getProduct("strategy-call"), getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG)]);
+  const [soon, snapTest, snapFive, snapTen, guideCall, guideStrategy, catPack, catBundle, catTriple] = await Promise.all([gdpiComingSoon(), getProduct("snap-test-mock"), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), getProduct("guidance-call"), getProduct("strategy-call"), getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG)]);
   const snap = { test: snapTest, five: snapFive, ten: snapTen };
-  const cat = { pack: catPack, bundle: catBundle };
+  const cat = { pack: catPack, bundle: catBundle, triple: catTriple };
   if (soon) {
     // The GDPI offering is "coming soon": the front page is the SNAP mocks.
     const { mocks } = await listMocksFor(null);

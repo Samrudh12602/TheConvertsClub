@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "CreditKind" ADD VALUE IF NOT EXISTS 'XAT_MOCK';

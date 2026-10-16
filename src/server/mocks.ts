@@ -16,7 +16,8 @@ export const SNAP_MOCK_KIND: CreditKind = "SNAP_MOCK";
 export const SNAP_TEST_KIND: CreditKind = "SNAP_TEST_MOCK";
 export const CAT_MOCK_KIND: CreditKind = "CAT_MOCK";
 /** Which credit a mock spends: CAT mocks have their own, SNAP has a series credit and a test credit. They are never interchangeable. */
-export const creditKindFor = (m: Pick<Mock, "isTest" | "exam">): CreditKind => (m.exam === "CAT" ? CAT_MOCK_KIND : m.isTest ? SNAP_TEST_KIND : SNAP_MOCK_KIND);
+export const XAT_MOCK_KIND: CreditKind = "XAT_MOCK";
+export const creditKindFor = (m: Pick<Mock, "isTest" | "exam">): CreditKind => (m.exam === "XAT" ? XAT_MOCK_KIND : m.exam === "CAT" ? CAT_MOCK_KIND : m.isTest ? SNAP_TEST_KIND : SNAP_MOCK_KIND);
 
 /** A mock can be taken once it is published and its release time (if any) has passed. */
 export const isReleased = (m: Pick<Mock, "status" | "releaseAt">, at = new Date()) => m.status === "PUBLISHED" && (!m.releaseAt || m.releaseAt <= at);
@@ -26,7 +27,7 @@ const GRACE_MS = 8_000;
 
 export async function mockBalances(userId: string) {
   const bal = await getBalances(db, userId);
-  return { series: bal.SNAP_MOCK?.available ?? 0, test: bal.SNAP_TEST_MOCK?.available ?? 0, cat: bal.CAT_MOCK?.available ?? 0 };
+  return { series: bal.SNAP_MOCK?.available ?? 0, test: bal.SNAP_TEST_MOCK?.available ?? 0, cat: bal.CAT_MOCK?.available ?? 0, xat: bal.XAT_MOCK?.available ?? 0 };
 }
 
 /** What the mocks page shows a student: every published mock, their attempt (if any) and whether they can start it. */
@@ -39,7 +40,7 @@ export async function hadTestMock(userId: string): Promise<boolean> {
   return granted > 0 || attempted > 0;
 }
 
-export type Exam = "SNAP" | "CAT";
+export type Exam = "SNAP" | "CAT" | "XAT";
 export type ExamAccess = Record<Exam, boolean>;
 
 /** Pure: access to an exam is having been given credits for it (net of refunds) or having an attempt on it. A student sees and can open only the exams they hold. */
@@ -47,13 +48,14 @@ export function accessFrom(granted: Partial<Record<CreditKind, number>>, attempt
   return {
     SNAP: (granted.SNAP_MOCK ?? 0) + (granted.SNAP_TEST_MOCK ?? 0) > 0 || attemptExams.includes("SNAP"),
     CAT: (granted.CAT_MOCK ?? 0) > 0 || attemptExams.includes("CAT"),
+    XAT: (granted.XAT_MOCK ?? 0) > 0 || attemptExams.includes("XAT"),
   };
 }
 
 /** Which exams this student holds. Everything about the other exam stays out of their portal and can't be opened. */
 export async function examAccess(userId: string): Promise<ExamAccess> {
   const [rows, attempts] = await Promise.all([
-    db.creditLedger.groupBy({ by: ["kind"], where: { userId, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK"] }, type: { in: ["GRANT", "ADJUST"] } }, _sum: { delta: true } }),
+    db.creditLedger.groupBy({ by: ["kind"], where: { userId, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] }, type: { in: ["GRANT", "ADJUST"] } }, _sum: { delta: true } }),
     db.mockAttempt.findMany({ where: { userId }, select: { mock: { select: { exam: true } } } }),
   ]);
   return accessFrom(Object.fromEntries(rows.map((r) => [r.kind, r._sum.delta ?? 0])), attempts.map((a) => a.mock.exam));
@@ -62,8 +64,8 @@ export async function examAccess(userId: string): Promise<ExamAccess> {
 export async function listMocksFor(userId: string | null, at = new Date(), opts: { onlyMine?: boolean } = {}) {
   const mocks = await db.mock.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ isTest: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { questions: true } }, sections: { select: { name: true }, orderBy: { sortOrder: "asc" } } } });
   const attempts = userId ? await db.mockAttempt.findMany({ where: { userId }, select: { id: true, mockId: true, status: true, score: true, endsAt: true, submittedAt: true } }) : [];
-  const bal = userId ? await mockBalances(userId) : { series: 0, test: 0, cat: 0 };
-  const access: ExamAccess = userId ? await examAccess(userId) : { SNAP: true, CAT: true };
+  const bal = userId ? await mockBalances(userId) : { series: 0, test: 0, cat: 0, xat: 0 };
+  const access: ExamAccess = userId ? await examAccess(userId) : { SNAP: true, CAT: true, XAT: true };
   return {
     balances: bal,
     access,
@@ -74,7 +76,7 @@ export async function listMocksFor(userId: string | null, at = new Date(), opts:
         id: m.id, slug: m.slug, title: m.title, description: m.description, exam: m.exam, durationMin: m.durationMin, sectionMin: m.sectionMin, isTest: m.isTest, questions: m._count.questions, sections: m.sections.map((s) => s.name),
         released: isReleased(m, at), releaseAt: m.releaseAt,
         attempt: att ? { id: att.id, status: expired ? ("SUBMITTED" as const) : att.status, score: att.score } : null,
-        canStart: !att && isReleased(m, at) && (m.exam === "CAT" ? bal.cat : m.isTest ? bal.test : bal.series) > 0,
+        canStart: !att && isReleased(m, at) && (m.exam === "XAT" ? bal.xat : m.exam === "CAT" ? bal.cat : m.isTest ? bal.test : bal.series) > 0,
       };
     }),
   };
@@ -109,13 +111,13 @@ export async function startAttempt(userId: string, slug: string) {
   }
   const kind = creditKindFor(mock);
   // The exam must be one they hold: a SNAP student can't open a CAT mock, and the other way round.
-  if (!(await examAccess(userId))[mock.exam as Exam]) throw new MockError(mock.exam === "CAT" ? "The CAT mocks aren't part of your plan yet." : "The SNAP mocks aren't part of your plan yet.");
+  if (!(await examAccess(userId))[mock.exam as Exam]) throw new MockError(`The ${mock.exam} mocks aren't part of your plan yet.`);
   return db.$transaction(async (tx) => {
     await lockUser(tx, userId);
     const again = await tx.mockAttempt.findUnique({ where: { userId_mockId: { userId, mockId: mock.id } } });
     if (again) return again;
     const bal = (await getBalances(tx, userId))[kind];
-    if (!bal || bal.available < 1) throw new MockError(mock.exam === "CAT" ? "You have no CAT mock credits left. Buy the CAT pack to take this mock." : mock.isTest ? "You need the SNAP test mock to take this one." : "You have no SNAP mock credits left. Buy a pack to take this mock.");
+    if (!bal || bal.available < 1) throw new MockError(mock.exam === "XAT" ? "You have no XAT mock credits left." : mock.exam === "CAT" ? "You have no CAT mock credits left. Buy the CAT pack to take this mock." : mock.isTest ? "You need the SNAP test mock to take this one." : "You have no SNAP mock credits left. Buy a pack to take this mock.");
     // The credit is spent the moment the clock starts: reserve and consume in one step.
     await reserveCredit(tx, { userId, kind });
     await consumeCredit(tx, { userId, kind, reason: `${mock.exam} mock: ${mock.title}` });

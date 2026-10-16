@@ -4,12 +4,12 @@ import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { PackCard } from "@/components/site/snap-sections";
 import { buyHref } from "@/components/site/price";
-import { CAT_FACTS } from "@/lib/cat";
+import { BUNDLE_COUNT, CAT_FACTS, CAT_SERIES_TOTAL, SNAP_SERIES_COUNT, TRIPLE_COUNT, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { CAT_STEPS } from "@/lib/cat-content";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 
-export interface CatProducts { pack: CatalogProduct | null; bundle: CatalogProduct | null }
+export interface CatProducts { pack: CatalogProduct | null; bundle: CatalogProduct | null; triple?: CatalogProduct | null }
 const rupees = (p: CatalogProduct) => formatPaise(priceView(p).payablePaise);
 const mrp = (p: CatalogProduct) => (p.mrpPaise ? formatPaise(p.mrpPaise) : null);
 
@@ -43,8 +43,8 @@ export function CatHero({ p }: { p: CatProducts }) {
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Sit the mock the way <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">CAT is sat</span>.</h1>
           <p className="mt-5 max-w-[52ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Three sections of 40 minutes that switch by themselves, MCQs and type-in answers, and the real marking. When you submit you get your analysis: where the marks went, what kind of mistakes cost you, and a worked solution for every question.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            {p.pack && <ButtonLink href={buyHref(p.pack)} size="lg" className="px-6" data-track="cat_hero_pack">10 CAT mocks · {rupees(p.pack)} {mrp(p.pack) && <s className="font-normal opacity-70">{mrp(p.pack)}</s>} <ArrowRight className="size-4" /></ButtonLink>}
-            {p.bundle && <ButtonLink href={buyHref(p.bundle)} variant="secondary" size="lg" className="px-5" data-track="cat_hero_bundle">SNAP + CAT: 20 mocks · {rupees(p.bundle)}</ButtonLink>}
+            {p.pack && <ButtonLink href={buyHref(p.pack)} size="lg" className="px-6" data-track="cat_hero_pack">{CAT_SERIES_TOTAL} CAT mocks · {rupees(p.pack)} {mrp(p.pack) && <s className="font-normal opacity-70">{mrp(p.pack)}</s>} <ArrowRight className="size-4" /></ButtonLink>}
+            {p.bundle && <ButtonLink href={buyHref(p.bundle)} variant="secondary" size="lg" className="px-5" data-track="cat_hero_bundle">SNAP + CAT: {BUNDLE_COUNT} mocks · {rupees(p.bundle)}</ButtonLink>}
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-ink-2">
             {([[ShieldCheck, "Built by people who converted"], [Target, "Marks, accuracy, topics"], [FileText, "Detailed PDF analysis"]] as const).map(([Icon, t]) => <li key={t} className="flex items-center gap-2"><span className="flex size-7 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Icon className="size-4" aria-hidden /></span>{t}</li>)}
@@ -111,14 +111,15 @@ export function CatFeatures() {
 }
 
 export function CatPacks({ p }: { p: CatProducts }) {
-  if (!p.pack && !p.bundle) return null;
+  if (!p.pack && !p.bundle && !p.triple) return null;
   const per = (x: CatalogProduct, n: number) => `${formatPaise(Math.round(priceView(x).payablePaise / n))} a mock`;
   return (
     <section id="packs" aria-labelledby="cat-packs" className="scroll-mt-24">
-      <Reveal className="mb-5 max-w-[620px]"><p className="type-eyebrow text-oxblood">Pick your pack</p><h2 id="cat-packs" className="type-display mt-3 text-ink">Ten CAT mocks, or twenty mocks for CAT and SNAP together.</h2></Reveal>
-      <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))" }}>
-        {p.pack && <Reveal><PackCard product={p.pack} label="CAT" tone="light" perMock={per(p.pack, 10)} bullets={["10 full-length CAT mocks, 68 questions each", "Three timed sections, MCQ and type-in answers", "Instant analysis, solutions and a PDF for each", "Section, topic and time breakdown"]} note="Mocks open one after another; your credits work on any live mock." /></Reveal>}
-        {p.bundle && <Reveal delay={80}><PackCard product={p.bundle} label="Best value · 20 mocks" tone="dark" perMock={per(p.bundle, 20)} bullets={["10 SNAP mocks and 10 CAT mocks", "The real screen for both exams", "Instant analysis, solutions and a PDF for each", "SNAP and CAT credits kept separate"]} note="For anyone sitting both exams." /></Reveal>}
+      <Reveal className="mb-5 max-w-[640px]"><p className="type-eyebrow text-oxblood">Pick your pack</p><h2 id="cat-packs" className="type-display mt-3 text-ink">{CAT_SERIES_TOTAL} CAT mocks, or bundle them with SNAP and XAT.</h2></Reveal>
+      <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))" }}>
+        {p.pack && <Reveal><PackCard product={p.pack} label="CAT" tone="light" perMock={per(p.pack, CAT_SERIES_TOTAL)} bullets={[`${CAT_SERIES_TOTAL} full-length CAT mocks, 68 questions each`, "Three timed sections, MCQ and type-in answers", "Instant analysis, solutions and a PDF for each", "Section, topic and time breakdown"]} note="Mocks open one after another; your credits work on any live mock." /></Reveal>}
+        {p.bundle && <Reveal delay={80}><PackCard product={p.bundle} label={`${BUNDLE_COUNT} mocks`} tone="light" perMock={per(p.bundle, BUNDLE_COUNT)} bullets={[`${SNAP_SERIES_COUNT} SNAP mocks and ${CAT_SERIES_TOTAL} CAT mocks`, "The real screen for both exams", "Instant analysis, solutions and a PDF for each", "SNAP and CAT credits kept separate"]} note="For anyone sitting both exams." /></Reveal>}
+        {p.triple && <Reveal delay={160}><PackCard product={p.triple} label={`Best value · ${TRIPLE_COUNT} mocks`} tone="dark" perMock={per(p.triple, TRIPLE_COUNT)} bullets={[`SNAP ${SNAP_SERIES_COUNT} · CAT ${CAT_SERIES_TOTAL} · XAT ${XAT_SERIES_TOTAL}`, "XAT mocks open in your account as soon as they are released", "Instant analysis, solutions and a PDF for each", "All three exams, one price"]} note="XAT mocks are coming soon." /></Reveal>}
       </div>
     </section>
   );
@@ -162,30 +163,30 @@ export function CatHow() {
 }
 
 /**
- * The front-page marketing for the SNAP + CAT bundle: 20 mocks for one price, with the CAT pack beside it. Shown on the home page in
- * both modes, right under the SNAP packs.
+ * The front-page marketing for the bundles: CAT + SNAP, and the SNAP + CAT + XAT pack (XAT mocks coming soon). Shown on the home page
+ * under the SNAP packs.
  */
 export function CatBundleBand({ p }: { p: CatProducts }) {
-  if (!p.bundle && !p.pack) return null;
+  if (!p.bundle && !p.pack && !p.triple) return null;
   return (
     <Reveal>
       <section aria-labelledby="cat-bundle" className="relative overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-white/10 sm:p-9">
         <span aria-hidden className="absolute -right-14 -top-14 size-60 rounded-full bg-oxblood/45 blur-3xl" />
         <span aria-hidden className="absolute -bottom-20 left-1/3 size-56 rounded-full bg-gold/15 blur-3xl" />
-        <div className="relative grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <p className="type-eyebrow text-gold">New · CAT 2026 + SNAP 2026</p>
-            <h2 id="cat-bundle" className="mt-2 font-display text-[28px] font-bold leading-[1.12] sm:text-[34px]">Sitting CAT and SNAP? Take 20 mocks for one price.</h2>
-            <p className="mt-3 max-w-[54ch] text-[14px] leading-[1.7] text-dark-soft">10 CAT mocks in three auto-switching sections of 40 minutes, with type-in answers. 10 SNAP mocks on the real SNAP screen. Every one ends with the analysis of what went wrong.</p>
-            <ul className="mt-4 grid gap-2 text-[13px] text-dark-text sm:grid-cols-2">{["10 CAT mocks · 68 questions, 120 minutes", "10 SNAP mocks · 60 questions, 60 minutes", "Worked solutions for every question", "A PDF analysis for every mock"].map((t) => <li key={t} className="flex items-start gap-2"><Check className="mt-0.5 size-4 flex-none text-gold" aria-hidden />{t}</li>)}</ul>
+            <p className="type-eyebrow text-gold">CAT 2026 · SNAP 2026 · XAT coming soon</p>
+            <h2 id="cat-bundle" className="mt-2 font-display text-[28px] font-bold leading-[1.12] sm:text-[34px]">Sitting more than one exam? Take them together.</h2>
+            <p className="mt-3 max-w-[54ch] text-[14px] leading-[1.7] text-dark-soft">{CAT_SERIES_TOTAL} CAT mocks in three auto-switching sections of 40 minutes, {SNAP_SERIES_COUNT} SNAP mocks on the real SNAP screen, and {XAT_SERIES_TOTAL} XAT mocks (with the Decision Making section) on the way. Every one ends with the analysis of what went wrong.</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              {p.bundle && <ButtonLink href={buyHref(p.bundle)} variant="onDark" size="lg" data-track="cat_band_bundle">Get 20 mocks · {rupees(p.bundle)} {mrp(p.bundle) && <s className="font-normal opacity-70">{mrp(p.bundle)}</s>} <ArrowRight className="size-4" /></ButtonLink>}
+              {p.triple && <ButtonLink href={buyHref(p.triple)} variant="onDark" size="lg" data-track="cat_band_triple">Get all three · {rupees(p.triple)} <ArrowRight className="size-4" /></ButtonLink>}
               <ButtonLink href="/cat-mocks" variant="secondary" size="lg" className="border-white/20 bg-white/10 text-surface hover:bg-white/15 hover:text-surface" data-track="cat_band_open">See the CAT mocks</ButtonLink>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            {p.bundle && <div className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-gold/40"><p className="type-label text-gold">SNAP + CAT bundle</p><p className="tnum mt-1.5 font-display text-[38px] font-bold leading-none">{rupees(p.bundle)}</p><p className="mt-1.5 text-[12px] text-dark-soft">{mrp(p.bundle) ? <><s>{mrp(p.bundle)}</s> · </> : null}{formatPaise(Math.round(priceView(p.bundle).payablePaise / 20))} a mock · 20 mocks</p></div>}
-            {p.pack && <div className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10"><p className="type-label text-dark-muted">10 CAT mocks only</p><p className="tnum mt-1.5 font-display text-[30px] font-bold leading-none">{rupees(p.pack)}</p><p className="mt-1.5 text-[12px] text-dark-soft">{mrp(p.pack) ? <><s>{mrp(p.pack)}</s> · </> : null}{formatPaise(Math.round(priceView(p.pack).payablePaise / 10))} a mock</p></div>}
+          <div className="grid gap-3">
+            {p.triple && <div className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-gold/40"><p className="type-label text-gold">SNAP + CAT + XAT · {TRIPLE_COUNT} mocks</p><p className="tnum mt-1.5 font-display text-[38px] font-bold leading-none">{rupees(p.triple)}</p><p className="mt-1.5 text-[12px] text-dark-soft">{mrp(p.triple) ? <><s>{mrp(p.triple)}</s> separately · </> : null}{formatPaise(Math.round(priceView(p.triple).payablePaise / TRIPLE_COUNT))} a mock</p></div>}
+            {p.bundle && <div className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10"><p className="type-label text-dark-muted">SNAP + CAT · {BUNDLE_COUNT} mocks</p><p className="tnum mt-1.5 font-display text-[30px] font-bold leading-none">{rupees(p.bundle)}</p><p className="mt-1.5 text-[12px] text-dark-soft">{mrp(p.bundle) ? <><s>{mrp(p.bundle)}</s> · </> : null}{formatPaise(Math.round(priceView(p.bundle).payablePaise / BUNDLE_COUNT))} a mock</p></div>}
+            {p.pack && <div className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10"><p className="type-label text-dark-muted">{CAT_SERIES_TOTAL} CAT mocks only</p><p className="tnum mt-1.5 font-display text-[26px] font-bold leading-none">{rupees(p.pack)}</p><p className="mt-1.5 text-[12px] text-dark-soft">{mrp(p.pack) ? <><s>{mrp(p.pack)}</s> · </> : null}{formatPaise(Math.round(priceView(p.pack).payablePaise / CAT_SERIES_TOTAL))} a mock</p></div>}
           </div>
         </div>
       </section>

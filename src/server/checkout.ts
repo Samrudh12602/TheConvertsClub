@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { ADDITIONAL_PI_NOT_ELIGIBLE, ADDITIONAL_PI_SLUG, canBuyAdditionalPi } from "@/server/eligibility";
 import { PANEL_UPGRADE_SLUG, convertPiToPanel, panelUpgradeStatus } from "@/server/panel-upgrade";
-import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG } from "@/lib/cat";
+import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
 import { SNAP_UPGRADE_SLUG, catAddonEligible, holdingsFor, snapAddonEligible, snapStanding, upgradeStatus } from "@/server/snap-offers";
 import { getProduct } from "@/lib/catalog";
 import { checkCoupon, describeCredit, priceView } from "@/lib/pricing";
@@ -97,12 +97,12 @@ export async function startCheckout(input: { slug: string; name: string; email: 
     if (!st.eligible) throw new CheckoutError(st.reason ?? "You can't upgrade right now.");
   }
   // Mock products are sold by what the buyer already holds: the returning-student add-ons only to the one exam they lack, and nobody is sold what they already have.
-  if (buyer && [CAT_ADDON_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, CAT_TEN_SLUG, CAT_BUNDLE_SLUG].includes(q.product.slug)) {
+  if (buyer && [CAT_ADDON_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, CAT_TEN_SLUG, CAT_BUNDLE_SLUG, TRIPLE_SLUG].includes(q.product.slug)) {
     const h = await holdingsFor(db, buyer.id);
     if (q.product.slug === CAT_ADDON_SLUG && !catAddonEligible(h)) throw new CheckoutError(h.cat ? "You already have the CAT mocks." : "This price is for students who already have SNAP mocks. The 10 CAT mocks are on the CAT page.");
     if ((q.product.slug === SNAP_ADDON_TEN_SLUG || q.product.slug === SNAP_ADDON_FIVE_SLUG) && !snapAddonEligible(h)) throw new CheckoutError(h.snap ? "You already have SNAP mocks. Your options are on the Mocks page." : "This price is for students who already have CAT mocks.");
     if (q.product.slug === CAT_TEN_SLUG && h.cat) throw new CheckoutError("You already have the CAT mocks.");
-    if (q.product.slug === CAT_BUNDLE_SLUG && (h.cat || h.snap)) throw new CheckoutError(h.cat && h.snap ? "You already have both the SNAP and CAT mocks." : h.cat ? "You already have the CAT mocks. The SNAP mocks are on your Mocks page at a returning-student price." : "You already have SNAP mocks. The CAT mocks are on your Mocks page at a returning-student price.");
+    if ((q.product.slug === CAT_BUNDLE_SLUG || q.product.slug === TRIPLE_SLUG) && (h.cat || h.snap)) throw new CheckoutError(h.cat && h.snap ? "You already have both the SNAP and CAT mocks." : h.cat ? "You already have the CAT mocks. The SNAP mocks are on your Mocks page at a returning-student price." : "You already have SNAP mocks. The CAT mocks are on your Mocks page at a returning-student price.");
   }
   const email = parsed.data.email.toLowerCase();
   // Trial offers (Rs 10 / Rs 50) are a first taste: one per person, per trial, counted by email and by phone.

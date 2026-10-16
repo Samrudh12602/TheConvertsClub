@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { PortalBuy } from "@/components/student/portal-buy";
 import { db } from "@/lib/db";
 import { getProduct } from "@/lib/catalog";
-import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG } from "@/lib/cat";
+import { BUNDLE_COUNT, CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_SERIES_COUNT, TRIPLE_COUNT, TRIPLE_SLUG, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 import { paymentsConfigured } from "@/server/razorpay";
@@ -11,13 +11,14 @@ import { catOfferSlugs, holdingsFor, seriesLive, snapAddonSlugs } from "@/server
 type Me = { id: string; name: string | null; email: string; phone: string | null };
 
 const BULLETS: Record<string, string[]> = {
-  "cat-mocks-10": ["10 full-length CAT mocks: 68 questions, 120 minutes", "Three timed sections of 40 minutes, VARC, DILR and QA, with MCQ and type-in answers", "Instant analysis, worked solutions and a PDF for each"],
-  [CAT_BUNDLE_SLUG]: ["10 SNAP mocks and 10 CAT mocks: 20 in all", "Same real exam screens, full analysis and a PDF for each", "Save over buying them one by one"],
-  [CAT_ADDON_SLUG]: ["The 10 CAT mocks at your returning-student price", "68 questions, 120 minutes, three timed sections with MCQ and type-in answers", "Instant analysis, worked solutions and a PDF for each"],
+  "cat-mocks-10": [`${CAT_SERIES_TOTAL} full-length CAT mocks: 68 questions, 120 minutes`, "Three timed sections of 40 minutes, VARC, DILR and QA, with MCQ and type-in answers", "Instant analysis, worked solutions and a PDF for each"],
+  [CAT_BUNDLE_SLUG]: [`${SNAP_SERIES_COUNT} SNAP mocks and ${CAT_SERIES_TOTAL} CAT mocks: ${BUNDLE_COUNT} in all`, "Same real exam screens, full analysis and a PDF for each", "Save over buying them one by one"],
+  [TRIPLE_SLUG]: [`SNAP ${SNAP_SERIES_COUNT}, CAT ${CAT_SERIES_TOTAL} and XAT ${XAT_SERIES_TOTAL}: ${TRIPLE_COUNT} mocks in all`, "The XAT mocks open in your account as soon as they are released", "Full analysis, solutions and a PDF for each"],
+  [CAT_ADDON_SLUG]: [`The ${CAT_SERIES_TOTAL} CAT mocks at your returning-student price`, "68 questions, 120 minutes, three timed sections with MCQ and type-in answers", "Instant analysis, worked solutions and a PDF for each"],
   [SNAP_ADDON_TEN_SLUG]: ["10 SNAP mocks at your returning-student price", "60 questions, 60 minutes on the real SNAP screen", "Instant analysis, worked solutions and a PDF for each"],
   [SNAP_ADDON_FIVE_SLUG]: ["5 SNAP mocks at your returning-student price", "Use them on any live SNAP mock, in any order", "You can add 5 more later to make 10"],
 };
-const COUNT: Record<string, number> = { "cat-mocks-10": 10, [CAT_BUNDLE_SLUG]: 20, [CAT_ADDON_SLUG]: 10, [SNAP_ADDON_TEN_SLUG]: 10, [SNAP_ADDON_FIVE_SLUG]: 5 };
+const COUNT: Record<string, number> = { "cat-mocks-10": CAT_SERIES_TOTAL, [CAT_BUNDLE_SLUG]: BUNDLE_COUNT, [TRIPLE_SLUG]: TRIPLE_COUNT, [CAT_ADDON_SLUG]: CAT_SERIES_TOTAL, [SNAP_ADDON_TEN_SLUG]: 10, [SNAP_ADDON_FIVE_SLUG]: 5 };
 
 async function Offers({ user, slugs, eyebrow, title, lead, liveExam }: { user: Me; slugs: string[]; eyebrow: string; title: string; lead?: string; liveExam: "SNAP" | "CAT" }) {
   const products = (await Promise.all(slugs.map((s) => getProduct(s)))).filter((p): p is CatalogProduct => Boolean(p));
@@ -30,11 +31,11 @@ async function Offers({ user, slugs, eyebrow, title, lead, liveExam }: { user: M
     const returning = p.slug === CAT_ADDON_SLUG || p.slug === SNAP_ADDON_TEN_SLUG || p.slug === SNAP_ADDON_FIVE_SLUG;
     return (
       <div key={p.slug} className="flex flex-col gap-2.5 rounded-xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-        <div className="flex items-start justify-between gap-2"><p className="text-[13.5px] font-semibold leading-[1.3]">{p.name}</p><span className="flex-none rounded-full bg-brand px-2 py-1 text-[10px] font-semibold leading-none text-white">{returning ? "Your price" : p.slug === CAT_BUNDLE_SLUG ? "Best value" : "CAT"}</span></div>
+        <div className="flex items-start justify-between gap-2"><p className="text-[13.5px] font-semibold leading-[1.3]">{p.name}</p><span className="flex-none rounded-full bg-brand px-2 py-1 text-[10px] font-semibold leading-none text-white">{returning ? "Your price" : p.slug === TRIPLE_SLUG || p.slug === CAT_BUNDLE_SLUG ? "Best value" : "CAT"}</span></div>
         <p className="tnum font-display text-[28px] font-bold leading-none">{formatPaise(v.payablePaise)}{p.mrpPaise ? <span className="ml-2 text-[14px] font-medium text-dark-muted line-through">{formatPaise(p.mrpPaise)}</span> : null}</p>
         <p className="-mt-1 text-[11.5px] font-medium text-gold">{formatPaise(Math.round(v.payablePaise / (COUNT[p.slug] ?? 10)))} a mock</p>
         <ul className="flex flex-col gap-1.5">{(BULLETS[p.slug] ?? []).map((b) => <li key={b} className="flex items-start gap-2 text-[12px] leading-[1.5] text-dark-soft"><Check className="mt-0.5 size-3.5 flex-none text-gold" aria-hidden />{b}</li>)}</ul>
-        {live < CAT_SERIES_TOTAL && <p className="text-[11px] leading-[1.5] text-dark-muted">{live} of {CAT_SERIES_TOTAL} {liveExam} mocks are live today. The rest are being added, and your credits cover them as they open.</p>}
+        {live < (liveExam === "CAT" ? CAT_SERIES_TOTAL : SNAP_SERIES_COUNT) && <p className="text-[11px] leading-[1.5] text-dark-muted">{live} of {liveExam === "CAT" ? CAT_SERIES_TOTAL : SNAP_SERIES_COUNT} {liveExam} mocks are live today. The rest are being added, and your credits cover them as they open.</p>}
         <div className="mt-auto pt-1">{canPay ? <PortalBuy slug={p.slug} me={me} label={`Buy for ${formatPaise(v.payablePaise)}`} variant="onDark" /> : <p className="text-[11.5px] text-dark-muted">Payments open soon.</p>}</div>
       </div>
     );
@@ -51,7 +52,7 @@ async function Offers({ user, slugs, eyebrow, title, lead, liveExam }: { user: M
 
 /**
  * The CAT products for this student, by what they hold: someone with neither exam sees the full-price 10-pack and the bundle, a SNAP student
- * sees the returning-student price for the 10 CAT mocks, and someone who already has CAT sees nothing here.
+ * sees the returning-student price for the CAT mocks, and someone who already has CAT sees nothing here.
  */
 export async function CatOffers({ user, title = "Take the CAT mocks", lead }: { user: Me; title?: string; lead?: string }) {
   const h = await holdingsFor(db, user.id);

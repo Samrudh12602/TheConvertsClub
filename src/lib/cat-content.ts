@@ -4,8 +4,9 @@ export const CAT_FAQS = [
   { q: "What happens when a section's time is up?", a: "Just like the real exam, the section closes by itself and the next one opens. You can't go back to a section that has closed and you can't start the next one early, so the 40 minutes in each section are yours to plan." },
   { q: "How do type-in answers work?", a: "You click the answer box and type a number or a sequence (like 36 or 2413), or use the on-screen number pad, then Save & Next. A wrong typed answer costs nothing." },
   { q: "What do I get after the mock?", a: "Straight away: your score out of 204, accuracy, section-wise and topic-wise results, a breakdown of what went wrong (careless, concept gap, time lost, never reached), time per question, and a worked solution for all 68 questions with the traps in the wrong options explained. A detailed PDF too." },
-  { q: "How many mocks are there?", a: "Ten full-length CAT mocks. They open one after another, and your credits work on any live mock. The page shows what's live and what opens next." },
-  { q: "What is the SNAP + CAT bundle?", a: "20 mocks for one price: the 10 SNAP mocks and the 10 CAT mocks. If you're sitting both exams, it's the cheapest way to prepare. SNAP and CAT credits stay separate, so a SNAP credit can't be spent on a CAT mock or the other way round." },
+  { q: "How many mocks are there?", a: "Fifteen full-length CAT mocks. They open one after another, and your credits work on any live mock. The page shows what's live and what opens next." },
+  { q: "What are the bundles?", a: "The SNAP + CAT bundle is 25 mocks for one price: 10 SNAP and 15 CAT. The SNAP + CAT + XAT pack is 40 mocks: add 15 XAT mocks, which open in your account as soon as the XAT mocks are released. SNAP, CAT and XAT credits stay separate, so one exam's credit can't be spent on another's mock." },
+  { q: "What about XAT?", a: "XAT mocks (the Xavier Aptitude Test, with its Decision Making section) are coming soon: 15 mocks at the same price as the CAT pack. If you buy the SNAP + CAT + XAT pack now, your XAT mocks open in your account as soon as they are released." },
   { q: "How hard are the papers?", a: "Each paper is rated on its first page (the first one is Moderate) with a realistic spread of easy, moderate and hard questions. The answer key shows the level of every question." },
   { q: "Are the questions original?", a: "Yes. Every paper is written by The Converts Club in the CAT pattern. They're practice papers, not leaked or copied papers, and not a prediction of the real exam." },
   { q: "Can I retake a mock?", a: "Each mock can be taken once, in one sitting, like the real exam. Your solutions and analysis stay in your account to revisit." },
@@ -14,7 +15,7 @@ export const CAT_FAQS = [
 ];
 
 export const CAT_STEPS = [
-  { title: "Pick your pack", body: "10 CAT mocks, or the SNAP + CAT bundle with 20 mocks in all." },
+  { title: "Pick your pack", body: "15 CAT mocks, the SNAP + CAT bundle (25 mocks), or the SNAP + CAT + XAT pack (40)." },
   { title: "Sit it like the real CAT", body: "120 minutes in three timed sections of 40: VARC, DILR and QA. MCQs and type-in answers. Sections switch by themselves." },
   { title: "See what went wrong", body: "Score out of 204, accuracy, section and topic results, careless vs concept mistakes and time per question, the moment you submit." },
   { title: "Fix it with solutions and the PDF", body: "A worked solution for all 68 questions and a PDF to revise from." },

@@ -20,8 +20,8 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const [{ mocks: all, balances, access }, standing, holdings] = await Promise.all([listMocksFor(user.id, new Date(), { onlyMine: true }), snapStanding(db, user.id), holdingsFor(db, user.id)]);
   // A student sees only the exams they hold, and a tab only when they hold both. Someone who holds neither sees the plans and no mocks.
-  const held = (["SNAP", "CAT"] as const).filter((e) => access[e]);
-  const asked = sp.exam === "cat" ? "CAT" : sp.exam === "snap" ? "SNAP" : null;
+  const held = (["SNAP", "CAT", "XAT"] as const).filter((e) => access[e]);
+  const asked = sp.exam === "cat" ? "CAT" : sp.exam === "snap" ? "SNAP" : sp.exam === "xat" ? "XAT" : null;
   const exam = asked && access[asked] ? asked : held[0] ?? null;
   if (exam === null) {
     return (
@@ -32,6 +32,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
     );
   }
   const cat = exam === "CAT";
+  const xat = exam === "XAT";
   // The one-per-person test mock is listed only to someone who can take it, has taken it, or is about to be offered it: never as a dead end.
   const mocks = all.filter((m) => m.exam === exam && !(m.isTest && !m.attempt && !m.canStart && (standing.five || standing.ten || standing.upgraded || holdings.cat)));
   const done = mocks.filter((m) => m.attempt?.status === "SUBMITTED");
@@ -41,20 +42,20 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
     <PortalPage width="max-w-[980px]">
       {held.length > 1 && (
         <nav aria-label="Exam" className="flex gap-2">
-          {([["SNAP", "snap", all.filter((m) => m.exam === "SNAP").length], ["CAT", "cat", all.filter((m) => m.exam === "CAT").length]] as const).map(([label, q, n]) => (
+          {(held.map((e) => [e, e.toLowerCase(), all.filter((m) => m.exam === e).length] as const)).map(([label, q, n]) => (
             <Link key={q} href={`/student/mocks?exam=${q}`} aria-current={exam === label ? "page" : undefined} className={`rounded-full px-4 py-2.5 text-[13px] font-semibold no-underline hover:no-underline ${exam === label ? "bg-ink text-white shadow-xs" : "border border-line bg-card text-ink-muted hover:border-ink hover:text-ink"}`}>{label} mocks <span className={exam === label ? "text-white/70" : "text-ink-faint"}>· {n}</span></Link>
           ))}
         </nav>
       )}
       <KpiGrid>
-        <Kpi label="Mocks left" value={cat ? balances.cat : balances.series + balances.test} note={cat ? "CAT credits" : `${balances.series} series · ${balances.test} test`} icon={<FileCheck2 />} accent="oxblood" />
+        <Kpi label="Mocks left" value={xat ? balances.xat : cat ? balances.cat : balances.series + balances.test} note={xat ? "XAT credits" : cat ? "CAT credits" : `${balances.series} series · ${balances.test} test`} icon={<FileCheck2 />} accent="oxblood" />
         <Kpi label="Taken" value={done.length} note="Analysis ready" icon={<CheckCircle2 />} accent="teal" />
-        <Kpi label="Best score" value={best !== null ? best.toFixed(2).replace(/\.00$/, "") : "—"} note={cat ? "Out of 204" : "Out of 60"} icon={<BarChart3 />} accent="gold" />
+        <Kpi label="Best score" value={best !== null ? best.toFixed(2).replace(/\.00$/, "") : "—"} note={cat ? "Out of 204" : xat ? "XAT" : "Out of 60"} icon={<BarChart3 />} accent="gold" />
         <Kpi label="Live now" value={mocks.filter((m) => m.released).length} note={`${mocks.length} published`} icon={<Play />} accent="indigo" />
       </KpiGrid>
 
       <Panel title={`${exam} mocks`} flush={false}>
-        {mocks.length === 0 ? <Empty art="sessions">No {exam} mocks are live yet. The first one opens soon.</Empty> : (
+        {mocks.length === 0 ? <Empty art="sessions">{xat ? "The XAT mocks are coming soon. Your XAT credits are in your account and will work the moment the first mock opens." : `No ${exam} mocks are live yet. The first one opens soon.`}</Empty> : (
           <ul className="flex flex-col gap-3">
             {mocks.map((m) => {
               const a = m.attempt;
@@ -83,7 +84,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
         )}
       </Panel>
 
-      {cat ? (
+      {xat ? null : cat ? (
         <SnapAddonOffers user={user} />
       ) : (
         <>

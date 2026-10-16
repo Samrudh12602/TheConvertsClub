@@ -63,9 +63,9 @@ export async function studentStage(client: Pick<typeof Db, "enrollment" | "sessi
     hasGdpiPlan(client, userId),
     client.session.count({ where: { studentId: userId, ...NOT_GUIDANCE_SESSION } }),
     client.review.count({ where: { studentId: userId } }),
-    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { notIn: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", ...GUIDANCE_KINDS] } } }),
+    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { notIn: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK", ...GUIDANCE_KINDS] } } }),
     client.enrollment.count({ where: { userId, status: "ACTIVE", product: MOCK_PRODUCT } }),
-    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK"] } } }),
+    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] } } }),
     client.mockAttempt.count({ where: { userId } }),
   ]);
   if (gdpiPlan || sessions > 0 || reviews > 0 || gdpiCredits > 0) return "gdpi";

@@ -63,6 +63,8 @@ enum CreditKind {
   SNAP_TEST_MOCK
   /// One CAT full-length mock (120 minutes, three timed sections).
   CAT_MOCK
+  /// One XAT full-length mock (Xavier Aptitude Test, with the Decision Making section). Sold in the triple pack; mocks are coming soon.
+  XAT_MOCK
 }
 
 enum OrderStatus {
