@@ -73,7 +73,7 @@ export default async function StudentDashboard() {
       {stage !== "gdpi" && <GuidanceCard calls={guidanceCalls} />}
       {stage === "new" ? (
         <>
-          <SnapOffers user={user} title="Welcome. Pick a plan and take your first SNAP mock" lead="Sit a full-length mock on the real exam screen, then see exactly where your marks went. Start with the ₹50 test mock, or take a pack of 5 or 10." />
+          <SnapOffers user={user} title="Welcome. Pick a plan and take your first SNAP mock" lead="Sit a full-length mock on the real exam screen, then see exactly where your marks went. Start with one test mock, or take a pack of 5 or 10." />
           <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes. Or take the SNAP + CAT bundle and get 20 mocks." />
           {!soon && <p className="text-[12.5px] text-ink-muted">Looking for interview prep? <Link href="/packages" className="font-semibold">See the interview-prep plans</Link>.</p>}
         </>
@@ -83,7 +83,7 @@ export default async function StudentDashboard() {
           <div className="relative flex flex-wrap items-center gap-5">
             <div className="min-w-[240px] flex-[1_1_360px]">
               <p className="type-eyebrow text-gold">{(inProgress ?? startable ?? lastDone)?.exam ?? "SNAP"} 2026 mocks</p>
-              <h2 className="mt-2 font-display text-[24px] font-bold leading-[1.2]">{inProgress ? "Your mock is still running" : startable ? `${mockLeft} mock${mockLeft === 1 ? "" : "s"} ready for you` : lastDone ? "See what went wrong in your last mock" : "Take the SNAP test mock for ₹50"}</h2>
+              <h2 className="mt-2 font-display text-[24px] font-bold leading-[1.2]">{inProgress ? "Your mock is still running" : startable ? `${mockLeft} mock${mockLeft === 1 ? "" : "s"} ready for you` : lastDone ? "See what went wrong in your last mock" : "Take the SNAP test mock"}</h2>
               <p className="mt-2 max-w-[56ch] text-[13px] leading-[1.65] text-dark-soft">{inProgress ? "Pick up where you left off. The clock has been running since you started." : startable ? "Sit it in one go on the real exam screen, then get the full analysis and solutions." : lastDone ? "Your score, where you lost marks, and a solution for every question." : "One full-length mock with the complete analysis, so you can see the quality for yourself."}</p>
             </div>
             <div className="flex flex-wrap gap-2.5">

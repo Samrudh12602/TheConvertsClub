@@ -2,7 +2,7 @@
 export const SNAP_FAQS = [
   { q: "Is the exam screen really like the SNAP computer-based test?", a: "Yes. Same layout: section tabs along the top, a question palette on the right with the usual symbols (answered, not answered, marked for review, not visited), Save & Next, Mark for Review, Clear Response, a countdown clock and a calculator. Each paper is 60 questions in 60 minutes with +1 for a right answer and −0.25 for a wrong one." },
   { q: "What do I get after the mock?", a: "Straight away: your score, accuracy, section-wise and topic-wise results, a breakdown of what went wrong (careless, concept gap, time lost, never reached), time spent on every question, and the worked solution for all 60 questions. You also get the same analysis as a detailed PDF." },
-  { q: "Why a ₹50 test mock?", a: "So you can judge the quality before buying a pack. It's one full-length mock with the complete analysis, exactly what the paid mocks give you. It's one per person." },
+  { q: "Why start with one mock?", a: "So you can judge the quality before buying a pack. It's one full-length mock with the complete analysis, exactly what the paid mocks give you. It's one per person." },
   { q: "Can I retake a mock?", a: "Each mock can be taken once, in one sitting, like the real exam. Your solutions and analysis stay in your account to revisit." },
   { q: "Will I get a percentile or rank?", a: "Only when enough students have taken that mock for it to mean something. Until then you see your score and where you lost marks, not a made-up percentile." },
   { q: "Are the questions original?", a: "Yes. Every paper is written by The Converts Club in the SNAP pattern. They're practice papers, not leaked or copied papers, and not a prediction of the real exam." },
@@ -13,7 +13,7 @@ export const SNAP_FAQS = [
 ];
 
 export const SNAP_STEPS = [
-  { title: "Pick a mock", body: "Start with the ₹50 test mock, or take a pack of 5 or 10." },
+  { title: "Pick a mock", body: "Start with one test mock, or take a pack of 5 or 10." },
   { title: "Sit it on the real screen", body: "60 questions, 60 minutes, sections, palette, review flags, negative marking and a server clock." },
   { title: "See what went wrong", body: "Marks, accuracy, section and topic results, careless vs concept mistakes, and time per question, the moment you submit." },
   { title: "Fix it with solutions and the PDF", body: "A worked solution for every question and a detailed PDF to revise from." },

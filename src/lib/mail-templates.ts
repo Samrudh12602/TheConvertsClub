@@ -34,7 +34,7 @@ const PORTAL = `https://${BUSINESS.domain}/student`;
 const priceLine = (name: string, n: PriceNote | null) => (n ? `**${name}** ${n.now}${n.was ? ` (was ${n.was})` : ""}${n.seatsLeft ? ` · only ${n.seatsLeft} early-bird seat${n.seatsLeft === 1 ? "" : "s"} left` : ""}` : null);
 
 export function buildMailTemplates(p: TemplatePrices): MailTemplate[] {
-  const test = p.test?.now ?? "₹50";
+  const test = p.test?.now ?? "₹99";
   const five = p.five?.now ?? "₹499";
   const ten = p.ten?.now ?? "₹899";
   const upgrade = p.upgrade?.now ?? "₹499";

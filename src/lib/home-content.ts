@@ -5,7 +5,7 @@ export const HOME_FAQS = [
   { q: "What happens on a guidance call?", a: "It is a one-to-one Zoom call with someone from our team who has been through the admissions process. The 30-minute guidance call covers where you stand, which exams to aim for and what to do next. The 45-minute strategy call goes deeper: your attempt plan and your shortlist. After you pay you pick two time windows and we send you the Zoom link." },
   { q: "What about XAT?", a: "XAT mocks (the Xavier Aptitude Test, with the Decision Making section) are coming soon: 15 mocks at the same price as the CAT pack. The SNAP + CAT + XAT pack already includes them, and they open in your account the day they are released." },
   { q: "Is interview preparation available?", a: "Not yet. It is coming soon and will open after the SNAP season. The mocks and the one-to-one guidance calls are open now." },
-  { q: "Can I start small?", a: "Yes. There is a SNAP test mock for ₹25 (one per person) and a 30-minute guidance call for ₹199. Add more when you are convinced." },
+  { q: "Can I start small?", a: "Yes. There is a single SNAP test mock (one per person) and a 30-minute guidance call for ₹199. Add more when you are convinced." },
   { q: "Are the questions original, and are you affiliated with the exam bodies?", a: "Every paper is written by The Converts Club in the exam's pattern. They are practice papers, not leaked or copied ones, and not a prediction of the real exam. We are an independent practice provider and are not affiliated with the IIMs, Symbiosis or Xavier." },
   { q: "Can I get a refund?", a: "If you have not started any mock, you can ask for a refund within 48 hours of buying. For a guidance call, ask before it has taken place. See the refund policy for the details." },
 ];

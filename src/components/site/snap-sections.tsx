@@ -131,7 +131,7 @@ export function SnapPacks({ p }: { p: SnapProducts }) {
   const saving = p.five && p.ten ? priceView(p.five).payablePaise * 2 - priceView(p.ten).payablePaise : 0;
   return (
     <section id="packs" aria-labelledby="packs-title" className="scroll-mt-24">
-      <Reveal className="mb-5 max-w-[620px]"><p className="type-eyebrow text-oxblood">Pick your pack</p><h2 id="packs-title" className="type-display mt-3 text-ink">Start with one for ₹50. Add more when you&apos;re convinced.</h2></Reveal>
+      <Reveal className="mb-5 max-w-[620px]"><p className="type-eyebrow text-oxblood">Pick your pack</p><h2 id="packs-title" className="type-display mt-3 text-ink">Start with one. Add more when you&apos;re convinced.</h2></Reveal>
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))" }}>
         {p.test && <Reveal><PackCard product={p.test} label="Start here" tone="light" bullets={["One full-length mock, the real exam screen", "The complete analysis and every solution", "A detailed PDF report", "See the quality before you commit"]} note="One per person." /></Reveal>}
         {p.five && <Reveal delay={80}><PackCard product={p.five} tone="light" perMock={per(p.five, 5)} bullets={["5 full-length mocks, taken any time they're live", "Instant analysis and a PDF for each", "Section-wise, topic-wise and time analysis", "What-went-wrong breakdown after every mock"]} /></Reveal>}
