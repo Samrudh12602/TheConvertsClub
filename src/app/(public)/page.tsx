@@ -28,9 +28,9 @@ export default async function HomePage() {
     return (
       <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-5 pb-6 pt-5 sm:gap-10">
         <SnapHero p={snap} />
+        <CatBundleBand p={cat} />
         <SnapFeatures />
         <SnapPacks p={snap} />
-        <CatBundleBand p={cat} />
         <SnapAnalysisShowcase />
         <SnapHow />
         <SnapCatalogue mocks={mocks.filter((m) => m.exam === "SNAP").map((m) => ({ id: m.id, title: m.title, isTest: m.isTest, questions: m.questions, durationMin: m.durationMin, released: m.released, releaseAt: m.releaseAt }))} planned={snap.ten ? 10 : 0} />
