@@ -1,6 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, BarChart3, Trophy, Timer, Check, Compass, FileText, Gauge, GraduationCap, Layers, Lock, MessagesSquare, MonitorPlay, PhoneCall, ShieldCheck, Sparkles, Target, TrendingDown, Users, Video } from "lucide-react";
+import { ArrowRight, BarChart3, Trophy, Timer, Check, Compass, FileText, Gauge, GraduationCap, Layers, Lock, MonitorPlay, PhoneCall, ShieldCheck, Sparkles, Target, TrendingDown, Users, Video } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { ExamDemo } from "@/components/site/exam-demo";
@@ -32,7 +32,7 @@ export function HomeHero({ d }: { d: HomeData }) {
         <div className="min-w-0 animate-fade-up">
           <span className="inline-flex items-center gap-2 rounded-full border border-oxblood-line bg-white/80 px-3 py-1.5 text-[11.5px] font-semibold leading-none text-oxblood shadow-xs backdrop-blur"><Sparkles className="size-3.5" aria-hidden />MBA admissions, from the first mock to the final call</span>
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Crack the exam. <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">Plan the route.</span> Convert the call.</h1>
-          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT and SNAP (XAT is coming), with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview prep with last year&apos;s converts, when you get there.</p>
+          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT and SNAP (XAT is coming), with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="#practice" size="lg" className="px-6" data-track="home_start_mock">Start with a mock <ArrowRight className="size-4" /></ButtonLink>
             <ButtonLink href="/guidance" variant="secondary" size="lg" className="px-5" data-track="home_start_call">{d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call"}</ButtonLink>
@@ -67,7 +67,7 @@ export function HomePath() {
   const steps = [
     { n: "1", icon: MonitorPlay, title: "Practice", sub: "CAT and SNAP mocks on the real exam screen. XAT is coming.", tag: "Live", live: true },
     { n: "2", icon: Compass, title: "Plan", sub: "One-to-one guidance and strategy calls on Zoom", tag: "Live", live: true },
-    { n: "3", icon: GraduationCap, title: "Convert", sub: "GD, PI, WAT and SOP prep with people who converted", tag: "Opens after SNAP", live: false },
+    { n: "3", icon: GraduationCap, title: "Convert", sub: "Interview preparation", tag: "Coming soon", live: false },
   ];
   return (
     <ol className="grid gap-3 md:grid-cols-3" aria-label="The journey">
@@ -90,7 +90,7 @@ export function HomeProof() {
     [MonitorPlay, "The real screen", "Section tabs, palette, review flags and a server-kept clock. CAT even switches sections by itself."],
     [TrendingDown, "Why you lost marks", "Careless, concept gap, too slow or never reached: sorted for you, not just a score."],
     [FileText, "Every question solved", "A worked solution for every question, with the traps in the wrong options explained."],
-    [Users, "People who converted", "Guidance and interview prep from people who have sat the same panels."],
+    [Users, "Real people", "Guidance from people on our team who have been through admissions."],
   ] as const;
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="What you get">
@@ -202,7 +202,7 @@ export function HomeAnalysis() {
 export function HomePlan({ d }: { d: HomeData }) {
   const calls = [
     { p: d.guidance, title: "Guidance call", mins: "30 minutes", body: "Where you stand today, which exams to aim for and what to do next. A clear read, in half an hour.", pts: ["Your scores and target colleges, honestly read", "Which exam and attempt make sense", "A clear next step"] },
-    { p: d.strategy, title: "Strategy call", mins: "45 minutes", body: "A proper plan: your attempt strategy, a shortlist and the route to the interview.", pts: ["Section-by-section attempt plan", "A college shortlist that fits your profile", "How to get to, and through, the interview"] },
+    { p: d.strategy, title: "Strategy call", mins: "45 minutes", body: "A proper plan: your attempt strategy, a shortlist and the road ahead.", pts: ["Section-by-section attempt plan", "A college shortlist that fits your profile", "What to do after your result"] },
   ];
   return (
     <section aria-labelledby="plan-title">
@@ -224,35 +224,18 @@ export function HomePlan({ d }: { d: HomeData }) {
   );
 }
 
-/** 6. Convert: interview prep, with a reason to look now even though it is not open yet. */
+/** 6. Convert: interview preparation is not open yet, so it is shown as coming soon and nothing more. */
 export function HomeConvert() {
-  const tiles = [[Users, "Mock PIs", "A real personal interview with someone who sat the same panel, and a written report."], [MessagesSquare, "Group discussions", "GD and GE batches with a moderator who interrupts like a real panel."], [Layers, "Panel interviews", "Three interviewers, like the final round. Rehearse it before it counts."], [FileText, "WAT and SOP review", "Your essay or SOP marked, with the weakest paragraph rewritten."]] as const;
   return (
-    <section aria-labelledby="convert-title" className="relative overflow-hidden rounded-3xl bg-night px-6 py-10 text-surface shadow-lift ring-1 ring-white/10 sm:px-10 sm:py-12">
-      <span aria-hidden className="absolute -left-16 -top-20 size-64 rounded-full bg-oxblood/40 blur-3xl" />
-      <span aria-hidden className="absolute -bottom-24 right-0 size-72 rounded-full bg-gold/15 blur-3xl" />
-      <div className="relative grid gap-8 lg:grid-cols-[1fr_0.9fr]">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11.5px] font-semibold leading-none text-gold"><Lock className="size-3.5" aria-hidden />Opens after the SNAP season</span>
-          <h2 id="convert-title" className="mt-4 font-display text-[30px] font-bold leading-[1.12] sm:text-[36px]">Step 3 · Convert. Interview prep with last year&apos;s converts.</h2>
-          <p className="mt-3 max-w-[52ch] text-[14.5px] leading-[1.7] text-dark-soft">Scores get you the call. The interview gets you the seat. The people who will sit across from you in practice are the people who sat the same panels and converted.</p>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">{tiles.map(([Icon, t, b]) => <li key={t} className="rounded-2xl border border-white/10 bg-white/[0.05] p-4"><span className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-gold"><Icon className="size-[18px]" aria-hidden /></span><h3 className="mt-2.5 text-[14px] font-bold">{t}</h3><p className="mt-1 text-[12.5px] leading-[1.6] text-dark-soft">{b}</p></li>)}</ul>
-          <div className="mt-6 flex flex-wrap gap-3"><ButtonLink href="/free-guide" variant="onDark" size="lg" data-track="home_free_guide">Get the free 48-hour interview checklist <ArrowRight className="size-4" /></ButtonLink><ButtonLink href="/contact" variant="secondary" size="lg" className="border-white/20 bg-white/10 text-surface hover:bg-white/15 hover:text-surface">Ask us about it</ButtonLink></div>
+    <section aria-labelledby="convert-title" className="relative overflow-hidden rounded-3xl border border-dashed border-gold-line bg-gradient-to-br from-gold-tint via-white to-white px-6 py-8 shadow-card sm:px-10">
+      <div className="relative flex flex-wrap items-center gap-6">
+        <span className="flex size-14 flex-none items-center justify-center rounded-2xl bg-gold-tint text-gold-deep"><GraduationCap className="size-7" aria-hidden /></span>
+        <div className="min-w-[260px] flex-1">
+          <span className="inline-flex items-center gap-2 rounded-full bg-gold px-3 py-1.5 text-[11.5px] font-semibold leading-none text-white"><Lock className="size-3.5" aria-hidden />Coming soon</span>
+          <h2 id="convert-title" className="mt-3 font-display text-[24px] font-bold leading-[1.2] text-ink sm:text-[28px]">Step 3 · Convert: interview preparation</h2>
+          <p className="mt-2 max-w-[56ch] text-[14.5px] leading-[1.7] text-ink-muted">Interview preparation is on the way. It will open after the SNAP season. Until then the mocks and the one-to-one calls are open.</p>
         </div>
-        <div className="self-center" aria-label="Sample feedback report">
-          <div className="overflow-hidden rounded-2xl bg-white text-ink shadow-pop">
-            <div className="h-1.5 bg-gradient-to-r from-oxblood via-gold to-teal" />
-            <div className="p-5">
-              <div className="flex items-center justify-between"><p className="type-eyebrow text-oxblood">Sample feedback report</p><span className="rounded-full bg-gold-tint px-2.5 py-1 text-[10px] font-semibold text-gold-deep">Illustration</span></div>
-              <div className="mt-3 flex items-center justify-between"><p className="font-display text-[17px] font-bold">Mock PI · HR profile</p><span className="tnum rounded-full bg-oxblood-tint px-3 py-1.5 text-[13px] font-bold text-oxblood">7.2 / 10</span></div>
-              <div className="mt-3 grid grid-cols-2 gap-2.5">{[["Clarity", 8], ["Structure", 6], ["Depth", 7], ["Composure", 8]].map(([k, v]) => <div key={k as string} className="rounded-lg bg-surface p-2.5"><div className="flex justify-between text-[11.5px] text-ink-2"><span>{k}</span><b className="tnum">{v}</b></div><div className="mt-1.5 h-1.5 rounded-full bg-line-soft"><div className="h-1.5 rounded-full bg-teal" style={{ width: `${(v as number) * 10}%` }} /></div></div>)}</div>
-              <p className="mt-3 text-[12px] font-semibold text-ink">What to fix first</p>
-              <p className="mt-1 text-[12px] leading-[1.6] text-ink-muted">Your answer to &quot;why this college&quot; names three features that every college has. Lead with the one thing only this college offers you, then back it with a specific example.</p>
-              <p className="mt-3 text-[12px] font-semibold text-ink">Questions to prepare</p>
-              <p className="mt-1 text-[12px] leading-[1.6] text-ink-muted">Walk me through the decision to leave your first role. · What would your manager say about you?</p>
-            </div>
-          </div>
-        </div>
+        <ButtonLink href="/contact" variant="secondary" size="lg">Ask us about it <ArrowRight className="size-4" /></ButtonLink>
       </div>
     </section>
   );

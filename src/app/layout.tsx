@@ -14,7 +14,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 const GDPI_DESCRIPTION = "Mock PIs, GD/GE, WAT and SOP reviews with mentors who converted last season. One mock or the whole season, priced in the open.";
-const SNAP_DESCRIPTION = "Full-length SNAP 2026 mocks on the real exam screen: 60 questions, 60 minutes. Instant analysis of what went wrong, worked solutions and a detailed PDF.";
+const SNAP_DESCRIPTION = "Full-length CAT and SNAP mocks on the real exam screen, with an analysis of what went wrong, worked solutions and a detailed PDF. One-to-one guidance calls on Zoom. XAT mocks and interview preparation coming soon.";
 
 /** The search-result and link-preview text follows the same switch as the pages: SNAP mocks while GDPI prep is "coming soon". */
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = soon ? SNAP_DESCRIPTION : GDPI_DESCRIPTION;
   return {
     metadataBase: new URL(appUrl()),
-    title: { default: soon ? "The Converts Club: SNAP 2026 mocks on the real exam screen" : "The Converts Club — GDPI prep by recent converts", template: "%s · The Converts Club" },
+    title: { default: soon ? "The Converts Club: CAT and SNAP mocks on the real exam screen" : "The Converts Club — GDPI prep by recent converts", template: "%s · The Converts Club" },
     description,
     openGraph: { siteName: "The Converts Club", type: "website", locale: "en_IN" },
     twitter: { card: "summary_large_image" },

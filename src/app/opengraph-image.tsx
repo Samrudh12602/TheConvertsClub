@@ -19,12 +19,12 @@ export default async function OpengraphImage() {
           <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: -0.5 }}>The Converts Club</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, maxWidth: 980 }}>{snap ? "SNAP 2026 mocks, on the real exam screen." : "Mocks with last year's converts."}</div>
-          <div style={{ fontSize: 32, color: "#cfc7bb", maxWidth: 900 }}>{snap ? "60 questions, 60 minutes, then an analysis of what went wrong." : "Mock PIs, GD/GE, WAT and SOP reviews — priced in the open, no sales call."}</div>
+          <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, maxWidth: 980 }}>{snap ? "CAT and SNAP mocks, on the real exam screen." : "Mocks with last year's converts."}</div>
+          <div style={{ fontSize: 32, color: "#cfc7bb", maxWidth: 900 }}>{snap ? "Real screens, real marking, then an analysis of what went wrong." : "Mock PIs, GD/GE, WAT and SOP reviews — priced in the open, no sales call."}</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#b9afa1" }}>
           <span>The Converts Club</span>
-          <span>{snap ? "SNAP mocks, student-led" : "GDPI prep, student-led"}</span>
+          <span>{snap ? "CAT and SNAP mocks, student-led" : "GDPI prep, student-led"}</span>
         </div>
       </div>
     ),

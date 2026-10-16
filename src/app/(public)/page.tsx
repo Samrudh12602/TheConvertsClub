@@ -1,7 +1,7 @@
-import { GuidanceBand } from "@/components/site/guidance-sections";
 import { CatBundleBand } from "@/components/site/cat-sections";
-import { GdpiTeaser, SnapAnalysisShowcase, SnapBand, SnapCatalogue, SnapFeatures, SnapHero, SnapHow, SnapPacks } from "@/components/site/snap-sections";
-import { SNAP_FAQS } from "@/lib/snap-content";
+import { HomeAnalysis, HomeConvert, HomeFinal, HomeHero, HomePath, HomePlan, HomePractice, HomeProof, HomeStart, HomeValues, type HomeData } from "@/components/site/home-v2";
+import { HOME_FAQS } from "@/lib/home-content";
+import { SnapBand } from "@/components/site/snap-sections";
 import { listMocksFor } from "@/server/mocks";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { DirectSpotlight, FaqTeaser, FinalCta, Hero, HowItWorks, MentorShowcase, PanelSpotlight, StatsStrip, TrialStrip } from "@/components/site/home-sections";
@@ -23,21 +23,22 @@ export default async function HomePage() {
   const snap = { test: snapTest, five: snapFive, ten: snapTen };
   const cat = { pack: catPack, bundle: catBundle, triple: catTriple };
   if (soon) {
-    // The GDPI offering is "coming soon": the front page is the SNAP mocks.
+    // The front page while interview prep is "coming soon": mocks (CAT, SNAP, XAT soon), one-to-one calls, and a coming-soon note.
     const { mocks } = await listMocksFor(null);
+    const d: HomeData = { snapTest, snapFive, snapTen, catPack, bundle: catBundle, triple: catTriple, guidance: guideCall, strategy: guideStrategy, live: { snap: mocks.filter((m) => m.exam === "SNAP" && !m.isTest && m.released).length, cat: mocks.filter((m) => m.exam === "CAT" && m.released).length } };
     return (
-      <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-5 pb-6 pt-5 sm:gap-10">
-        <SnapHero p={snap} />
-        <CatBundleBand p={cat} />
-        <SnapFeatures />
-        <SnapPacks p={snap} />
-        <SnapAnalysisShowcase />
-        <SnapHow />
-        <SnapCatalogue mocks={mocks.filter((m) => m.exam === "SNAP").map((m) => ({ id: m.id, title: m.title, isTest: m.isTest, questions: m.questions, durationMin: m.durationMin, released: m.released, releaseAt: m.releaseAt }))} planned={snap.ten ? 10 : 0} />
-        <GuidanceBand p={{ guide: guideCall, strategy: guideStrategy }} />
-        <GdpiTeaser />
-        <FaqTeaser items={SNAP_FAQS.slice(0, 6)} />
-        <FinalCta snap />
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5 sm:gap-12">
+        <HomeHero d={d} />
+        <HomePath />
+        <HomeProof />
+        <HomePractice d={d} />
+        <HomeAnalysis />
+        <HomePlan d={d} />
+        <HomeConvert />
+        <HomeStart d={d} />
+        <HomeValues />
+        <FaqTeaser items={HOME_FAQS} />
+        <HomeFinal d={d} />
       </div>
     );
   }
