@@ -32,7 +32,8 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
     );
   }
   const cat = exam === "CAT";
-  const mocks = all.filter((m) => m.exam === exam);
+  // The one-per-person test mock is listed only to someone who can take it, has taken it, or is about to be offered it: never as a dead end.
+  const mocks = all.filter((m) => m.exam === exam && !(m.isTest && !m.attempt && !m.canStart && (standing.five || standing.ten || standing.upgraded || holdings.cat)));
   const done = mocks.filter((m) => m.attempt?.status === "SUBMITTED");
   const scores = done.map((m) => m.attempt!.score).filter((s): s is number => s !== null);
   const best = scores.length ? Math.max(...scores) : null;
