@@ -1,5 +1,6 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { stripMarkup } from "@/lib/rich";
+import { normaliseTita } from "@/lib/mock-analysis";
 
 export { stripMarkup };
 
@@ -16,7 +17,7 @@ export { stripMarkup };
  *   Detailed Solutions                     then  Qn.  [Level]  Answer: (x)  <text>  and the explanation paragraphs
  */
 
-export interface ParsedQuestion { number: number; stem: string; options: string[]; correct: number; explanation: string | null; context: { lines: string[]; table: string[][] | null } | null }
+export interface ParsedQuestion { number: number; stem: string; options: string[]; correct: number; explanation: string | null; context: { lines: string[]; table: string[][] | null } | null; /** MCQ (pick one of four) or TITA (type in the answer, CAT). */ kind: "MCQ" | "TITA"; /** The right answer of a TITA question, as written in the key. */ correctText: string | null }
 export interface ParsedSection { name: string; questions: ParsedQuestion[] }
 /** A picture found in the paper. Question and solution text refer to it as [[img:<index>|<width px>]]; the importer swaps the index for a stored id. */
 export interface ParsedImage { index: number; contentType: string; bytes: Uint8Array }
@@ -33,9 +34,15 @@ interface ImgCtx { rels: Map<string, string>; media: Record<string, Uint8Array>;
 
 const SECTION = /^Section\s+(\d+)\s*:\s*(.+)$/;
 const QSTART = /^Q(\d+)\.\s+([\s\S]*)$/;
+/** CAT papers tag every question [MCQ] or [TITA] right after its number. */
+const KIND_TAG = /^\[(MCQ|TITA)\]\s*/;
+/** The blank line under a TITA question ("Answer: ________"). Never part of the question text. */
+const TITA_BLANK = /^Answer:\s*[_\u2581\u2014.\s]{3,}$/i;
 const OPTION = /^\(([a-d])\)\s+([\s\S]*)$/;
 const SETDIR = /^Directions\s*\(Questions?\s*(\d+)\s*[–—-]\s*(\d+)\)\s*:\s*([\s\S]*)$/;
 const SOLUTION = /^Q(\d+)\.\s+(?:\[[^\]]*\]\s*)?Answer:\s*\(([a-d])\)\s*([\s\S]*)$/;
+/** A TITA solution names the typed answer itself: "Q5.  [Easy]  Answer: 2134". */
+const SOLUTION_TITA = /^Q(\d+)\.\s+(?:\[[^\]]*\]\s*)?Answer:\s*([^\s(][^\n]*?)\s*$/;
 const LETTER = "abcd";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -165,7 +172,9 @@ function blocks(documentXml: string, ctx: ImgCtx): Block[] {
 
 export class DocxError extends Error {}
 
-export function parseMockDocx(bytes: Uint8Array): ParsedMock {
+export interface ParseOptions { /** Which paper this is. CAT expects 68 questions in sections of 24, 22 and 22; SNAP expects 60. */ exam?: "SNAP" | "CAT" }
+
+export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): ParsedMock {
   let files: Record<string, Uint8Array>;
   try { files = unzipSync(bytes, { filter: (f) => f.name === "word/document.xml" || f.name === "word/_rels/document.xml.rels" || f.name.startsWith("word/media/") }); } catch { throw new DocxError("That doesn't look like a Word (.docx) file."); }
   const doc = files["word/document.xml"];
@@ -182,14 +191,16 @@ export function parseMockDocx(bytes: Uint8Array): ParsedMock {
   let title: string | null = null;
   const warnings: string[] = [];
   const flagged = new Set<string>();
-  type Q = { number: number; stem: string[]; options: string[]; context: { lines: string[]; table: string[][] | null } | null; setFrom: number | null };
+  type Q = { number: number; kind: "MCQ" | "TITA"; stem: string[]; options: string[]; context: { lines: string[]; table: string[][] | null } | null; setFrom: number | null };
   const secs: { name: string; questions: Q[] }[] = [];
   let curSec: { name: string; questions: Q[] } | null = null;
   let curQ: Q | null = null;
   let setCtx: { from: number; to: number; context: { lines: string[]; table: string[][] | null } } | null = null;
   const key = new Map<number, number>();
-  const sols = new Map<number, { answer: number; text: string; lines: string[] }>();
-  let curSol: { answer: number; text: string; lines: string[] } | null = null;
+  const keyText = new Map<number, string>();
+  type Sol = { answer: number; /** The typed answer of a TITA question. */ typed: string | null; text: string; lines: string[] };
+  const sols = new Map<number, Sol>();
+  let curSol: Sol | null = null;
   let phase: "paper" | "key" | "solutions" = "paper";
   const closeQ = () => { if (curQ && curSec) curSec.questions.push(curQ); curQ = null; };
 
@@ -203,6 +214,7 @@ export function parseMockDocx(bytes: Uint8Array): ParsedMock {
         for (const r of rows.slice(1)) for (let i = 0; i < r.length - 1; i += width) {
           const n = stripMarkup(r[i]).trim(), a = stripMarkup(r[i + 1]).trim().toLowerCase();
           if (/^\d+$/.test(n) && LETTER.includes(a) && a.length === 1) key.set(Number(n), LETTER.indexOf(a));
+          else if (/^\d+$/.test(n) && a) keyText.set(Number(n), stripMarkup(r[i + 1]).trim());
         }
       } else if (phase === "paper" && rows.length && head[0] === "section") {
         // the summary table at the top
@@ -236,18 +248,22 @@ export function parseMockDocx(bytes: Uint8Array): ParsedMock {
         let setFrom: number | null = null;
         if (setCtx && setCtx.from <= n && n <= setCtx.to) { ctx = JSON.parse(JSON.stringify(setCtx.context)); setFrom = setCtx.from; }
         else if (setCtx && n > setCtx.to) setCtx = null;
-        curQ = { number: n, stem: [m[2]], options: [], context: ctx, setFrom };
+        const tag = KIND_TAG.exec(m[2]);
+        curQ = { number: n, kind: tag ? (tag[1] as "MCQ" | "TITA") : "MCQ", stem: [tag ? m[2].slice(tag[0].length) : m[2]], options: [], context: ctx, setFrom };
         continue;
       }
       m = OPTION.exec(s);
       if (m && curQ) { curQ.options.push(m[2].trim()); continue; }
+      if (curQ && TITA_BLANK.test(stripMarkup(s))) continue;
       if (curQ && curQ.options.length === 0) curQ.stem.push(raw.replace(/^\n+|\n+$/g, ""));
       else if (!curQ && setCtx) setCtx.context.lines.push(s);
       else if (curQ) warnings.push(`Q${curQ.number}: text after its options was left out: “${stripMarkup(s).slice(0, 60)}”. Put it before the options if it belongs to the question.`);
     } else if (phase === "solutions") {
       if (SECTION.test(stripMarkup(s))) continue;
       const m = SOLUTION.exec(stripMarkup(s));
-      if (m) { curSol = { answer: LETTER.indexOf(m[2]), text: stripMarkup(m[3]).trim(), lines: [] }; sols.set(Number(m[1]), curSol); continue; }
+      if (m) { curSol = { answer: LETTER.indexOf(m[2]), typed: null, text: stripMarkup(m[3]).trim(), lines: [] }; sols.set(Number(m[1]), curSol); continue; }
+      const t = SOLUTION_TITA.exec(stripMarkup(s));
+      if (t) { curSol = { answer: -1, typed: t[2].trim(), text: "", lines: [] }; sols.set(Number(t[1]), curSol); continue; }
       if (curSol) curSol.lines.push(s);
     }
   }
@@ -281,12 +297,24 @@ export function parseMockDocx(bytes: Uint8Array): ParsedMock {
       const n = q.number; total++;
       const stem = q.stem.join("\n").trim();
       if (!stem) problems.push(`Q${n}: the question text is empty`);
+      const sol = sols.get(n);
+      if (q.kind === "TITA") {
+        if (q.options.length > 0) problems.push(`Q${n}: tagged [TITA] but it has options (a type-in question has none)`);
+        const typedKey = keyText.get(n) ?? sol?.typed ?? null;
+        if (!typedKey) problems.push(`Q${n}: no answer in the key`);
+        if (!sol) problems.push(`Q${n}: no solution`);
+        else {
+          if (keyText.get(n) && sol.typed && normaliseTita(keyText.get(n)) !== normaliseTita(sol.typed)) problems.push(`Q${n}: key says ${keyText.get(n)} but the solution says ${sol.typed}`);
+          if (!sol.lines.join("\n").trim()) warnings.push(`Q${n}: the solution has no explanation text`);
+        }
+        return { number: n, stem, options: [], correct: 0, correctText: typedKey, kind: "TITA" as const, explanation: sol ? (sol.lines.join("\n").trim() || null) : null, context: q.context };
+      }
       if (q.options.length !== 4) problems.push(`Q${n}: ${q.options.length} options (needs exactly 4, written (a) to (d))`);
       else if (q.options.some((o) => !o.trim())) problems.push(`Q${n}: an option is empty`);
       else if (new Set(q.options.map(norm)).size < 4) warnings.push(`Q${n}: two options are identical`);
       if (!key.has(n)) problems.push(`Q${n}: no answer in the key`);
-      const sol = sols.get(n);
       if (!sol) problems.push(`Q${n}: no solution`);
+      else if (sol.answer < 0) problems.push(`Q${n}: the solution gives a typed answer (“${sol.typed}”) but this is a four-option question`);
       else {
         if (key.has(n) && sol.answer !== key.get(n)) problems.push(`Q${n}: key says ${LETTER[key.get(n)!]} but the solution says ${LETTER[sol.answer]}`);
         const opt = q.options[sol.answer];
@@ -297,8 +325,8 @@ export function parseMockDocx(bytes: Uint8Array): ParsedMock {
         for (let m = right.exec(expl); m; m = right.exec(expl)) if (m[1].toLowerCase() !== LETTER[sol.answer]) warnings.push(`Q${n}: the explanation says “Why ${m[1]}” but the answer is (${LETTER[sol.answer]})`);
         for (let m = notRight.exec(expl); m; m = notRight.exec(expl)) if (m[1].toLowerCase() === LETTER[sol.answer]) warnings.push(`Q${n}: the explanation says “Why not ${m[1]}” about the correct answer`);
       }
-      const correct = key.get(n) ?? sol?.answer ?? 0;
-      return { number: n, stem, options: q.options, correct, explanation: sol ? (sol.lines.join("\n").trim() || null) : null, context: q.context };
+      const correct = key.get(n) ?? (sol && sol.answer >= 0 ? sol.answer : 0);
+      return { number: n, stem, options: q.options, correct, correctText: null, kind: "MCQ" as const, explanation: sol ? (sol.lines.join("\n").trim() || null) : null, context: q.context };
     }),
   }));
   const all = out.flatMap((s) => s.questions);
@@ -307,10 +335,15 @@ export function parseMockDocx(bytes: Uint8Array): ParsedMock {
   if (out.length === 0) problems.push("No sections found. Each section should start with a line like “Section 1: General English”.");
   for (const n of [...sols.keys()]) if (!all.some((q) => q.number === n)) warnings.push(`The solutions include Q${n}, which isn't in the question paper`);
   for (const n of [...key.keys()]) if (!all.some((q) => q.number === n)) warnings.push(`The answer key includes Q${n}, which isn't in the question paper`);
-  if (total > 0 && total !== 60) warnings.push(`This paper has ${total} questions; the real SNAP has 60.`);
+  if (opts.exam === "CAT") {
+    if (total > 0 && total !== 68) warnings.push(`This paper has ${total} questions; the real CAT has 68.`);
+    const want = [24, 22, 22];
+    if (out.length !== 3) warnings.push(`This paper has ${out.length} sections; CAT has 3 (VARC, DILR and Quantitative Ability, in that order).`);
+    else out.forEach((sec, i) => { if (sec.questions.length !== want[i]) warnings.push(`Section ${i + 1} (${sec.name}) has ${sec.questions.length} questions; CAT has ${want[i]} here.`); });
+  } else if (total > 0 && total !== 60) warnings.push(`This paper has ${total} questions; the real SNAP has 60.`);
   if (total >= 20) {
     const count = [0, 0, 0, 0];
-    for (const q of all) count[q.correct]++;
+    for (const q of all) if (q.kind === "MCQ") count[q.correct]++;
     const hi = count.indexOf(Math.max(...count)), lo = count.indexOf(Math.min(...count));
     if (count[hi] / total >= 0.4) warnings.push(`Answers are bunched: ${count[hi]} of ${total} are (${LETTER[hi]}). Students can guess the pattern; consider re-ordering options.`);
     else if (count[lo] / total <= 0.08) warnings.push(`Option (${LETTER[lo]}) is the answer only ${count[lo]} time${count[lo] === 1 ? "" : "s"} in ${total}. Students can guess the pattern.`);

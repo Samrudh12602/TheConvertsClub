@@ -42,7 +42,7 @@ export async function setStudentModeStageAction(fd: FormData) {
 }
 
 const PACKS = {
-  mocks: [["SNAP_MOCK", 3], ["SNAP_TEST_MOCK", 1]],
+  mocks: [["SNAP_MOCK", 3], ["SNAP_TEST_MOCK", 1], ["CAT_MOCK", 3]],
   interview: [["PI", 2], ["GD", 1], ["WAT", 1], ["SOP_BASIC", 1]],
 } as const;
 

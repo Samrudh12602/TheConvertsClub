@@ -20,6 +20,7 @@ import { isSinglePiStudent } from "@/server/eligibility";
 import { listMocksFor } from "@/server/mocks";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { studentStage } from "@/server/student-kind";
+import { CatOffers } from "@/components/student/cat-offers";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { GuidanceCard } from "@/components/student/guidance-card";
 import { listGuidanceCalls } from "@/server/guidance-booking";
@@ -55,7 +56,7 @@ export default async function StudentDashboard() {
   const inProgress = snap.mocks.find((m) => m.attempt?.status === "IN_PROGRESS");
   const startable = snap.mocks.find((m) => m.canStart);
   const lastDone = [...snap.mocks].reverse().find((m) => m.attempt?.status === "SUBMITTED");
-  const mockLeft = snap.balances.series + snap.balances.test;
+  const mockLeft = snap.balances.series + snap.balances.test + snap.balances.cat;
   // A student whose only purchase is the single Mock PI is the one most worth showing the Panel PI to.
   const [promoPanel, panelProduct] = await Promise.all([isSinglePiStudent(db, user.id), getProduct("panel-pi")]);
   const rings = CREDIT_KIND_ORDER.filter((k) => (creditSummary[k]?.granted ?? 0) > 0).map((k) => ({ kind: k, ...creditSummary[k]! }));
@@ -71,14 +72,15 @@ export default async function StudentDashboard() {
       {stage === "new" ? (
         <>
           <SnapOffers user={user} title="Welcome. Pick a plan and take your first SNAP mock" lead="Sit a full-length mock on the real exam screen, then see exactly where your marks went. Start with the ₹50 test mock, or take a pack of 5 or 10." />
+          <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes. Or take the SNAP + CAT bundle and get 20 mocks." />
           {!soon && <p className="text-[12.5px] text-ink-muted">Looking for interview prep? <Link href="/packages" className="font-semibold">See the interview-prep plans</Link>.</p>}
         </>
       ) : stage === "mocks" ? (
-        <section className="relative overflow-hidden rounded-2xl bg-night p-5 text-surface shadow-lift ring-1 ring-white/5" aria-label="SNAP mocks">
+        <section className="relative overflow-hidden rounded-2xl bg-night p-5 text-surface shadow-lift ring-1 ring-white/5" aria-label="Mocks">
           <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-oxblood/40 blur-3xl" />
           <div className="relative flex flex-wrap items-center gap-5">
             <div className="min-w-[240px] flex-[1_1_360px]">
-              <p className="type-eyebrow text-gold">SNAP 2026 mocks</p>
+              <p className="type-eyebrow text-gold">{(inProgress ?? startable ?? lastDone)?.exam ?? "SNAP"} 2026 mocks</p>
               <h2 className="mt-2 font-display text-[24px] font-bold leading-[1.2]">{inProgress ? "Your mock is still running" : startable ? `${mockLeft} mock${mockLeft === 1 ? "" : "s"} ready for you` : lastDone ? "See what went wrong in your last mock" : "Take the SNAP test mock for ₹50"}</h2>
               <p className="mt-2 max-w-[56ch] text-[13px] leading-[1.65] text-dark-soft">{inProgress ? "Pick up where you left off. The clock has been running since you started." : startable ? "Sit it in one go on the real exam screen, then get the full analysis and solutions." : lastDone ? "Your score, where you lost marks, and a solution for every question." : "One full-length mock with the complete analysis, so you can see the quality for yourself."}</p>
             </div>

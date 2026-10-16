@@ -1,4 +1,5 @@
 import type { db as Db } from "@/lib/db";
+import { CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG } from "@/lib/cat";
 
 export const SNAP_TEST_SLUG = "snap-test-mock";
 export const SNAP_FIVE_SLUG = "snap-mocks-5";
@@ -13,8 +14,25 @@ export interface SnapStanding { test: boolean; five: boolean; ten: boolean; upgr
 export async function snapStanding(client: Pick<typeof Db, "enrollment">, userId: string): Promise<SnapStanding> {
   const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { startsWith: "snap-" } } }, select: { product: { select: { slug: true } } } });
   const has = (slug: string) => rows.some((r) => r.product.slug === slug);
-  return { test: has(SNAP_TEST_SLUG), five: has(SNAP_FIVE_SLUG), ten: has(SNAP_TEN_SLUG), upgraded: has(SNAP_UPGRADE_SLUG) };
+  // The SNAP + CAT bundle includes the full 10 SNAP mocks.
+  return { test: has(SNAP_TEST_SLUG), five: has(SNAP_FIVE_SLUG), ten: has(SNAP_TEN_SLUG) || has(CAT_BUNDLE_SLUG), upgraded: has(SNAP_UPGRADE_SLUG) };
 }
+
+export interface CatStanding { pack: boolean; bundle: boolean }
+
+/** What a student has bought from the CAT range (active purchases only). */
+export async function catStanding(client: Pick<typeof Db, "enrollment">, userId: string): Promise<CatStanding> {
+  const rows = await client.enrollment.findMany({ where: { userId, status: "ACTIVE", product: { slug: { in: [CAT_TEN_SLUG, CAT_BUNDLE_SLUG] } } }, select: { product: { select: { slug: true } } } });
+  return { pack: rows.some((r) => r.product.slug === CAT_TEN_SLUG), bundle: rows.some((r) => r.product.slug === CAT_BUNDLE_SLUG) };
+}
+
+/** The CAT products worth showing: nothing once they hold the 10 CAT mocks (by the pack or the bundle). Someone with all 10 SNAP mocks is not sold the bundle: it would double up what they own. */
+export function catOfferSlugs(cat: CatStanding, snap: SnapStanding): string[] {
+  if (cat.pack || cat.bundle) return [];
+  return snap.ten || snap.upgraded ? [CAT_TEN_SLUG] : [CAT_TEN_SLUG, CAT_BUNDLE_SLUG];
+}
+
+export { CAT_SERIES_TOTAL };
 
 /**
  * Which SNAP products to put in front of a student, in order:
@@ -38,6 +56,6 @@ export function upgradeStatus(st: SnapStanding): { eligible: boolean; reason?: s
 }
 
 /** How many series mocks are live right now (the test mock is not counted). */
-export async function seriesLive(client: Pick<typeof Db, "mock">): Promise<number> {
-  return client.mock.count({ where: { status: "PUBLISHED", isTest: false, OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }] } });
+export async function seriesLive(client: Pick<typeof Db, "mock">, exam: "SNAP" | "CAT" = "SNAP"): Promise<number> {
+  return client.mock.count({ where: { status: "PUBLISHED", isTest: false, exam, OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }] } });
 }

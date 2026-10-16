@@ -12,25 +12,49 @@ import { RichText } from "@/components/mocks/rich-text";
 import { imageIds } from "@/lib/rich";
 import { useToast } from "@/components/ui/toast";
 
-export interface ExamQuestion { id: string; number: number; stem: string; context: unknown; options: string[]; marks: number; negative: number }
+export interface ExamQuestion { id: string; number: number; stem: string; context: unknown; options: string[]; marks: number; negative: number; /** TITA = type in the answer. */ kind?: "MCQ" | "TITA" }
 export interface ExamSection { id: string; name: string; questions: ExamQuestion[] }
-export interface SavedState { choice: number | null; marked: boolean; visited: boolean }
-interface Props { slug: string; attemptId: string | null; preview?: boolean; title: string; candidate: string; durationMin: number; remainingMs: number; sections: ExamSection[]; saved: Record<string, SavedState> }
+export interface SavedState { choice: number | null; answer?: string | null; marked: boolean; visited: boolean }
+interface Props { slug: string; attemptId: string | null; preview?: boolean; title: string; candidate: string; durationMin: number; /** Minutes per section for a sectional paper (CAT). Null: one clock for the whole paper. */ sectionMin?: number | null; remainingMs: number; sections: ExamSection[]; saved: Record<string, SavedState> }
 
 const LETTERS = ["a", "b", "c", "d", "e"];
+const hasAnswer = (s: SavedState | undefined) => Boolean(s && (s.choice !== null || (s.answer ?? "").trim() !== ""));
 const clock = (s: number) => `${String(Math.floor(Math.max(0, s) / 3600)).padStart(2, "0") === "00" ? "" : String(Math.floor(s / 3600)) + ":"}${String(Math.floor((Math.max(0, s) % 3600) / 60)).padStart(2, "0")}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
-/** The exam screen, laid out like the real SNAP computer-based test: section tabs, question palette, Save & Next, a server-side clock. */
-export function ExamClient({ attemptId, preview = false, title, candidate, remainingMs, sections, saved }: Props) {
+/** The on-screen number pad of a type-in-the-answer question, like the real CAT. Typing on the keyboard works too. */
+function Keypad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", ".", "-"];
+  return (
+    <div className="mt-3 inline-grid grid-cols-3 gap-1.5" role="group" aria-label="Number pad">
+      {keys.map((k) => <button key={k} type="button" onClick={() => onChange((value + k).slice(0, 20))} className="h-11 w-14 rounded border border-[#bbb] bg-[#f4f4f4] text-[17px] font-semibold text-[#222] hover:bg-[#e8e8e8]">{k}</button>)}
+      <button type="button" onClick={() => onChange(value.slice(0, -1))} className="h-11 rounded border border-[#bbb] bg-[#f4f4f4] text-[13px] font-semibold text-[#222] hover:bg-[#e8e8e8]" aria-label="Backspace">⌫</button>
+      <button type="button" onClick={() => onChange("")} className="col-span-2 h-11 rounded border border-[#bbb] bg-[#f4f4f4] text-[13px] font-semibold text-[#222] hover:bg-[#e8e8e8]">Clear</button>
+    </div>
+  );
+}
+
+/** The exam screen, laid out like the real computer-based test: section tabs, question palette, Save & Next, a server-side clock. A sectional paper (CAT) opens one section at a time on its own clock. */
+export function ExamClient({ attemptId, preview = false, title, candidate, sectionMin = null, remainingMs, sections, saved }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [states, setStates] = useState<Record<string, SavedState>>(saved);
-  const [pos, setPos] = useState({ s: 0, q: 0 });
+  // A sectional paper (CAT) runs each section on its own clock, in order. The admin's preview shows every section freely.
+  const sectional = Boolean(sectionMin) && !preview;
+  const secMs = (sectionMin ?? 0) * 60_000;
+  const [endAt] = useState(() => nowMs() + remainingMs);
+  /** When section i closes: the paper's end, minus the sections still to come. */
+  const sectionEnd = useCallback((i: number) => endAt - (sections.length - 1 - i) * secMs, [sections.length, secMs, endAt]);
+  const openAt = (now: number) => { if (!sectional) return 0; for (let i = 0; i < sections.length - 1; i++) if (now < sectionEnd(i)) return i; return sections.length - 1; };
+  const [open, setOpen] = useState(() => openAt(nowMs()));
+  const [pos, setPos] = useState(() => ({ s: openAt(nowMs()), q: 0 }));
   const sec = sections[pos.s];
   const question = sec.questions[pos.q];
-  const [draft, setDraft] = useState<number | null>(saved[sections[0].questions[0].id]?.choice ?? null);
-  const [left, setLeft] = useState(Math.ceil(remainingMs / 1000));
-  const deadline = useRef(nowMs() + remainingMs);
+  const isTita = question.kind === "TITA";
+  const [draft, setDraft] = useState<number | null>(saved[question.id]?.choice ?? null);
+  const [typed, setTyped] = useState<string>(saved[question.id]?.answer ?? "");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [left, setLeft] = useState(() => Math.ceil((sectional ? sectionEnd(openAt(nowMs())) - nowMs() : remainingMs) / 1000));
+  const [totalLeft, setTotalLeft] = useState(Math.ceil(remainingMs / 1000));
   const shownAt = useRef(nowMs());
   const [palette, setPalette] = useState(true);
   const [tools, setTools] = useState(false);
@@ -51,8 +75,8 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
     const s = states[id];
     if (!s) return visitedNow ? "notAnswered" : "notVisited";
     if (!s.visited && !visitedNow) return "notVisited";
-    if (s.choice !== null && s.marked) return "answeredMarked";
-    if (s.choice !== null) return "answered";
+    if (hasAnswer(s) && s.marked) return "answeredMarked";
+    if (hasAnswer(s)) return "answered";
     if (s.marked) return "marked";
     return "notAnswered";
   }, [states]);
@@ -66,36 +90,40 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
   const takeTime = useCallback(() => { const t = nowMs(); const d = Math.round((t - shownAt.current) / 1000); shownAt.current = t; return Math.max(0, Math.min(900, d)); }, []);
   const report = useCallback((p: Promise<{ ok: boolean; error?: string }>) => { void p.then((r) => { if (!r.ok && r.error) toast.error(r.error); }).catch(() => toast.error("Couldn't reach the server. Check your connection; your answers are saved on this page.")); }, [toast]);
 
-  const markVisited = (id: string) => setStates((m) => (m[id]?.visited ? m : { ...m, [id]: { choice: m[id]?.choice ?? null, marked: m[id]?.marked ?? false, visited: true } }));
+  const markVisited = (id: string) => setStates((m) => (m[id]?.visited ? m : { ...m, [id]: { choice: m[id]?.choice ?? null, answer: m[id]?.answer ?? null, marked: m[id]?.marked ?? false, visited: true } }));
 
   const go = useCallback((s: number, q: number) => {
+    if (sectional && s !== open) return; // a closed or not-yet-open section can't be entered
     // Leaving a question without saving: the answer you picked but didn't save is dropped, exactly as in the real exam.
     if (!preview && attemptId) { const d = takeTime(); if (d > 0) report(addTimeAction(attemptId, question.id, d)); } else takeTime();
     markVisited(question.id);
     const target = sections[s].questions[q];
     setPos({ s, q });
     setDraft(states[target.id]?.choice ?? null);
+    setTyped(states[target.id]?.answer ?? "");
     markVisited(target.id);
-  }, [preview, attemptId, takeTime, report, question.id, sections, states]);
+  }, [preview, attemptId, takeTime, report, question.id, sections, states, sectional, open]);
 
   const commit = (mark: boolean) => {
     const d = takeTime();
-    const choice = draft;
-    setStates((m) => ({ ...m, [question.id]: { choice, marked: mark, visited: true } }));
-    if (!preview && attemptId) report(saveAnswerAction(attemptId, { questionId: question.id, choice, marked: mark, timeSecDelta: d }));
+    const choice = isTita ? null : draft;
+    const answer = isTita ? (typed.trim() || null) : null;
+    setStates((m) => ({ ...m, [question.id]: { choice, answer, marked: mark, visited: true } }));
+    if (!preview && attemptId) report(saveAnswerAction(attemptId, { questionId: question.id, choice, answerText: answer, marked: mark, timeSecDelta: d }));
     const lastOfAll = pos.s === sections.length - 1 && pos.q === sec.questions.length - 1;
-    if (!lastOfAll) {
+    const lastOfSection = pos.q === sec.questions.length - 1;
+    if (!lastOfAll && !(sectional && lastOfSection)) {
       const ns = pos.q + 1 < sec.questions.length ? { s: pos.s, q: pos.q + 1 } : { s: pos.s + 1, q: 0 };
       const target = sections[ns.s].questions[ns.q];
-      setPos(ns); setDraft(states[target.id]?.choice ?? null); markVisited(target.id);
+      setPos(ns); setDraft(states[target.id]?.choice ?? null); setTyped(states[target.id]?.answer ?? ""); markVisited(target.id);
     }
   };
 
   const clear = () => {
     const d = takeTime();
-    setDraft(null);
-    setStates((m) => ({ ...m, [question.id]: { choice: null, marked: false, visited: true } }));
-    if (!preview && attemptId) report(saveAnswerAction(attemptId, { questionId: question.id, choice: null, marked: false, timeSecDelta: d }));
+    setDraft(null); setTyped("");
+    setStates((m) => ({ ...m, [question.id]: { choice: null, answer: null, marked: false, visited: true } }));
+    if (!preview && attemptId) report(saveAnswerAction(attemptId, { questionId: question.id, choice: null, answerText: null, marked: false, timeSecDelta: d }));
   };
 
   // After the paper is in: leave full screen, close this tab and send the tab that opened it to the analysis. If this tab wasn't
@@ -131,14 +159,38 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
   // The clock mirrors a deadline the server set. At zero the paper is submitted for you.
   const submitRef = useRef(doSubmit);
   useEffect(() => { submitRef.current = doSubmit; }, [doSubmit]);
+  // A sectional paper also moves to the next section by itself when the open section's time is over.
+  const advance = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    advance.current = () => {
+      if (attemptId && !preview) { const d = takeTime(); if (d > 0) report(addTimeAction(attemptId, question.id, d)); } else takeTime();
+      const next = open + 1;
+      setNotice(`Time is up for ${sections[open].name}. ${sections[next].name} is now open.`);
+      setOpen(next); setPos({ s: next, q: 0 });
+      const target = sections[next].questions[0];
+      setDraft(states[target.id]?.choice ?? null); setTyped(states[target.id]?.answer ?? "");
+      markVisited(target.id);
+      setInfo(null); setConfirm(false);
+    };
+  });
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
   useEffect(() => {
     const t = setInterval(() => {
-      const rem = Math.max(0, Math.ceil((deadline.current - nowMs()) / 1000));
-      setLeft(rem);
+      const now = nowMs();
+      const rem = Math.max(0, Math.ceil((endAt - now) / 1000));
+      setTotalLeft(rem);
+      if (sectional) {
+        if (open < sections.length - 1 && now >= sectionEnd(open)) { advance.current(); return; }
+        setLeft(Math.max(0, Math.ceil((sectionEnd(open) - now) / 1000)));
+      } else setLeft(rem);
       if (rem <= 0 && !preview) void submitRef.current("time");
     }, 500);
     return () => clearInterval(t);
-  }, [preview]);
+  }, [preview, sectional, open, sections.length, sectionEnd, endAt]);
 
   // Leaving the tab is counted (and shown to the student). The paper is not locked.
   useEffect(() => {
@@ -210,23 +262,30 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
       <div className="flex min-h-0 flex-1">
         {/* question area */}
         <main className={clsx("flex min-w-0 flex-1 flex-col", contrast && "bg-black text-[#ffe600]")}>
-          <div className="flex flex-none items-center justify-between border-b border-[#ddd] px-4 py-1.5 text-[13px]"><span className="font-semibold text-[#444]">Section</span><span className={clsx("font-semibold", urgent ? "text-[#d9261c]" : "text-[#222]")} role="timer" aria-live="off">Time Left : {clock(left)}</span></div>
+          <div className="flex flex-none items-center justify-between border-b border-[#ddd] px-4 py-1.5 text-[13px]"><span className="font-semibold text-[#444]">{sectional ? `Section ${open + 1} of ${sections.length}` : "Section"}</span><span className="flex items-center gap-4">{sectional && <span className="text-[12px] text-[#666]">Exam time left : {clock(totalLeft)}</span>}<span className={clsx("font-semibold", urgent ? "text-[#d9261c]" : "text-[#222]")} role="timer" aria-live="off">{sectional ? "Section time left" : "Time Left"} : {clock(left)}</span></span></div>
           <nav className="flex flex-none gap-0 overflow-x-auto border-b border-[#ddd] bg-white" aria-label="Sections">
             {sections.map((s, i) => (
               <div key={s.id} className="relative flex-none">
-                <button type="button" onClick={() => go(i, 0)} className={clsx("flex items-center gap-2 border-r border-[#e5e5e5] px-4 py-2.5 text-[14px] font-semibold", i === pos.s ? "bg-[#3a78b8] text-white" : "bg-white text-[#2f6aa6] hover:bg-[#f0f6fc]")}>{s.name}
+                <button type="button" disabled={sectional && i !== open} aria-disabled={sectional && i !== open} onClick={() => go(i, 0)} className={clsx("flex items-center gap-2 border-r border-[#e5e5e5] px-4 py-2.5 text-[14px] font-semibold", i === pos.s ? "bg-[#3a78b8] text-white" : sectional && i !== open ? "cursor-not-allowed bg-[#f1f1f1] text-[#9a9a9a]" : "bg-white text-[#2f6aa6] hover:bg-[#f0f6fc]")}>{s.name}{sectional && i < open && <span className="rounded bg-[#ddd] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#666]">Closed</span>}
                   <span role="button" tabIndex={0} aria-label={`About ${s.name}`} onClick={(e) => { e.stopPropagation(); setInfo((v) => (v === s.id ? null : s.id)); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setInfo((v) => (v === s.id ? null : s.id)); } }} className={clsx("flex size-5 items-center justify-center rounded-full", i === pos.s ? "bg-white/25" : "bg-[#3a78b8] text-white")}><Info className="size-3.5" aria-hidden /></span>
                 </button>
-                {info === s.id && <div className="absolute left-0 top-full z-30 mt-1 w-60 rounded border border-[#bbb] bg-white p-3 text-[12.5px] leading-[1.5] text-[#222] shadow-xl">{s.name}<br />{s.questions.length} questions · {s.questions.reduce((n, q) => n + q.marks, 0)} marks<br />Negative marking: {sections[0].questions[0].negative} per wrong answer</div>}
+                {info === s.id && <div className="absolute left-0 top-full z-30 mt-1 w-60 rounded border border-[#bbb] bg-white p-3 text-[12.5px] leading-[1.5] text-[#222] shadow-xl">{s.name}<br />{s.questions.length} questions · {s.questions.reduce((n, q) => n + q.marks, 0)} marks<br />Negative marking: {[...new Set(s.questions.map((q) => `${q.kind === "TITA" ? "type-in" : "MCQ"} ${q.negative ? `−${q.negative}` : "none"}`))].join(", ")}</div>}
               </div>
             ))}
           </nav>
-          <div className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[#eee] px-4 py-2 text-[13px]"><span className="font-bold text-[#e0562d]">Question Type: MCQ</span><span>Mark/s: <b className="text-[#2f9b3f]">{question.marks.toFixed(2)}</b> | Negative Mark/s: <b className="text-[#d9261c]">{question.negative.toFixed(2)}</b></span></div>
+          <div className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[#eee] px-4 py-2 text-[13px]"><span className="font-bold text-[#e0562d]">Question Type: {isTita ? "TITA" : "MCQ"}</span><span>Mark/s: <b className="text-[#2f9b3f]">{question.marks.toFixed(2)}</b> | Negative Mark/s: <b className="text-[#d9261c]">{question.negative.toFixed(2)}</b></span></div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3" style={{ fontSize: fs }}>
             <h2 className="mb-3 text-[1.1em] font-bold">Question No. {question.number}.</h2>
             <QContext context={question.context} />
             <p className="whitespace-pre-wrap leading-[1.6]"><RichText text={question.stem} /></p>
+            {isTita ? (
+              <div className="mt-5">
+                <label htmlFor={`tita-${question.id}`} className="block font-semibold">Type your answer in the box</label>
+                <input id={`tita-${question.id}`} value={typed} inputMode="decimal" autoComplete="off" spellCheck={false} maxLength={20} onChange={(e) => setTyped(e.target.value.replace(/[^\d.,\-+\u2212]/g, ""))} className="mt-2 block h-12 w-64 select-text rounded border border-[#999] bg-white px-3 text-[20px] tracking-wide text-[#111] focus:border-[#3a78b8] focus:outline-none" placeholder="e.g. 36" />
+                <Keypad value={typed} onChange={setTyped} />
+              </div>
+            ) : (
             <fieldset className="mt-5">
               <legend className="sr-only">Choose one option</legend>
               <div className="flex flex-col gap-3.5">
@@ -238,6 +297,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
                 ))}
               </div>
             </fieldset>
+            )}
           </div>
 
           <footer className="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-[#ddd] bg-white px-4 py-3">
@@ -247,7 +307,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => commit(false)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Save &amp; Next</button>
-              <button type="button" onClick={() => setConfirm(true)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Submit Exam</button>
+              {(!sectional || open === sections.length - 1) ? <button type="button" onClick={() => setConfirm(true)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Submit Exam</button> : <span className="self-center text-[12.5px] text-[#666]">The next section opens when this one&apos;s time is over.</span>}
             </div>
           </footer>
         </main>
@@ -271,8 +331,9 @@ export function ExamClient({ attemptId, preview = false, title, candidate, remai
         </aside>
       </div>
 
+      {notice && <div className="fixed left-1/2 top-16 z-[55] -translate-x-1/2 rounded-lg bg-[#16222f] px-5 py-3 text-[14px] font-semibold text-white shadow-2xl" role="alert">{notice}</div>}
       {calc && <Calculator onClose={() => setCalc(false)} />}
-      <SubmitDialog open={confirm} onClose={() => setConfirm(false)} busy={closing !== null} onSubmit={() => void doSubmit("manual")} timeLeft={clock(left)} secondsLeft={left}
+      <SubmitDialog open={confirm} onClose={() => setConfirm(false)} busy={closing !== null} onSubmit={() => void doSubmit("manual")} timeLeft={clock(totalLeft)} secondsLeft={totalLeft}
         sections={sections.map((s, i) => { const c = secCounts(i); return { name: s.name, total: s.questions.length, answered: c.answered + c.answeredMarked, marked: c.marked, notAnswered: c.notAnswered, notVisited: c.notVisited }; })} />
       {closing !== null && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#16222f]/85 text-white backdrop-blur-sm" role="status">

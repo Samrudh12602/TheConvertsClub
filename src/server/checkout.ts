@@ -13,6 +13,7 @@ import { paymentsConfigured, rzp } from "@/server/razorpay";
 import { createLoginLink } from "@/server/magic-link";
 import { adminInbox, sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
+import { isMockSlug } from "@/server/student-kind";
 import { alertOwner, who } from "@/server/owner-alerts";
 import { audit } from "@/server/audit";
 import { hasAcceptedCurrent } from "@/server/legal-acceptance";
@@ -191,7 +192,7 @@ export async function fulfilOrder(razorpayOrderId: string, pay: PaymentFacts) {
   if (result.kind === "fulfilled") {
     // Best-effort side effects after the money and credits are safely committed.
     try {
-      const snap = result.product.slug.startsWith("snap-");
+      const snap = isMockSlug(result.product.slug);
       const guidance = isGuidanceSlug(result.product.slug);
       const link = await createLoginLink(result.user.email, snap ? "/student/mocks" : guidance ? "/student/guidance" : "/student/onboarding");
       const receipt = await loadReceiptData(result.orderId);

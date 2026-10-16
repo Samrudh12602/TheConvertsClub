@@ -6,8 +6,18 @@ import { areaFor } from "@/lib/mock-topics";
  * and the report words it as "likely", never as fact.
  */
 
-export interface QInfo { id: string; number: number; sectionName: string; topic: string | null; correct: number; marks: number; negative: number }
-export interface RInfo { questionId: string; choice: number | null; marked: boolean; visited: boolean; timeSec: number; changes: number }
+export interface QInfo { id: string; number: number; sectionName: string; topic: string | null; correct: number; marks: number; negative: number; /** TITA = type in the answer (CAT). Absent means a four-option question. */ kind?: "MCQ" | "TITA"; /** The right answer of a TITA question. */ correctText?: string | null }
+export interface RInfo { questionId: string; choice: number | null; /** What was typed for a TITA question. */ answerText?: string | null; marked: boolean; visited: boolean; timeSec: number; changes: number }
+
+/** The canonical form of a typed answer, so "36", " 36 ", "36.0" and "+36" all match, and "2,413" matches "2413". A minus sign typed as "−" counts as "-". */
+export function normaliseTita(raw: string | null | undefined): string {
+  const t = (raw ?? "").replace(/[\u2212\u2013\u2014]/g, "-").replace(/[\s,]/g, "").replace(/^\+/, "");
+  if (/^-?\d+(\.\d+)?$/.test(t)) { const n = Number(t); if (Number.isFinite(n)) return String(n === 0 ? 0 : n); }
+  return t.toLowerCase();
+}
+
+/** True when a typed answer matches the key for a TITA question. */
+export const titaCorrect = (typed: string | null | undefined, key: string | null | undefined) => normaliseTita(typed) !== "" && normaliseTita(typed) === normaliseTita(key);
 
 export type Outcome = "correct" | "wrong" | "skipped";
 
@@ -30,9 +40,13 @@ export const MISS_LABEL: Record<MissKind, { title: string; hint: string }> = {
   "chose-skip": { title: "Skipped on purpose", hint: "A sensible skip under negative marking. Check the solution to see if it was within reach." },
 };
 
-export interface QResult extends QInfo { outcome: Outcome; choice: number | null; marked: boolean; timeSec: number; changes: number; visited: boolean; marksEarned: number; miss: MissKind | null }
+export interface QResult extends QInfo { outcome: Outcome; choice: number | null; answerText: string | null; marked: boolean; timeSec: number; changes: number; visited: boolean; marksEarned: number; miss: MissKind | null }
 
 export function outcomeOf(q: QInfo, r: RInfo | undefined): Outcome {
+  if (q.kind === "TITA") {
+    if (!r || normaliseTita(r.answerText) === "") return "skipped";
+    return titaCorrect(r.answerText, q.correctText) ? "correct" : "wrong";
+  }
   if (!r || r.choice === null || r.choice === undefined) return "skipped";
   return r.choice === q.correct ? "correct" : "wrong";
 }
@@ -74,7 +88,7 @@ export function analyse(qs: QInfo[], rs: RInfo[], durationSec: number): Analysis
   const results: QResult[] = qs.map((q) => {
     const r = byQ.get(q.id);
     const outcome = outcomeOf(q, r);
-    return { ...q, outcome, choice: r?.choice ?? null, marked: r?.marked ?? false, timeSec: r?.timeSec ?? 0, changes: r?.changes ?? 0, visited: r?.visited ?? false,
+    return { ...q, outcome, choice: r?.choice ?? null, answerText: r?.answerText ?? null, marked: r?.marked ?? false, timeSec: r?.timeSec ?? 0, changes: r?.changes ?? 0, visited: r?.visited ?? false,
       marksEarned: outcome === "correct" ? q.marks : outcome === "wrong" ? -q.negative : 0, miss: classifyMiss(outcome, r, pace) };
   });
   const add = (map: Map<string, Bucket>, key: string, x: QResult) => {

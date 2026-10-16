@@ -4,13 +4,18 @@ import { STUDENT_MODE_COOKIE, parseModeCookie } from "@/lib/student-mode";
 
 /** SNAP mock products are sold as `snap-…`. Everything else is part of the GDPI prep offering. */
 export const isSnapSlug = (slug: string) => slug.startsWith("snap-");
+/** SNAP and CAT mock products (and the SNAP + CAT bundle): everything sold as full-length mocks rather than interview prep. */
+export const isMockSlug = (slug: string) => slug.startsWith("snap-") || slug.startsWith("cat-");
+/** Prisma filter for "a mock product" and its opposite. */
+export const MOCK_PRODUCT = { OR: [{ slug: { startsWith: "snap-" } }, { slug: { startsWith: "cat-" } }] };
+export const NOT_MOCK_PRODUCT = { AND: [{ slug: { not: { startsWith: "snap-" } } }, { slug: { not: { startsWith: "cat-" } } }] };
 
 /**
  * True when the student bought anything from the GDPI prep offering. Someone who only bought SNAP mocks has no use for the
  * interview-prep screens (booking, GD batches, onboarding), so the portal keeps them to the mocks.
  */
 export async function hasGdpiPlan(client: Pick<typeof Db, "enrollment">, userId: string): Promise<boolean> {
-  return (await client.enrollment.count({ where: { userId, status: "ACTIVE", product: { slug: { not: { startsWith: "snap-" }, notIn: [...GUIDANCE_SLUGS] } } } })) > 0;
+  return (await client.enrollment.count({ where: { userId, status: "ACTIVE", product: { ...NOT_MOCK_PRODUCT, slug: { notIn: [...GUIDANCE_SLUGS] } } } })) > 0;
 }
 
 /** Guidance calls (strategy / trial guidance) are not interview prep: a student with only these still gets the simple portal. */
@@ -28,7 +33,7 @@ export async function hasGuidance(client: Pick<typeof Db, "creditLedger" | "sess
 /** True for a student who only ever bought SNAP mocks and has no GDPI plan, session or review. */
 export async function isMockOnly(client: Pick<typeof Db, "enrollment" | "session" | "review">, userId: string): Promise<boolean> {
   const [snap, gdpi, sessions, reviews] = await Promise.all([
-    client.enrollment.count({ where: { userId, status: "ACTIVE", product: { slug: { startsWith: "snap-" } } } }),
+    client.enrollment.count({ where: { userId, status: "ACTIVE", product: MOCK_PRODUCT } }),
     hasGdpiPlan(client, userId),
     client.session.count({ where: { studentId: userId, ...NOT_GUIDANCE_SESSION } }),
     client.review.count({ where: { studentId: userId } }),
@@ -58,9 +63,9 @@ export async function studentStage(client: Pick<typeof Db, "enrollment" | "sessi
     hasGdpiPlan(client, userId),
     client.session.count({ where: { studentId: userId, ...NOT_GUIDANCE_SESSION } }),
     client.review.count({ where: { studentId: userId } }),
-    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { notIn: ["SNAP_MOCK", "SNAP_TEST_MOCK", ...GUIDANCE_KINDS] } } }),
-    client.enrollment.count({ where: { userId, status: "ACTIVE", product: { slug: { startsWith: "snap-" } } } }),
-    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK"] } } }),
+    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { notIn: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", ...GUIDANCE_KINDS] } } }),
+    client.enrollment.count({ where: { userId, status: "ACTIVE", product: MOCK_PRODUCT } }),
+    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK"] } } }),
     client.mockAttempt.count({ where: { userId } }),
   ]);
   if (gdpiPlan || sessions > 0 || reviews > 0 || gdpiCredits > 0) return "gdpi";

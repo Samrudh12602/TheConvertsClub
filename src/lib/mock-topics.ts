@@ -57,8 +57,32 @@ const RULES: { topic: string; re: RegExp }[] = [
   { topic: "Logarithms & indices", re: /\blog\b|logarithm|index|indices|surd/i },
 ];
 
+/** CAT's three sections. The SNAP rules above would tag a DILR set as "Seating" or a quant question as "Calendar", so CAT papers are tagged by section. */
+const CAT_VARC = /^verbal ability (&|and) reading comprehension$/i;
+const CAT_DILR = /^data interpretation (&|and) logical reasoning$/i;
+const CAT_QA = /^quantitative (ability|aptitude)$/i;
+const ENGLISH_TOPICS = new Set(["Para jumbles", "Error spotting", "Voice (active/passive)", "Narration (direct/indirect)", "Parts of speech", "Figures of speech", "One-word substitution", "Idioms & phrases", "Antonyms", "Synonyms", "Vocabulary in context", "Reading comprehension"]);
+const QUANT_TOPICS = new Set(["Progressions", "Trigonometry", "Probability", "Permutations & combinations", "Time, speed & distance", "Geometry & mensuration", "Profit, loss & discount", "Interest", "Time & work", "Mixtures & alligation", "Averages", "Percentages & ratios", "Number system", "Algebra", "Logarithms & indices"]);
+
+function catTopic(section: string, text: string): string | null {
+  if (CAT_VARC.test(section)) {
+    if (/odd (sentence|one)/i.test(text)) return "Odd sentence out";
+    if (/summar(y|ies)|essence/i.test(text)) return "Para summary";
+    for (const r of RULES) if (ENGLISH_TOPICS.has(r.topic) && r.re.test(text)) return r.topic;
+    return "Reading comprehension";
+  }
+  if (CAT_DILR.test(section)) return /(study the|the (table|chart|graph|bar chart|pie chart|line graph) (shows|gives|show|give)|data (is )?given)/i.test(text) ? "Data interpretation sets" : "Logical reasoning sets";
+  if (CAT_QA.test(section)) {
+    for (const r of RULES) if (QUANT_TOPICS.has(r.topic) && r.re.test(text)) return r.topic;
+    return "Mixed quant";
+  }
+  return null;
+}
+
 export function topicFor(section: string, text: string, number?: number): string {
   if (/ethic|moral|value/i.test(section)) return "Ethical dilemmas";
+  const cat = catTopic(section, text);
+  if (cat) return cat;
   // Check the directions line and the question itself, but not the options (they carry noise like "Only I follows").
   for (const r of RULES) if (r.re.test(text)) return r.topic;
   return section.replace(/&/g, "and").replace(/\s+/g, " ").trim() + (number === undefined ? "" : "");
@@ -77,6 +101,9 @@ const AREA: Record<string, string> = {
   "Geometry & mensuration": "Geometry and trigonometry", Trigonometry: "Geometry and trigonometry",
   "Data interpretation": "Data and counting", "Data sufficiency": "Data and counting", Probability: "Data and counting", "Permutations & combinations": "Data and counting",
   "Ethical dilemmas": "Ethics and values",
+  // CAT
+  "Para summary": "Reading and flow", "Odd sentence out": "Reading and flow",
+  "Data interpretation sets": "Data interpretation", "Logical reasoning sets": "Logical reasoning", "Mixed quant": "Mixed quant",
 };
 export const areaFor = (topic: string | null, section: string): string => (topic && AREA[topic]) || section.replace(/&/g, "and").replace(/\s+/g, " ").trim();
 

@@ -180,6 +180,7 @@ function Report({ r, student, only, imgs }: { r: ResultView; student: { name: st
                 {ctx?.lines?.map((l, i) => <PdfRich key={i} text={l} imgs={imgs} style={{ fontFamily: i === 0 ? "Helvetica-Bold" : "Helvetica", marginBottom: 2 }} />)}
                 {ctx?.table && <View style={[s.table, { marginVertical: 4 }]}>{ctx.table.map((row, ri) => <View key={ri} style={s.tr}>{row.map((c, ci) => <Text key={ci} style={[ri === 0 ? s.th : s.td, { flexGrow: 1, flexBasis: 0 }]}>{rich(c)}</Text>)}</View>)}</View>}
                 <PdfRich text={q.stem} imgs={imgs} />
+                {q.kind === "TITA" && <View style={[s.opt, { backgroundColor: x.outcome === "correct" ? C.greenTint : x.outcome === "wrong" ? C.tint : C.soft }]}><Text style={s.optL}>Your answer:</Text><View style={{ flex: 1 }}><Text>{pdfSafe(x.answerText?.trim() || "Not answered")}     (correct answer: {pdfSafe(q.correctText ?? "")})</Text></View></View>}
                 {q.options.map((o, i) => {
                   const right = i === q.correct, mine = i === x.choice;
                   return <View key={i} style={[s.opt, right ? { backgroundColor: C.greenTint } : mine ? { backgroundColor: C.tint } : {}]}><Text style={s.optL}>{LET[i]}.</Text><View style={{ flex: 1 }}><PdfRich text={o} imgs={imgs} suffix={`${right ? "   (correct answer)" : ""}${mine ? "   (your answer)" : ""}`} /></View></View>;

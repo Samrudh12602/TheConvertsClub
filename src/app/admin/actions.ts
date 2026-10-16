@@ -261,7 +261,7 @@ export async function setStudentStatusAction(userId: string, status: unknown): P
   } catch (e) { return fail(e); }
 }
 
-const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE", "TRIAL_GUIDANCE", "STRATEGY_DIRECT"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
+const adjustSchema = z.object({ userId: z.string(), kind: z.enum(["SNAP_MOCK", "SNAP_TEST_MOCK", "PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE", "TRIAL_GUIDANCE", "STRATEGY_DIRECT", "CAT_MOCK"]), delta: z.coerce.number().int().min(-50).max(50), reason: z.string().trim().min(3).max(300) });
 export async function adjustCreditAction(input: unknown): Promise<Result> {
   try {
     const actor = await guard("credit-adjust");
@@ -570,19 +570,21 @@ export async function setMockStatusAction(input: unknown): Promise<Result> {
 // ───────────── SNAP mocks: upload a paper, edit, replace, delete ─────────────
 
 const MAX_DOCX_BYTES = 20 * 1024 * 1024;
-const refreshMocks = () => { for (const p of ["/admin/mocks", "/mocks", "/student/mocks", "/student", "/"]) revalidatePath(p); };
+const refreshMocks = () => { for (const p of ["/admin/mocks", "/mocks", "/cat-mocks", "/student/mocks", "/student", "/"]) revalidatePath(p); };
+const examOf = (v: unknown): "SNAP" | "CAT" => (v === "CAT" ? "CAT" : "SNAP");
 
 async function readPaper(fd: FormData): Promise<ParsedMock> {
   const f = fd.get("file");
   if (!(f instanceof File) || f.size === 0) throw new AdminError("Choose a Word file (.docx) first.");
   if (!f.name.toLowerCase().endsWith(".docx")) throw new AdminError("Please upload a Word document (.docx). Older .doc files and PDFs can't be read.");
   if (f.size > MAX_DOCX_BYTES) throw new AdminError("That file is too large (the limit is 20 MB).");
-  try { return parseMockDocx(new Uint8Array(await f.arrayBuffer())); } catch (e) { if (e instanceof DocxError) throw new AdminError(e.message); throw e; }
+  try { return parseMockDocx(new Uint8Array(await f.arrayBuffer()), { exam: examOf(fd.get("exam")) }); } catch (e) { if (e instanceof DocxError) throw new AdminError(e.message); throw e; }
 }
 
 export interface PaperSummary {
   detectedTitle: string | null; total: number; sections: { name: string; count: number }[]; solutions: number; problems: string[]; warnings: string[]; underlined: number[]; pictures: { inQuestions: number; inSolutions: number };
   sample: { number: number; section: string; stem: string; options: string[]; correct: number } | null;
+  kinds: { mcq: number; tita: number };
   suggestedNumber: number; suggestedTitle: string; suggestedSlug: string;
 }
 
@@ -593,14 +595,16 @@ export async function inspectMockPaperAction(fd: FormData): Promise<({ ok: true 
     const p = await readPaper(fd);
     const all = p.sections.flatMap((s) => s.questions);
     const first = p.sections.find((s) => s.questions.length)?.questions[0];
-    const n = await nextMockNumber();
+    const exam = examOf(fd.get("exam"));
+    const n = await nextMockNumber(exam);
     return {
       ok: true, detectedTitle: p.title, total: p.total, sections: p.sections.map((s) => ({ name: s.name, count: s.questions.length })),
       solutions: p.sections.reduce((t, s) => t + s.questions.filter((q) => q.explanation).length, 0), problems: p.problems.slice(0, 12), warnings: p.warnings.slice(0, 12),
       underlined: p.sections.flatMap((s) => s.questions).filter((q) => /<u>/.test(q.stem + q.options.join("") + (q.context?.lines.join("") ?? ""))).map((q) => q.number),
       pictures: { inQuestions: new Set(all.flatMap((q) => [q.stem, ...q.options, ...(q.context?.lines ?? [])].flatMap((t) => [...t.matchAll(/\[\[img:(\d+)/g)].map((m) => m[1])))).size, inSolutions: new Set(all.flatMap((q) => [...(q.explanation ?? "").matchAll(/\[\[img:(\d+)/g)].map((m) => m[1]))).size },
       sample: first ? { number: first.number, section: p.sections.find((s) => s.questions.includes(first))!.name, stem: first.stem.slice(0, 280).replace(/\[\[img:[^\]]+\]\]/g, "[picture]"), options: first.options.map((o) => o.replace(/\[\[img:[^\]]+\]\]/g, "[picture]")), correct: first.correct } : null,
-      suggestedNumber: n, suggestedTitle: `SNAP 2026 Mock ${n}`, suggestedSlug: `snap-mock-${n}`,
+      suggestedNumber: n, suggestedTitle: `${exam} 2026 Mock ${n}`, suggestedSlug: `${exam.toLowerCase()}-mock-${n}`,
+      kinds: { mcq: all.filter((q) => q.kind === "MCQ").length, tita: all.filter((q) => q.kind === "TITA").length },
     };
   } catch (e) { const r = fail(e); return r.ok ? { ok: false, error: "Something went wrong." } : r; }
 }
@@ -609,6 +613,7 @@ const newMockSchema = z.object({
   title: z.string().trim().min(2).max(120), slug: z.string().trim().max(60).optional(), description: z.string().trim().max(400).optional(),
   durationMin: z.coerce.number().int().min(5).max(300), sortOrder: z.coerce.number().int().min(0).max(999), isTest: z.enum(["true", "false"]).transform((v) => v === "true"),
   marks: z.coerce.number().min(0.25).max(10), negative: z.coerce.number().min(0).max(10),
+  exam: z.enum(["SNAP", "CAT"]).default("SNAP"), sectionMin: z.coerce.number().int().min(5).max(120).optional(), titaNegative: z.coerce.number().min(0).max(10).optional(),
   publish: z.enum(["draft", "now", "schedule"]), releaseAt: z.string().max(40).optional(),
 });
 
@@ -621,7 +626,7 @@ export async function createMockFromPaperAction(fd: FormData): Promise<Result> {
     let releaseAt: Date | null = null;
     if (p.publish === "schedule") { releaseAt = p.releaseAt ? new Date(p.releaseAt) : null; if (!releaseAt || Number.isNaN(releaseAt.getTime())) throw new AdminError("Pick the date and time the mock should open."); }
     const slug = slugify(p.slug || p.title);
-    const mock = await createMockFromParsed(paper, { slug, title: p.title, description: p.description || null, durationMin: p.durationMin, isTest: p.isTest, sortOrder: p.sortOrder, status: p.publish === "draft" ? "DRAFT" : "PUBLISHED", releaseAt, marks: p.marks, negative: p.negative });
+    const mock = await createMockFromParsed(paper, { slug, title: p.title, description: p.description || null, durationMin: p.durationMin, isTest: p.isTest, sortOrder: p.sortOrder, status: p.publish === "draft" ? "DRAFT" : "PUBLISHED", releaseAt, marks: p.marks, negative: p.negative, exam: p.exam, sectionMin: p.exam === "CAT" ? (p.sectionMin ?? 40) : null, titaNegative: p.exam === "CAT" ? (p.titaNegative ?? 0) : undefined });
     await audit({ actorId: actor.id, action: "mock.create", entity: "Mock", entityId: mock.id, after: { slug, title: p.title, questions: paper.total, publish: p.publish } });
     refreshMocks();
     return { ok: true, message: p.publish === "draft" ? `“${p.title}” is saved as a draft with ${paper.total} questions. Preview it, then publish.` : p.publish === "now" ? `“${p.title}” is live with ${paper.total} questions.` : `“${p.title}” is scheduled with ${paper.total} questions.` };
@@ -751,11 +756,11 @@ export async function resetMockAttemptAction(input: unknown): Promise<Result> {
   try {
     const actor = await guard("mock-reset");
     const p = resetSchema.parse(input);
-    const att = await db.mockAttempt.findUnique({ where: { id: p.attemptId }, include: { mock: { select: { title: true, isTest: true } }, responses: true, user: { select: { isDemo: true } } } });
+    const att = await db.mockAttempt.findUnique({ where: { id: p.attemptId }, include: { mock: { select: { title: true, isTest: true, exam: true } }, responses: true, user: { select: { isDemo: true } } } });
     if (!att) throw new AdminError("That attempt no longer exists.");
     if (actor.isDemo && !att.user.isDemo) throw new AdminError("The demo admin can only work with demo data.");
     const { adjustCredit, lockUser } = await import("@/server/credits");
-    const kind = att.mock.isTest ? "SNAP_TEST_MOCK" : "SNAP_MOCK";
+    const kind = att.mock.exam === "CAT" ? "CAT_MOCK" : att.mock.isTest ? "SNAP_TEST_MOCK" : "SNAP_MOCK";
     await db.$transaction(async (tx) => {
       await lockUser(tx, att.userId);
       await tx.mockAttemptArchive.create({

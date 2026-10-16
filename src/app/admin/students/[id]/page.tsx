@@ -31,6 +31,7 @@ const mm = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0
 
 const CREDIT_KINDS = [
   { kind: "SNAP_MOCK", label: "SNAP mock credits", tone: "oxblood" as const },
+  { kind: "CAT_MOCK", label: "CAT mock credits", tone: "indigo" as const },
   { kind: "SNAP_TEST_MOCK", label: "SNAP test mock", tone: "gold" as const },
   { kind: "PI", label: "Mock PI", tone: "indigo" as const }, { kind: "GD", label: "GD / GE batch", tone: "teal" as const }, { kind: "WAT", label: "WAT", tone: "plum" as const },
   { kind: "SOP_BASIC", label: "SOP basic", tone: "gold" as const }, { kind: "SOP_DETAILED", label: "SOP detailed", tone: "gold" as const }, { kind: "SOP_REVISION", label: "SOP revision", tone: "gold" as const },
@@ -55,7 +56,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
   const plans = enrollments.filter((e) => e.status === "ACTIVE").map((e) => e.productName);
   const paid = orders.filter((o) => ["PAID", "PARTIALLY_REFUNDED"].includes(o.status)).reduce((n, o) => n + o.amountPaise, 0);
   const completeness = studentCompleteness(p, student.profileDocuments.length, Boolean(student.avatarKey)).pct;
-  const mockCredits = creditSummary.SNAP_MOCK?.available ?? 0;
+  const mockCredits = (creditSummary.SNAP_MOCK?.available ?? 0) + (creditSummary.CAT_MOCK?.available ?? 0);
 
   const mocks = tab === "overview" || tab === "mocks" ? await loadStudentMocks(db, id) : null;
 
@@ -167,7 +168,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
   // ─────────── Credits ───────────
   async function CreditsTab() {
     const ledger = await db.creditLedger.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" }, take: 60 });
-    const tiles: CreditTile[] = CREDIT_KINDS.filter((k) => k.kind === "SNAP_MOCK" || k.kind === "SNAP_TEST_MOCK" || (creditSummary[k.kind as keyof typeof creditSummary]?.granted ?? 0) !== 0).map((k) => {
+    const tiles: CreditTile[] = CREDIT_KINDS.filter((k) => k.kind === "SNAP_MOCK" || k.kind === "SNAP_TEST_MOCK" || k.kind === "CAT_MOCK" || (creditSummary[k.kind as keyof typeof creditSummary]?.granted ?? 0) !== 0).map((k) => {
       const c = creditSummary[k.kind as keyof typeof creditSummary];
       return { kind: k.kind, label: k.label, tone: k.tone, granted: c?.granted ?? 0, available: c?.available ?? 0, reserved: c?.reserved ?? 0, used: c?.used ?? 0 };
     });

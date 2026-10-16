@@ -10,6 +10,8 @@ import { RichText } from "@/components/mocks/rich-text";
 
 export interface ReviewItem {
   number: number; section: string; topic: string | null; stem: string; context: { lines?: string[]; table?: string[][] | null } | null; options: string[]; correct: number; choice: number | null;
+  /** TITA: the question has no options; show what was typed and the right answer. */
+  kind?: "MCQ" | "TITA"; correctText?: string | null; answerText?: string | null;
   outcome: Outcome; timeSec: number; marksEarned: number; explanation: string | null; cohortPct: number | null; miss: string | null;
 }
 
@@ -97,6 +99,12 @@ export function ReviewExplorer({ items, groups }: { items: ReviewItem[]; groups:
                     {i.context?.lines?.map((l, k) => <p key={k} className={k === 0 ? "font-semibold" : ""}><RichText text={l} /></p>)}
                     {i.context?.table && <div className="my-2 overflow-x-auto"><table className="border-collapse text-[12.5px]"><tbody>{i.context.table.map((row, ri) => <tr key={ri}>{row.map((c, ci) => (ri === 0 ? <th key={ci} className="border border-line-strong bg-surface px-2.5 py-1 text-left font-semibold"><RichText text={c} /></th> : <td key={ci} className="border border-line-strong px-2.5 py-1"><RichText text={c} /></td>))}</tr>)}</tbody></table></div>}
                     <p className="mt-1 whitespace-pre-wrap"><RichText text={i.stem} /></p>
+                    {i.kind === "TITA" && (
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        <div className={clsx("rounded-lg border px-3 py-2", i.outcome === "correct" ? "border-teal-line bg-teal-tint" : i.outcome === "wrong" ? "border-oxblood-line bg-oxblood-tint" : "border-line-soft")}><p className="type-label text-ink-faint">Your answer</p><p className="tnum mt-0.5 text-[15px] font-bold">{i.answerText?.trim() ? i.answerText : "Not answered"}</p></div>
+                        <div className="rounded-lg border border-teal-line bg-teal-tint px-3 py-2"><p className="type-label text-ink-faint">Correct answer</p><p className="tnum mt-0.5 text-[15px] font-bold text-teal">{i.correctText}</p></div>
+                      </div>
+                    )}
                     <ul className="mt-3 flex flex-col gap-1.5">
                       {i.options.map((o, oi) => {
                         const right = oi === i.correct, mine = oi === i.choice;

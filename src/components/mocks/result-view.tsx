@@ -28,7 +28,7 @@ export function MockResultView({ r, adminViewing }: { r: ResultView; adminViewin
   const pace = paceSec(r.mock.durationMin * 60, a.results.length);
   const review: ReviewItem[] = a.results.map((x) => {
     const q = r.questions.find((y) => y.id === x.id)!;
-    return { number: x.number, section: x.sectionName, topic: x.topic, stem: q.stem, context: q.context as ReviewItem["context"], options: q.options, correct: q.correct, choice: x.choice, outcome: x.outcome, timeSec: x.timeSec, marksEarned: x.marksEarned, explanation: q.explanation, cohortPct: q.cohortCorrectPct, miss: x.miss };
+    return { number: x.number, section: x.sectionName, topic: x.topic, stem: q.stem, context: q.context as ReviewItem["context"], options: q.options, correct: q.correct, choice: x.choice, kind: q.kind, correctText: q.correctText, answerText: x.answerText, outcome: x.outcome, timeSec: x.timeSec, marksEarned: x.marksEarned, explanation: q.explanation, cohortPct: q.cohortCorrectPct, miss: x.miss };
   });
   const groups: MissGroup[] = (Object.keys(MISS_LABEL) as MissKind[]).filter((k) => a.misses[k].length > 0).map((k) => ({ kind: k, title: MISS_LABEL[k].title, hint: MISS_LABEL[k].hint, numbers: a.misses[k], tone: ["rushed", "sink", "second-guess", "approach"].includes(k) ? "wrong" : "skip" }));
   const revisit = a.byTopic.filter((t) => t.b.correct < t.b.total).slice(0, 8);

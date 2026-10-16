@@ -9,6 +9,9 @@ export class MockImportError extends Error {}
 export interface MockSettings {
   slug: string; title: string; description?: string | null; durationMin: number; isTest: boolean; sortOrder: number;
   status: "DRAFT" | "PUBLISHED"; releaseAt: Date | null; marks: number; negative: number;
+  /** SNAP (default) or CAT. */ exam?: "SNAP" | "CAT";
+  /** Minutes per section for a sectional exam (CAT: 40). Null for one clock over the whole paper. */ sectionMin?: number | null;
+  /** Negative marks for a type-in-the-answer question (CAT: 0). Defaults to `negative`. */ titaNegative?: number;
 }
 
 export const slugify = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
@@ -25,7 +28,7 @@ type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
  * Writes the sections and questions, and stores the pictures they use. A picture used in a question (stem, options, passage) is stored for
  * the exam; one used in a solution is stored separately, so it is only ever served after the student has submitted.
  */
-async function writeQuestions(tx: Tx, mockId: string, p: ParsedMock, marks: number, negative: number) {
+async function writeQuestions(tx: Tx, mockId: string, p: ParsedMock, marks: number, negative: number, titaNegative: number = negative) {
   const images = p.images ?? [];
   const stored = new Map<string, { id: string; index: number; scope: "QUESTION" | "SOLUTION" }>();
   const fix = (text: string | null | undefined, scope: "QUESTION" | "SOLUTION") => (text ?? "").replace(/\[\[img:(\d+)(\|\d+)?\]\]/g, (m, idx: string, w: string | undefined) => {
@@ -42,7 +45,7 @@ async function writeQuestions(tx: Tx, mockId: string, p: ParsedMock, marks: numb
       data: s.questions.map((q) => {
         const ctxText = q.context?.lines?.join(" ") ?? "";
         const context = q.context ? { lines: q.context.lines.map((l) => fix(l, "QUESTION")), table: q.context.table ? q.context.table.map((r) => r.map((c) => fix(c, "QUESTION"))) : null } : undefined;
-        return { mockId, sectionId: sec.id, number: q.number, stem: fix(q.stem, "QUESTION"), context, options: q.options.map((o) => fix(o, "QUESTION")), correct: q.correct, explanation: q.explanation === null ? null : fix(q.explanation, "SOLUTION"), topic: topicFor(s.name, stripMarkup(`${ctxText} ${q.stem}`), q.number), marks, negative };
+        return { mockId, sectionId: sec.id, number: q.number, stem: fix(q.stem, "QUESTION"), context, options: q.options.map((o) => fix(o, "QUESTION")), correct: q.correct, kind: q.kind, correctText: q.correctText, explanation: q.explanation === null ? null : fix(q.explanation, "SOLUTION"), topic: topicFor(s.name, stripMarkup(`${ctxText} ${q.stem}`), q.number), marks, negative: q.kind === "TITA" ? titaNegative : negative };
       }),
     });
   }
@@ -60,11 +63,11 @@ export async function createMockFromParsed(p: ParsedMock, s: MockSettings, opts:
     if (existing) await tx.mock.delete({ where: { id: existing.id } });
     const mock = await tx.mock.create({
       data: {
-        slug: s.slug, title: s.title, durationMin: s.durationMin, isTest: s.isTest, sortOrder: s.sortOrder, status: s.status, releaseAt: s.releaseAt,
-        description: s.description || `${p.total} questions, ${s.durationMin} minutes, +${s.marks} for a right answer and −${s.negative} for a wrong one, in the SNAP exam format.`,
+        slug: s.slug, title: s.title, exam: s.exam ?? "SNAP", sectionMin: s.sectionMin ?? null, durationMin: s.durationMin, isTest: s.isTest, sortOrder: s.sortOrder, status: s.status, releaseAt: s.releaseAt,
+        description: s.description || (s.exam === "CAT" ? `${p.total} questions, ${s.durationMin} minutes in three timed sections of ${s.sectionMin ?? 40}: +${s.marks} for a right answer, −${s.negative} for a wrong MCQ and no negative on type-in answers, in the CAT format.` : `${p.total} questions, ${s.durationMin} minutes, +${s.marks} for a right answer and −${s.negative} for a wrong one, in the SNAP exam format.`),
       },
     });
-    await writeQuestions(tx, mock.id, p, s.marks, s.negative);
+    await writeQuestions(tx, mock.id, p, s.marks, s.negative, s.titaNegative ?? s.negative);
     return mock;
   }, { timeout: 60_000, maxWait: 15_000 });
 }
@@ -81,14 +84,14 @@ export async function replaceMockPaper(mockId: string, p: ParsedMock, marking?: 
     await tx.mockSection.deleteMany({ where: { mockId } }); // questions go with their sections
     await tx.mockQuestion.deleteMany({ where: { mockId } });
     await tx.mockImage.deleteMany({ where: { mockId } });
-    await writeQuestions(tx, mockId, p, marks, negative);
+    await writeQuestions(tx, mockId, p, marks, negative, m.exam === "CAT" ? 0 : negative);
     if (m.status === "PUBLISHED") await tx.mock.update({ where: { id: mockId }, data: { status: "DRAFT" } }); // re-check it before students see it
   }, { timeout: 60_000, maxWait: 15_000 });
   return { total: p.total, hidden: m.status === "PUBLISHED" };
 }
 
 /** The next "SNAP 2026 Mock N" number for a series mock. */
-export async function nextMockNumber(): Promise<number> {
-  const top = await db.mock.aggregate({ where: { isTest: false }, _max: { sortOrder: true } });
+export async function nextMockNumber(exam: "SNAP" | "CAT" = "SNAP"): Promise<number> {
+  const top = await db.mock.aggregate({ where: { isTest: false, exam }, _max: { sortOrder: true } });
   return (top._max.sortOrder ?? 0) + 1;
 }

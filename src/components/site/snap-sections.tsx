@@ -110,7 +110,7 @@ export function SnapFeatures() {
   );
 }
 
-function PackCard({ product, label, tone, bullets, note, perMock }: { product: CatalogProduct; label?: string; tone: "light" | "dark"; bullets: string[]; note?: string; perMock?: string }) {
+export function PackCard({ product, label, tone, bullets, note, perMock }: { product: CatalogProduct; label?: string; tone: "light" | "dark"; bullets: string[]; note?: string; perMock?: string }) {
   const dark = tone === "dark";
   return (
     <article className={clsx("group relative flex flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-1", dark ? "border-white/10 bg-night text-surface shadow-lift hover:shadow-glow" : "border-line bg-card shadow-card hover:shadow-lift")}>

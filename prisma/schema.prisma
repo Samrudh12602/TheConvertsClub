@@ -61,6 +61,8 @@ enum CreditKind {
   SNAP_MOCK
   /// The one SNAP test mock (the cheap first look).
   SNAP_TEST_MOCK
+  /// One CAT full-length mock (120 minutes, three timed sections).
+  CAT_MOCK
 }
 
 enum OrderStatus {
@@ -1112,6 +1114,8 @@ model Mock {
   exam        String         @default("SNAP")
   description String?
   durationMin Int            @default(60)
+  /// Set for a sectional exam (CAT): each section gets this many minutes, in order, and the next one opens on its own when time is up.
+  sectionMin  Int?
   /// The cheap "test mock": taken with a test-mock credit instead of a series credit.
   isTest      Boolean        @default(false)
   status      MockStatus     @default(DRAFT)
@@ -1160,8 +1164,12 @@ model MockQuestion {
   /// A shared passage or data set: { lines: string[], table?: string[][] }.
   context     Json?
   options     String[]
-  /// Index (0-3) of the right option. Server only.
+  /// Index (0-3) of the right option. Server only. Unused (0) for a type-in-the-answer question.
   correct     Int
+  /// MCQ (pick one option) or TITA (type in the answer).
+  kind        String         @default("MCQ")
+  /// The right answer of a TITA question, as typed (a number or a sequence like 2413). Server only.
+  correctText String?
   /// The worked solution. Server only until the attempt is submitted.
   explanation String?
   topic       String?
@@ -1227,6 +1235,8 @@ model MockResponse {
   attemptId  String
   questionId String
   choice     Int?
+  /// What the student typed for a TITA question.
+  answerText String?
   marked     Boolean      @default(false)
   visited    Boolean      @default(true)
   timeSec    Int          @default(0)

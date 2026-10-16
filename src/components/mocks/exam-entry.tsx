@@ -9,20 +9,24 @@ import { useToast } from "@/components/ui/toast";
 
 interface Props {
   slug: string; title: string; candidate: string; durationMin: number; marks: number; negative: number;
+  /** Minutes per section when the paper is sectional (CAT). */
+  sectionMin?: number | null;
+  /** Wrong-answer penalty for a type-in question, when the paper has any (CAT: none). */
+  titaNegative?: number | null;
   summary: { name: string; count: number }[];
   /** Admin preview only: the paper is sent to the browser only when nothing is being scored. */
   previewSections?: ExamSection[];
 }
 
 /** The instructions page shown before the clock starts. Starting spends one mock credit and begins the server clock. */
-export function ExamEntry({ slug, title, candidate, durationMin, marks, negative, summary, previewSections }: Props) {
+export function ExamEntry({ slug, title, candidate, durationMin, marks, negative, sectionMin = null, titaNegative = null, summary, previewSections }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [agree, setAgree] = useState(false);
 
-  if (previewing && previewSections) return <ExamClient slug={slug} attemptId={null} preview title={title} candidate={candidate} durationMin={durationMin} remainingMs={durationMin * 60_000} sections={previewSections} saved={{}} />;
+  if (previewing && previewSections) return <ExamClient slug={slug} attemptId={null} preview title={title} candidate={candidate} durationMin={durationMin} sectionMin={sectionMin} remainingMs={durationMin * 60_000} sections={previewSections} saved={{}} />;
 
   const begin = async () => {
     // Full screen has to be requested from a click, so it is asked for here, as the exam starts.
@@ -44,8 +48,8 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
             <p className="text-center font-bold">Please read the instructions carefully</p>
             <h2 className="mt-4 font-bold underline">General Instructions:</h2>
             <ol className="ml-8 mt-2 list-decimal">
-              <li className={li}>Total duration of the examination is <b>{Math.floor(durationMin / 60)}:{String(durationMin % 60).padStart(2, "0")}:00</b> hours. There are <b>{total} questions</b> in {summary.length} sections ({summary.map((s) => `${s.name}: ${s.count}`).join(" · ")}). Each question carries <b>{marks}</b> mark and each wrong answer costs <b>{negative}</b> mark. Unanswered questions carry no penalty.</li>
-              <li className={li}>The clock is set at the server. The countdown timer in the top right corner shows the time remaining. When the timer reaches zero, the examination ends by itself and your answers are submitted. You do not need to submit it yourself. There are no separate time limits for sections.</li>
+              <li className={li}>Total duration of the examination is <b>{Math.floor(durationMin / 60)}:{String(durationMin % 60).padStart(2, "0")}:00</b> hours. There are <b>{total} questions</b> in {summary.length} sections ({summary.map((s) => `${s.name}: ${s.count}`).join(" · ")}). Each question carries <b>{marks}</b> {marks === 1 ? "mark" : "marks"}{sectionMin ? <> and each wrong multiple-choice answer costs <b>{negative}</b> {negative === 1 ? "mark" : "marks"}. {titaNegative === 0 ? "A wrong type-in (TITA) answer costs nothing." : <>A wrong type-in answer costs <b>{titaNegative ?? negative}</b>.</>}</> : <> and each wrong answer costs <b>{negative}</b> mark</>}. Unanswered questions carry no penalty.</li>
+              <li className={li}>The clock is set at the server. The countdown timer in the top right corner shows the time remaining. When the timer reaches zero, the examination ends by itself and your answers are submitted. You do not need to submit it yourself. {sectionMin ? <>Each section has its own countdown of <b>{sectionMin} minutes</b>. When a section&apos;s time is over it closes by itself and the next section opens: you cannot go back to a section that has closed, and you cannot start a later section early. When the last section ends, the examination is submitted.</> : <>There are no separate time limits for sections.</>}</li>
               <li className={li}>The Question Palette on the right side of the screen shows the status of each question using one of these symbols:
                 <ul className="mt-3 flex flex-col gap-3">
                   <li className="flex items-center gap-3"><PaletteShape state="notVisited" label="1" size={34} />You have not visited the question yet.</li>
@@ -70,7 +74,7 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
             </ol>
             <h2 className="mt-5 font-bold underline">Answering a Question:</h2>
             <ol className="ml-8 mt-2 list-decimal" start={6}>
-              <li className={li}>Procedure for answering a multiple choice question:
+              <li className={li}>Procedure for answering a multiple choice question (MCQ):
                 <ol className="ml-6 list-[lower-alpha]">
                   <li className={li}>To select your answer, click on the button of one of the options.</li>
                   <li className={li}>To deselect your chosen answer, click on the <b>Clear Response</b> button.</li>
@@ -79,14 +83,16 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
                   <li className={li}>To mark the question for review, click on <b>Mark for Review &amp; Next</b>. If an answer is selected for a question that is Marked for Review, that answer will be considered in the evaluation.</li>
                 </ol>
               </li>
+              {sectionMin && <li className={li}>Procedure for answering a type-in-the-answer (TITA) question: click in the answer box and type only the number or sequence, for example <b>36</b> or <b>2413</b>, then click <b>Save &amp; Next</b>. Use <b>Clear Response</b> to remove it. There are no options to choose from.</li>}
               <li className={li}>To change your answer to a question that has already been answered, first select that question, then follow the procedure for answering it.</li>
               <li className={li}>Only questions for which answers are saved, or marked for review after answering, will be considered for evaluation.</li>
             </ol>
             <h2 className="mt-5 font-bold underline">Navigating through sections:</h2>
             <ol className="ml-8 mt-2 list-decimal" start={9}>
-              <li className={li}>Sections are shown on the top bar of the screen. Click a section name to see its questions. The section you are viewing is highlighted.</li>
+              <li className={li}>Sections are shown on the top bar of the screen. {sectionMin ? "The section that is open is highlighted. Sections that have closed, and sections not yet open, are greyed out." : "Click a section name to see its questions. The section you are viewing is highlighted."}</li>
+              {sectionMin ? <li className={li}>You can move between the questions of the open section at any time. After <b>Save &amp; Next</b> on the last question of a section, you stay on it; the next section opens by itself when the time is over.</li> : <>
               <li className={li}>After you click Save &amp; Next on the last question of a section, you go to the first question of the next section.</li>
-              <li className={li}>You can move between sections and questions at any time during the examination.</li>
+              <li className={li}>You can move between sections and questions at any time during the examination.</li></>}
               <li className={li}>The legend above the question palette shows the summary of the section you are viewing.</li>
             </ol>
             <h2 className="mt-5 font-bold underline">Before you begin:</h2>

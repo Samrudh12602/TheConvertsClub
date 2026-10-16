@@ -13,7 +13,7 @@ const field = "min-h-10 w-full rounded-lg border border-line-strong bg-white px-
 const label = "mb-1 block text-[11.5px] font-semibold text-ink-2";
 
 /** Upload a Word paper: it is read and checked straight away, then saved as a draft, published, or scheduled. */
-export function MockUpload({ nextNumber }: { nextNumber: number }) {
+export function MockUpload({ nextNumbers }: { nextNumbers: { SNAP: number; CAT: number } }) {
   const router = useRouter();
   const toast = useToast();
   const input = useRef<HTMLInputElement | null>(null);
@@ -22,16 +22,24 @@ export function MockUpload({ nextNumber }: { nextNumber: number }) {
   const [sum, setSum] = useState<PaperSummary | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, start] = useTransition();
-  const [f, setF] = useState({ title: "", slug: "", description: "", durationMin: "60", sortOrder: String(nextNumber), isTest: "false", marks: "1", negative: "0.25", publish: "draft" as "draft" | "now" | "schedule", releaseAt: "" });
+  const [f, setF] = useState({ exam: "SNAP" as "SNAP" | "CAT", title: "", slug: "", description: "", durationMin: "60", sectionMin: "40", sortOrder: String(nextNumbers.SNAP), isTest: "false", marks: "1", negative: "0.25", titaNegative: "0", publish: "draft" as "draft" | "now" | "schedule", releaseAt: "" });
+  const cat = f.exam === "CAT";
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
 
   const reset = () => { setFile(null); setSum(null); setErr(null); if (input.current) input.current.value = ""; };
+
+  const pickExam = (exam: "SNAP" | "CAT") => {
+    reset();
+    setF((x) => exam === "CAT"
+      ? { ...x, exam, durationMin: "120", sectionMin: "40", marks: "3", negative: "1", titaNegative: "0", isTest: "false", sortOrder: String(nextNumbers.CAT) }
+      : { ...x, exam, durationMin: "60", marks: "1", negative: "0.25", sortOrder: String(nextNumbers.SNAP) });
+  };
 
   const choose = async (picked: File | null) => {
     reset();
     if (!picked) return;
     setFile(picked); setReading(true);
-    const fd = new FormData(); fd.set("file", picked);
+    const fd = new FormData(); fd.set("file", picked); fd.set("exam", f.exam);
     const r = await inspectMockPaperAction(fd).catch(() => ({ ok: false as const, error: "Couldn't read that file. Please try again." }));
     setReading(false);
     if (!r.ok) { setErr(r.error); return; }
@@ -54,6 +62,16 @@ export function MockUpload({ nextNumber }: { nextNumber: number }) {
   const blocked = Boolean(sum && sum.problems.length > 0);
   return (
     <div>
+      <fieldset className="mb-4">
+        <legend className={label}>Which exam is this paper for?</legend>
+        <div className="flex gap-2">
+          {([["SNAP", "SNAP mock (60 questions, one clock)"], ["CAT", "CAT mock (68 questions, 3 timed sections)"]] as const).map(([v, t]) => (
+            <label key={v} className={clsx("flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] font-semibold transition", f.exam === v ? "border-oxblood bg-oxblood-tint/50 text-ink" : "border-line text-ink-muted hover:border-line-strong")}>
+              <input type="radio" name="mu-exam" checked={f.exam === v} onChange={() => pickExam(v)} className="accent-[#7a1f2b]" />{t}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label className={clsx("flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition", file ? "border-teal/50 bg-teal-tint/40" : "border-line-strong bg-surface hover:border-oxblood hover:bg-oxblood-tint/30")}>
         {reading ? <Loader2 className="size-6 animate-spin text-oxblood" aria-hidden /> : <FileUp className="size-6 text-oxblood" aria-hidden />}
         <span className="text-[13.5px] font-semibold text-ink">{file ? file.name : "Choose the mock paper (.docx)"}</span>
@@ -67,7 +85,7 @@ export function MockUpload({ nextNumber }: { nextNumber: number }) {
         <div className="mt-4 flex flex-col gap-4">
           <div className={clsx("rounded-2xl border p-4", blocked ? "border-oxblood-line bg-oxblood-tint/50" : "border-teal-line bg-teal-tint/50")}>
             <p className="flex items-center gap-2 text-[13.5px] font-semibold text-ink">{blocked ? <AlertTriangle className="size-4.5 text-oxblood" aria-hidden /> : <CheckCircle2 className="size-4.5 text-teal" aria-hidden />}{blocked ? "The paper has problems to fix first" : "Paper read and checked"}</p>
-            <p className="mt-1 text-[12.5px] text-ink-2">{sum.total} questions · {sum.solutions} worked solutions{sum.detectedTitle ? ` · “${sum.detectedTitle}”` : ""}</p>
+            <p className="mt-1 text-[12.5px] text-ink-2">{sum.total} questions{sum.kinds.tita > 0 ? ` (${sum.kinds.mcq} MCQ, ${sum.kinds.tita} type-in)` : ""} · {sum.solutions} worked solutions{sum.detectedTitle ? ` · “${sum.detectedTitle}”` : ""}</p>
             <ul className="mt-2.5 flex flex-wrap gap-1.5">{sum.sections.map((s) => <li key={s.name} className="rounded-full border border-line bg-white px-2.5 py-1 text-[11.5px] font-medium text-ink-2">{s.name} · {s.count}</li>)}</ul>
             {blocked && (
               <ul className="mt-3 list-disc pl-5 text-[12px] leading-[1.6] text-oxblood">{sum.problems.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -99,7 +117,8 @@ export function MockUpload({ nextNumber }: { nextNumber: number }) {
                 <div><label className={label} htmlFor="mu-type">Type</label><select id="mu-type" className={field} value={f.isTest} onChange={(e) => set("isTest", e.target.value)}><option value="false">Series mock (uses a pack credit)</option><option value="true">Test mock (the one-per-person ₹50 trial)</option></select></div>
                 <div><label className={label} htmlFor="mu-order">Mock number / order</label><input id="mu-order" type="number" min={0} className={field} value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} /></div>
                 <div><label className={label} htmlFor="mu-dur">Time allowed (minutes)</label><input id="mu-dur" type="number" min={5} max={300} className={field} value={f.durationMin} onChange={(e) => set("durationMin", e.target.value)} /></div>
-                <div className="grid grid-cols-2 gap-3"><div><label className={label} htmlFor="mu-m">Marks for right</label><input id="mu-m" type="number" step="0.25" min={0.25} className={field} value={f.marks} onChange={(e) => set("marks", e.target.value)} /></div><div><label className={label} htmlFor="mu-n">Lost for wrong</label><input id="mu-n" type="number" step="0.05" min={0} className={field} value={f.negative} onChange={(e) => set("negative", e.target.value)} /></div></div>
+                <div className="grid grid-cols-2 gap-3"><div><label className={label} htmlFor="mu-m">Marks for right</label><input id="mu-m" type="number" step="0.25" min={0.25} className={field} value={f.marks} onChange={(e) => set("marks", e.target.value)} /></div><div><label className={label} htmlFor="mu-n">{cat ? "Lost for a wrong MCQ" : "Lost for wrong"}</label><input id="mu-n" type="number" step="0.05" min={0} className={field} value={f.negative} onChange={(e) => set("negative", e.target.value)} /></div></div>
+                {cat && <div className="grid grid-cols-2 gap-3"><div><label className={label} htmlFor="mu-t">Lost for a wrong type-in answer</label><input id="mu-t" type="number" step="0.05" min={0} className={field} value={f.titaNegative} onChange={(e) => set("titaNegative", e.target.value)} /></div><div><label className={label} htmlFor="mu-sec">Minutes per section</label><input id="mu-sec" type="number" min={5} max={120} className={field} value={f.sectionMin} onChange={(e) => set("sectionMin", e.target.value)} /><p className="mt-1 text-[11px] text-ink-faint">The next section opens by itself when time is up.</p></div></div>}
               </div>
               <fieldset className="mt-4">
                 <legend className={label}>What happens when it&apos;s created</legend>

@@ -30,7 +30,7 @@ export async function startExamAction(slug: string): Promise<Ok<{ attemptId: str
   } catch (e) { return fail(e); }
 }
 
-const saveSchema = z.object({ questionId: id, choice: z.number().int().min(0).max(5).nullable(), marked: z.boolean(), timeSecDelta: z.number().min(0).max(3600).optional() });
+const saveSchema = z.object({ questionId: id, choice: z.number().int().min(0).max(5).nullable(), answerText: z.string().max(40).nullable().optional(), marked: z.boolean(), timeSecDelta: z.number().min(0).max(3600).optional() });
 
 export async function saveAnswerAction(attemptId: string, input: z.infer<typeof saveSchema>): Promise<Ok> {
   try { const user = await guard("save"); await saveResponse(user.id, id.parse(attemptId), saveSchema.parse(input)); return { ok: true }; } catch (e) { return fail(e); }
