@@ -73,3 +73,13 @@ describe("two-part timing", () => {
     expect(save(2, 61, t0 + 60 * min)).toBe(false);
   });
 });
+
+describe("XAT topics", () => {
+  it("tags a Decision Making case by section, not by stray keywords", async () => {
+    const { topicFor } = await import("./mock-topics");
+    expect(topicFor("Decision Making", "Ravindra manages a branch. The notified area is 200 metres away and the circle of customers is small. What should Ravindra do?")).toBe("Judgement and ethics");
+    expect(topicFor("General Knowledge", "Which of the following statements about the Parliament of India is NOT true?")).toBe("General knowledge");
+    expect(topicFor("Verbal Ability & Logical Reasoning", "Which of the following options consists of only grammatically CORRECT sentences?")).toBe("Error spotting");
+    expect(topicFor("Quantitative Aptitude & Data Interpretation", "Two circles of radii 9 cm and 4 cm touch each other externally. What is the radius of the third circle?")).toBe("Geometry & mensuration");
+  });
+});

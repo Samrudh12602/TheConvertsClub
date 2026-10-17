@@ -79,9 +79,37 @@ function catTopic(section: string, text: string): string | null {
   return null;
 }
 
+/**
+ * XAT's four sections. As with CAT, the SNAP keyword rules would tag a Decision Making case as "Geometry" because it mentions an area or a ratio,
+ * so XAT papers are tagged by section: Verbal and Logical Reasoning, Decision Making (judgement cases vs number-led cases), Quant and DI, General Knowledge.
+ */
+const XAT_VALR = /^verbal ability (&|and) logical reasoning$/i;
+const XAT_DM = /^decision making$/i;
+const XAT_QADI = /^quantitative aptitude (&|and) data interpretation$/i;
+const XAT_GK = /^general knowledge$/i;
+const VERBAL_LOGIC_TOPICS = new Set(["Critical reasoning", "Assumptions", "Statements & conclusions", "Syllogisms", "Logical puzzles"]);
+
+function xatTopic(section: string, text: string): string | null {
+  if (XAT_VALR.test(section)) {
+    if (/grammatical|grammar|used incorrectly|used correctly/i.test(text)) return "Error spotting";
+    if (/odd (sentence|one)/i.test(text)) return "Odd sentence out";
+    if (/summar(y|ies)|essence/i.test(text)) return "Para summary";
+    for (const r of RULES) if ((ENGLISH_TOPICS.has(r.topic) || VERBAL_LOGIC_TOPICS.has(r.topic)) && r.re.test(text)) return r.topic;
+    return /passage|author|stanza|poem/i.test(text) ? "Reading comprehension" : "Verbal ability";
+  }
+  if (XAT_DM.test(section)) return /(maximum|minimum|lowest|highest|how many|total amount|expected|per month|saving|profit)/i.test(text) && (text.match(/\d/g) ?? []).length >= 12 ? "Quantitative decision making" : "Judgement and ethics";
+  if (XAT_QADI.test(section)) {
+    if (/study the (table|chart|graph)|bar graph|pie chart|line graph|the chart shows|the table shows/i.test(text)) return "Data interpretation";
+    for (const r of RULES) if (QUANT_TOPICS.has(r.topic) && r.re.test(text)) return r.topic;
+    return "Mixed quant";
+  }
+  if (XAT_GK.test(section)) return "General knowledge";
+  return null;
+}
+
 export function topicFor(section: string, text: string, number?: number): string {
   if (/ethic|moral|value/i.test(section)) return "Ethical dilemmas";
-  const cat = catTopic(section, text);
+  const cat = catTopic(section, text) ?? xatTopic(section, text);
   if (cat) return cat;
   // Check the directions line and the question itself, but not the options (they carry noise like "Only I follows").
   for (const r of RULES) if (r.re.test(text)) return r.topic;
@@ -101,6 +129,8 @@ const AREA: Record<string, string> = {
   "Geometry & mensuration": "Geometry and trigonometry", Trigonometry: "Geometry and trigonometry",
   "Data interpretation": "Data and counting", "Data sufficiency": "Data and counting", Probability: "Data and counting", "Permutations & combinations": "Data and counting",
   "Ethical dilemmas": "Ethics and values",
+  // XAT
+  "Judgement and ethics": "Decision making", "Quantitative decision making": "Decision making", "Verbal ability": "Reading and flow", "General knowledge": "General knowledge",
   // CAT
   "Para summary": "Reading and flow", "Odd sentence out": "Reading and flow",
   "Data interpretation sets": "Data interpretation", "Logical reasoning sets": "Logical reasoning", "Mixed quant": "Mixed quant",

@@ -369,7 +369,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
       {notice && <div className="fixed left-1/2 top-16 z-[55] -translate-x-1/2 rounded-lg bg-[#16222f] px-5 py-3 text-[14px] font-semibold text-white shadow-2xl" role="alert">{notice}</div>}
       {calc && <Calculator onClose={() => setCalc(false)} />}
       <SubmitDialog open={confirm} onClose={() => setConfirm(false)} busy={closing !== null} onSubmit={() => void doSubmit("manual")} timeLeft={clock(totalLeft)} secondsLeft={totalLeft}
-        skipNote={parted ? skipNote : undefined} gk={parted && !phase2 && lastPartMin ? { name: sections[gk].name, minutes: lastPartMin, busy: goingOn, onGo: () => void goToGk() } : undefined}
+        skipNote={parted && !phase2 ? skipNote : undefined} gk={parted && !phase2 && lastPartMin ? { name: sections[gk].name, minutes: lastPartMin, busy: goingOn, onGo: () => void goToGk() } : undefined}
         sections={sections.flatMap((s, i) => (parted && !enterable(i) ? [] : [(() => { const c = secCounts(i); return { name: s.name, total: s.questions.length, answered: c.answered + c.answeredMarked, marked: c.marked, notAnswered: c.notAnswered, notVisited: c.notVisited }; })()]))} />
       {closing !== null && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#16222f]/85 text-white backdrop-blur-sm" role="status">
