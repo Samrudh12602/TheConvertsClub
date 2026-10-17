@@ -2,8 +2,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { ADDITIONAL_PI_NOT_ELIGIBLE, ADDITIONAL_PI_SLUG, canBuyAdditionalPi } from "@/server/eligibility";
 import { PANEL_UPGRADE_SLUG, convertPiToPanel, panelUpgradeStatus } from "@/server/panel-upgrade";
-import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
-import { SNAP_UPGRADE_SLUG, catAddonEligible, holdingsFor, snapAddonEligible, snapStanding, upgradeStatus } from "@/server/snap-offers";
+import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_ADDON_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
+import { SNAP_UPGRADE_SLUG, catAddonEligible, holdingsFor, snapAddonEligible, snapStanding, upgradeStatus, xatAddonEligible } from "@/server/snap-offers";
 import { getProduct } from "@/lib/catalog";
 import { checkCoupon, describeCredit, priceView } from "@/lib/pricing";
 import { formatPaise } from "@/lib/money";
@@ -96,13 +96,20 @@ export async function startCheckout(input: { slug: string; name: string; email: 
     const st = upgradeStatus(await snapStanding(db, buyer!.id));
     if (!st.eligible) throw new CheckoutError(st.reason ?? "You can't upgrade right now.");
   }
-  // Mock products are sold by what the buyer already holds: the returning-student add-ons only to the one exam they lack, and nobody is sold what they already have.
-  if (buyer && [CAT_ADDON_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, CAT_TEN_SLUG, CAT_BUNDLE_SLUG, TRIPLE_SLUG].includes(q.product.slug)) {
+  // Mock products are sold by what the buyer already holds: the returning-student add-ons only to an exam they lack (and only if they hold another), and nobody is sold an exam they already have.
+  const MOCK_SLUGS = [CAT_ADDON_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, XAT_ADDON_SLUG, CAT_TEN_SLUG, XAT_PACK_SLUG, CAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, CAT_XAT_BUNDLE_SLUG, TRIPLE_SLUG];
+  if (buyer && MOCK_SLUGS.includes(q.product.slug)) {
     const h = await holdingsFor(db, buyer.id);
-    if (q.product.slug === CAT_ADDON_SLUG && !catAddonEligible(h)) throw new CheckoutError(h.cat ? "You already have the CAT mocks." : "This price is for students who already have SNAP mocks. The 10 CAT mocks are on the CAT page.");
-    if ((q.product.slug === SNAP_ADDON_TEN_SLUG || q.product.slug === SNAP_ADDON_FIVE_SLUG) && !snapAddonEligible(h)) throw new CheckoutError(h.snap ? "You already have SNAP mocks. Your options are on the Mocks page." : "This price is for students who already have CAT mocks.");
-    if (q.product.slug === CAT_TEN_SLUG && h.cat) throw new CheckoutError("You already have the CAT mocks.");
-    if ((q.product.slug === CAT_BUNDLE_SLUG || q.product.slug === TRIPLE_SLUG) && (h.cat || h.snap)) throw new CheckoutError(h.cat && h.snap ? "You already have both the SNAP and CAT mocks." : h.cat ? "You already have the CAT mocks. The SNAP mocks are on your Mocks page at a returning-student price." : "You already have SNAP mocks. The CAT mocks are on your Mocks page at a returning-student price.");
+    const slug = q.product.slug;
+    if (slug === CAT_ADDON_SLUG && !catAddonEligible(h)) throw new CheckoutError(h.cat ? "You already have the CAT mocks." : "This price is for students who already have SNAP or XAT mocks. The CAT mocks are on the CAT page.");
+    if ((slug === SNAP_ADDON_TEN_SLUG || slug === SNAP_ADDON_FIVE_SLUG) && !snapAddonEligible(h)) throw new CheckoutError(h.snap ? "You already have SNAP mocks. Your options are on the Mocks page." : "This price is for students who already have CAT or XAT mocks.");
+    if (slug === XAT_ADDON_SLUG && !xatAddonEligible(h)) throw new CheckoutError(h.xat ? "You already have the XAT mocks." : "This price is for students who already have SNAP or CAT mocks. The XAT mocks are on the XAT page.");
+    if (slug === CAT_TEN_SLUG && h.cat) throw new CheckoutError("You already have the CAT mocks.");
+    if (slug === XAT_PACK_SLUG && h.xat) throw new CheckoutError("You already have the XAT mocks.");
+    // A bundle is for someone starting from nothing in the exams it covers: anyone holding one of them gets the returning-student price for the others instead.
+    const covers: Record<string, ("snap" | "cat" | "xat")[]> = { [CAT_BUNDLE_SLUG]: ["snap", "cat"], [SNAP_XAT_BUNDLE_SLUG]: ["snap", "xat"], [CAT_XAT_BUNDLE_SLUG]: ["cat", "xat"], [TRIPLE_SLUG]: ["snap", "cat", "xat"] };
+    const inside = covers[slug];
+    if (inside && inside.some((e) => h[e])) throw new CheckoutError(inside.every((e) => h[e]) ? "You already have all of these mocks." : "You already have some of these mocks. The others are on your Mocks page at a returning-student price.");
   }
   const email = parsed.data.email.toLowerCase();
   // Trial offers (Rs 10 / Rs 50) are a first taste: one per person, per trial, counted by email and by phone.

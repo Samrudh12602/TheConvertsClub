@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStudent } from "@/server/session";
 import { rateLimit } from "@/server/ratelimit";
-import { MockError, addTime, recordTabSwitch, saveResponse, startAttempt, submitAttempt } from "@/server/mocks";
+import { MockError, addTime, recordTabSwitch, saveResponse, startAttempt, startLastPart, submitAttempt } from "@/server/mocks";
 
 type Ok<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => {
@@ -42,6 +42,11 @@ export async function addTimeAction(attemptId: string, questionId: string, secon
 
 export async function tabSwitchAction(attemptId: string): Promise<Ok> {
   try { const user = await guard("tab", 120); await recordTabSwitch(user.id, id.parse(attemptId)); return { ok: true }; } catch (e) { return fail(e); }
+}
+
+/** XAT: go on to General Knowledge now instead of waiting for Part 1 to run out. Returns the milliseconds left on the exam. */
+export async function startLastPartAction(attemptId: string): Promise<Ok<{ remainingMs: number }>> {
+  try { const user = await guard("part2", 30); const r = await startLastPart(user.id, id.parse(attemptId)); return { ok: true, remainingMs: r.remainingMs }; } catch (e) { return fail(e); }
 }
 
 export async function submitExamAction(attemptId: string): Promise<Ok> {

@@ -35,8 +35,8 @@ export function MockResultView({ r, adminViewing }: { r: ResultView; adminViewin
   const strong = [...a.byTopic].reverse().filter((t) => t.b.correct === t.b.total && t.b.total > 0).slice(0, 5);
   const v = verdict(a.score, a.maxScore);
   const insights = takeaways(a, pace);
-  const n = a.results.length;
-  const avgSec = n ? Math.round(a.timeUsedSec / n) : 0;
+  const n = a.correct + a.wrong + a.skipped; // the questions behind the score (XAT: Part 1; General Knowledge is scored apart)
+  const avgSec = a.results.length ? Math.round(a.timeUsedSec / a.results.length) : 0;
   const slowest = a.results.reduce<(typeof a.results)[number] | null>((m, x) => (!m || x.timeSec > m.timeSec ? x : m), null);
   const overPace = a.results.filter((x) => x.timeSec > pace * 1.5).length;
 
@@ -59,6 +59,13 @@ export function MockResultView({ r, adminViewing }: { r: ResultView; adminViewin
             <div className="pb-2"><span className="inline-flex rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold text-gold ring-1 ring-white/15">{v.word}</span></div>
           </div>
           <p className="mt-3 max-w-[60ch] text-[14px] leading-[1.65] text-dark-soft">{v.line}</p>
+          {(a.separate.length > 0 || a.freeSkips !== null) && (
+            <ul className="mt-4 flex flex-col gap-1.5 text-[12.5px] text-dark-soft">
+              {a.separate.length > 0 && <li>This score is for <b className="text-surface">Part 1</b> only. It is what your percentile is based on.</li>}
+              {a.freeSkips !== null && <li>Blank answers: <b className="text-surface">{a.skipped}</b>. The first {a.freeSkips} are free; {a.skipPenalty > 0 ? <>the rest cost <b className="text-surface">−{num(a.skipPenalty)}</b> in total, already taken off.</> : "you are within that, so nothing was taken off."}</li>}
+              {a.separate.map((p) => <li key={p.name}><b className="text-surface">{p.name}</b>: {num(p.score)} / {p.maxScore} ({p.correct} right, {p.wrong} wrong, {p.skipped} blank). Scored apart; not in the number above.</li>)}
+            </ul>
+          )}
 
           <div className="mt-6 grid grid-cols-3 gap-3 sm:max-w-[520px]">
             {([["Right", a.correct, <Check key="c" className="size-4" aria-hidden />, "bg-teal"], ["Wrong", a.wrong, <X key="w" className="size-4" aria-hidden />, "bg-oxblood"], ["Blank", a.skipped, <Minus key="b" className="size-4" aria-hidden />, "bg-white/25"]] as const).map(([l, c, icon, bg]) => (

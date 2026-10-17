@@ -1118,6 +1118,8 @@ model Mock {
   durationMin Int            @default(60)
   /// Set for a sectional exam (CAT): each section gets this many minutes, in order, and the next one opens on its own when time is up.
   sectionMin  Int?
+  /// Set for a paper whose LAST section is a separate, locked second part (XAT: General Knowledge, 10 minutes). The sections before it share the rest of durationMin and can be switched freely; the last one opens when they end.
+  lastPartMin Int?
   /// The cheap "test mock": taken with a test-mock credit instead of a series credit.
   isTest      Boolean        @default(false)
   status      MockStatus     @default(DRAFT)
@@ -1193,6 +1195,8 @@ model MockAttempt {
   startedAt    DateTime       @default(now())
   /// Server-set deadline: startedAt + the mock's duration. The timer on the page only mirrors it.
   endsAt       DateTime
+  /// When the student chose to go on to the locked last part (XAT General Knowledge) before the first part ran out. Null: it opens by itself when the first part ends.
+  part2At      DateTime?
   submittedAt  DateTime?
   tabSwitches  Int            @default(0)
   score        Float?

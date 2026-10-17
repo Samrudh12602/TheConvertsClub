@@ -5,15 +5,16 @@ import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { ExamDemo } from "@/components/site/exam-demo";
 import { buyHref } from "@/components/site/price";
-import { BUNDLE_COUNT, CAT_SERIES_TOTAL, SNAP_SERIES_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { BUNDLE_COUNT, CAT_SERIES_TOTAL, CAT_XAT_COUNT, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 
 export interface HomeData {
   snapTest: CatalogProduct | null; snapFive: CatalogProduct | null; snapTen: CatalogProduct | null;
   catPack: CatalogProduct | null; bundle: CatalogProduct | null; triple: CatalogProduct | null;
+  xatPack: CatalogProduct | null; snapXat: CatalogProduct | null; catXat: CatalogProduct | null;
   guidance: CatalogProduct | null; strategy: CatalogProduct | null;
-  live: { snap: number; cat: number };
+  live: { snap: number; cat: number; xat: number };
 }
 const rs = (p: CatalogProduct | null) => (p ? formatPaise(priceView(p).payablePaise) : "");
 const was = (p: CatalogProduct | null) => (p?.mrpPaise ? formatPaise(p.mrpPaise) : null);
@@ -32,7 +33,7 @@ export function HomeHero({ d }: { d: HomeData }) {
         <div className="min-w-0 animate-fade-up">
           <span className="inline-flex items-center gap-2 rounded-full border border-oxblood-line bg-white/80 px-3 py-1.5 text-[11.5px] font-semibold leading-none text-oxblood shadow-xs backdrop-blur"><Sparkles className="size-3.5" aria-hidden />MBA admissions, from the first mock to the final call</span>
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Crack the exam. <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">Plan the route.</span> Convert the call.</h1>
-          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT and SNAP (XAT is coming), with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.</p>
+          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT, SNAP and XAT, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="#practice" size="lg" className="px-6" data-track="home_start_mock">Start with a mock <ArrowRight className="size-4" /></ButtonLink>
             <ButtonLink href="/guidance" variant="secondary" size="lg" className="px-5" data-track="home_start_call">{d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call"}</ButtonLink>
@@ -65,7 +66,7 @@ export function HomeHero({ d }: { d: HomeData }) {
 /** The three stages, as a strip right under the hero. */
 export function HomePath() {
   const steps = [
-    { n: "1", icon: MonitorPlay, title: "Practice", sub: "CAT and SNAP mocks on the real exam screen. XAT is coming.", tag: "Live", live: true },
+    { n: "1", icon: MonitorPlay, title: "Practice", sub: "CAT, SNAP and XAT mocks on the real exam screen.", tag: "Live", live: true },
     { n: "2", icon: Compass, title: "Plan", sub: "One-to-one guidance and strategy calls on Zoom", tag: "Live", live: true },
     { n: "3", icon: GraduationCap, title: "Convert", sub: "Interview preparation", tag: "Coming soon", live: false },
   ];
@@ -105,7 +106,7 @@ function Row({ children }: { children: React.ReactNode }) {
   return <li className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-ink-2"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal-tint text-teal"><Check className="size-3" aria-hidden /></span><span>{children}</span></li>;
 }
 
-/** 3. Practice: CAT, SNAP and XAT (coming soon) side by side, then the bundles. */
+/** 3. Practice: CAT, SNAP and XAT side by side, then the bundles. */
 export function HomePractice({ d }: { d: HomeData }) {
   return (
     <section id="practice" aria-labelledby="practice-title" className="scroll-mt-24">
@@ -139,13 +140,17 @@ export function HomePractice({ d }: { d: HomeData }) {
           </article>
         </Reveal>
         <Reveal delay={160} className="h-full">
-          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-dashed border-gold-line bg-gradient-to-br from-gold-tint via-white to-white p-6 shadow-card">
-            <div className="flex items-center justify-between"><span className="font-display text-[26px] font-bold text-ink">XAT 2026</span><span className="inline-flex items-center gap-1.5 rounded-full bg-gold px-2.5 py-1 text-[11px] font-semibold text-white"><Lock className="size-3" aria-hidden />Coming soon</span></div>
-            <p className="mt-1 text-[13px] text-ink-muted">{XAT_FACTS.full}, {XAT_FACTS.sectionNote}</p>
-            <ul className="mt-5 flex flex-1 flex-col gap-2.5"><Row>{XAT_SERIES_TOTAL} full-length XAT mocks, including the Decision Making section</Row><Row>The same real-screen practice and the same analysis of what went wrong</Row><Row>Same price as the CAT pack: {rs(d.catPack)}</Row></ul>
-            <div className="mt-6">
-              <p className="text-[12.5px] font-semibold text-gold-deep">Don&apos;t wait: the three-exam pack below already includes all {XAT_SERIES_TOTAL}. They open in your account the day they are released.</p>
-              <ButtonLink href={d.triple ? buyHref(d.triple) : "/cat-mocks"} variant="secondary" className="mt-4" data-track="home_xat_pack">Get XAT with the full pack <ArrowRight className="size-4" /></ButtonLink>
+          <article className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-white/10">
+            <span aria-hidden className="absolute -left-12 -top-12 size-48 rounded-full bg-gold/25 blur-3xl" />
+            <div className="relative flex items-center justify-between"><span className="font-display text-[26px] font-bold">XAT 2027</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-gold">{d.live.xat} of {XAT_SERIES_TOTAL} live</span></div>
+            <p className="relative mt-1 text-[13px] text-dark-soft">{XAT_FACTS.questions} questions · 3 hours · with Decision Making</p>
+            <ul className="relative mt-5 flex flex-1 flex-col gap-2.5 text-[13px] leading-[1.55] text-dark-text">
+              {["Part 1 on one 170-minute clock: Verbal & Logical Reasoning, Decision Making, Quant & DI", "+1, −0.25, and the real rule on blanks. General Knowledge is optional in a mock", "Analysis by section and topic, and a worked solution for all 95 questions"].map((t) => <li key={t} className="flex items-start gap-2.5"><Check className="mt-0.5 size-4 flex-none text-gold" aria-hidden />{t}</li>)}
+            </ul>
+            <div className="relative mt-6">
+              <p className="tnum font-display text-[32px] font-bold leading-none">{rs(d.xatPack)} {was(d.xatPack) && <s className="ml-1 text-[14px] font-medium text-dark-muted">{was(d.xatPack)}</s>}</p>
+              <p className="mt-1 text-[12px] text-gold">{XAT_SERIES_TOTAL} XAT mocks{d.xatPack ? ` · ${formatPaise(Math.round(priceView(d.xatPack).payablePaise / XAT_SERIES_TOTAL))} a mock` : ""}</p>
+              <ButtonLink href="/xat-mocks" variant="onDark" className="mt-4" data-track="home_xat_open">See the XAT mocks <ArrowRight className="size-4" /></ButtonLink>
             </div>
           </article>
         </Reveal>
@@ -154,21 +159,26 @@ export function HomePractice({ d }: { d: HomeData }) {
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {d.triple && (
           <Reveal className="h-full">
-            <div className="relative h-full overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-gold/40">
+            <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-gold/40">
               <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
-              <div className="relative flex flex-wrap items-start justify-between gap-3"><div><p className="type-eyebrow text-gold">Best value · buy now</p><h3 className="mt-1 font-display text-[22px] font-bold leading-tight">SNAP + CAT + XAT · {TRIPLE_COUNT} mocks</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-dark-soft">SNAP {SNAP_SERIES_COUNT}, CAT {CAT_SERIES_TOTAL} and XAT {XAT_SERIES_TOTAL}. The XAT mocks open in your account the moment they are released.</p></div><p className="tnum font-display text-[36px] font-bold leading-none">{rs(d.triple)}</p></div>
-              <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-dark-soft">{was(d.triple) ? <><s>{was(d.triple)}</s> if bought separately · </> : null}{formatPaise(Math.round(priceView(d.triple).payablePaise / TRIPLE_COUNT))} a mock</p><ButtonLink href={buyHref(d.triple)} variant="onDark" data-track="home_triple">Buy all three <ArrowRight className="size-4" /></ButtonLink></div>
+              <div className="relative flex flex-wrap items-start justify-between gap-3"><div><p className="type-eyebrow text-gold">Best value</p><h3 className="mt-1 font-display text-[22px] font-bold leading-tight">SNAP + CAT + XAT · {TRIPLE_COUNT} mocks</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-dark-soft">SNAP {SNAP_SERIES_COUNT}, CAT {CAT_SERIES_TOTAL} and XAT {XAT_SERIES_TOTAL}. Every exam you might sit, on the real screen, for the lowest price per mock.</p></div><p className="tnum font-display text-[34px] font-bold leading-none">{rs(d.triple)}</p></div>
+              <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3 pt-4"><p className="text-[12px] text-dark-soft">{was(d.triple) ? <><s>{was(d.triple)}</s> if bought separately · </> : null}{formatPaise(Math.round(priceView(d.triple).payablePaise / TRIPLE_COUNT))} a mock</p><ButtonLink href={buyHref(d.triple)} variant="onDark" data-track="home_triple">Buy all three <ArrowRight className="size-4" /></ButtonLink></div>
             </div>
           </Reveal>
         )}
-        {d.bundle && (
-          <Reveal delay={80} className="h-full">
-            <div className="relative h-full overflow-hidden rounded-3xl border border-gold-line bg-gradient-to-r from-gold-tint via-white to-oxblood-tint p-6 shadow-card">
-              <div className="relative flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex size-11 flex-none items-center justify-center rounded-2xl bg-gold text-white shadow-glow"><Layers className="size-5" aria-hidden /></span><div><h3 className="font-display text-[20px] font-bold leading-tight text-ink">SNAP + CAT · {BUNDLE_COUNT} mocks</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-ink-muted">{SNAP_SERIES_COUNT} SNAP and {CAT_SERIES_TOTAL} CAT mocks, with the same analysis and solutions for each.</p></div></div><p className="tnum font-display text-[32px] font-bold leading-none text-ink">{rs(d.bundle)}</p></div>
-              <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-ink-muted">{was(d.bundle) ? <><s>{was(d.bundle)}</s> · </> : null}{formatPaise(Math.round(priceView(d.bundle).payablePaise / BUNDLE_COUNT))} a mock</p><ButtonLink href={buyHref(d.bundle)} variant="dark" data-track="home_bundle">Get both exams <ArrowRight className="size-4" /></ButtonLink></div>
-            </div>
-          </Reveal>
-        )}
+        <Reveal delay={80} className="h-full">
+          <div className="relative h-full overflow-hidden rounded-3xl border border-gold-line bg-gradient-to-r from-gold-tint via-white to-oxblood-tint p-6 shadow-card">
+            <div className="flex items-start gap-3"><span className="flex size-11 flex-none items-center justify-center rounded-2xl bg-gold text-white shadow-glow"><Layers className="size-5" aria-hidden /></span><div><h3 className="font-display text-[20px] font-bold leading-tight text-ink">Sitting two exams?</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-ink-muted">Pair them and pay less per mock.</p></div></div>
+            <ul className="mt-4 flex flex-col gap-2.5">
+              {([[d.bundle, "SNAP + CAT", BUNDLE_COUNT, "home_bundle"], [d.snapXat, "SNAP + XAT", SNAP_XAT_COUNT, "home_snap_xat"], [d.catXat, "CAT + XAT", CAT_XAT_COUNT, "home_cat_xat"]] as const).filter(([p]) => p).map(([p, name, n, track]) => (
+                <li key={name} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-line">
+                  <div><p className="text-[14.5px] font-bold text-ink">{name} · {n} mocks</p><p className="text-[12px] text-ink-muted"><span className="tnum font-semibold text-ink">{rs(p)}</span>{was(p) ? <> <s>{was(p)}</s></> : null} · {formatPaise(Math.round(priceView(p!).payablePaise / n))} a mock</p></div>
+                  <ButtonLink href={buyHref(p!)} variant="dark" size="sm" data-track={track}>Buy <ArrowRight className="size-4" /></ButtonLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -246,13 +256,14 @@ export function HomeStart({ d }: { d: HomeData }) {
   const options = [
     { t: "I'm sitting CAT", b: `${CAT_SERIES_TOTAL} full-length mocks in the real pattern.`, href: "/cat-mocks", cta: "CAT mocks" },
     { t: "I'm sitting SNAP", b: "Start with a test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" },
+    { t: "I'm sitting XAT", b: `${XAT_SERIES_TOTAL} full-length mocks with Decision Making.`, href: "/xat-mocks", cta: "XAT mocks" },
     { t: "I'm sitting more than one", b: `${TRIPLE_COUNT} mocks across SNAP, CAT and XAT for one price.`, href: d.triple ? buyHref(d.triple) : "/cat-mocks", cta: d.triple ? `Get the full pack · ${rs(d.triple)}` : "See the packs" },
     { t: "I'm not sure yet", b: "Talk it through on a 30-minute call.", href: "/guidance", cta: "Book a guidance call" },
   ];
   return (
     <section aria-labelledby="start-title">
       <Reveal className="mb-5 max-w-[620px]"><Eyebrow>Where do I start?</Eyebrow><h2 id="start-title" className="type-display mt-3 text-ink">Tell us where you are. We&apos;ll point the way.</h2></Reveal>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {options.map((o, i) => (
           <Reveal key={o.t} delay={i * 60} className="h-full"><Link href={o.href} className="group flex h-full flex-col rounded-2xl border border-line bg-card p-5 no-underline shadow-xs transition-all hover:-translate-y-1 hover:border-oxblood/40 hover:shadow-card hover:no-underline"><p className="font-display text-[17px] font-bold leading-snug text-ink">{o.t}</p><p className="mt-1.5 flex-1 text-[12.5px] leading-[1.6] text-ink-muted">{o.b}</p><span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-oxblood">{o.cta} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span></Link></Reveal>
         ))}

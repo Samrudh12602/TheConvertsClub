@@ -125,10 +125,10 @@ function Report({ r, student, only, imgs }: { r: ResultView; student: { name: st
         <View style={s.cards}>
           <View style={s.card}><Text style={s.cardL}>SCORE</Text><Text style={s.cardV}>{marks(a.score)} / {a.maxScore}</Text></View>
           <View style={s.card}><Text style={s.cardL}>ACCURACY</Text><Text style={s.cardV}>{a.accuracy}%</Text></View>
-          <View style={s.card}><Text style={s.cardL}>ATTEMPTED</Text><Text style={s.cardV}>{a.attempted} / {a.results.length}</Text></View>
+          <View style={s.card}><Text style={s.cardL}>ATTEMPTED</Text><Text style={s.cardV}>{a.attempted} / {a.correct + a.wrong + a.skipped}</Text></View>
           <View style={s.card}><Text style={s.cardL}>TIME USED</Text><Text style={s.cardV}>{mmss(a.timeUsedSec)}</Text></View>
         </View>
-        <Text style={s.note}>{a.correct} right, {a.wrong} wrong, {a.skipped} left blank. Wrong answers cost {marks(a.negativeLost)} marks.{r.cohort.percentile !== null ? ` Percentile among ${r.cohort.attempts} students: ${r.cohort.percentile}.` : ` A percentile appears once enough students have taken this mock (${r.cohort.attempts} so far).`}</Text>
+        <Text style={s.note}>{a.separate.length > 0 ? "Score and counts are for Part 1. " : ""}{a.correct} right, {a.wrong} wrong, {a.skipped} left blank. Wrong answers cost {marks(a.negativeLost)} marks.{a.freeSkips !== null ? ` Blank answers beyond the first ${a.freeSkips} cost ${marks(a.skipPenalty)} marks in total.` : ""}{a.separate.map((p) => ` ${pdfSafe(p.name)}: ${marks(p.score)} / ${p.maxScore} (scored apart, not in the score above).`).join("")}{r.cohort.percentile !== null ? ` Percentile among ${r.cohort.attempts} students: ${r.cohort.percentile}.` : ` A percentile appears once enough students have taken this mock (${r.cohort.attempts} so far).`}</Text>
 
         <Text style={s.h2}>Section by section</Text>
         <View style={s.table}>

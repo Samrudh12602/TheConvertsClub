@@ -38,12 +38,14 @@ const QSTART = /^Q(\d+)\.\s+([\s\S]*)$/;
 const KIND_TAG = /^\[(MCQ|TITA)\]\s*/;
 /** The blank line under a TITA question ("Answer: ________"). Never part of the question text. */
 const TITA_BLANK = /^Answer:\s*[_\u2581\u2014.\s]{3,}$/i;
-const OPTION = /^\(([a-d])\)\s+([\s\S]*)$/;
+const OPTION = /^\(([a-e])\)\s+([\s\S]*)$/;
 const SETDIR = /^Directions\s*\(Questions?\s*(\d+)\s*[–—-]\s*(\d+)\)\s*:\s*([\s\S]*)$/;
-const SOLUTION = /^Q(\d+)\.\s+(?:\[[^\]]*\]\s*)?Answer:\s*\(([a-d])\)\s*([\s\S]*)$/;
+/** XAT papers write the same thing as "Directions for Q27–Q29: …". */
+const SETDIR_FOR = /^Directions\s+for\s+Q(?:uestions?)?\.?\s*(\d+)\s*[–—-]\s*Q?(\d+)\s*:\s*([\s\S]*)$/;
+const SOLUTION = /^Q(\d+)\.\s+(?:\[[^\]]*\]\s*)?Answer:\s*\(([a-e])\)\s*([\s\S]*)$/;
 /** A TITA solution names the typed answer itself: "Q5.  [Easy]  Answer: 2134". */
 const SOLUTION_TITA = /^Q(\d+)\.\s+(?:\[[^\]]*\]\s*)?Answer:\s*([^\s(][^\n]*?)\s*$/;
-const LETTER = "abcd";
+const LETTER = "abcde";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const decode = (s: string) => s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, g: string) => {
@@ -172,7 +174,7 @@ function blocks(documentXml: string, ctx: ImgCtx): Block[] {
 
 export class DocxError extends Error {}
 
-export interface ParseOptions { /** Which paper this is. CAT expects 68 questions in sections of 24, 22 and 22; SNAP expects 60. */ exam?: "SNAP" | "CAT" }
+export interface ParseOptions { /** Which paper this is. CAT expects 68 questions in sections of 24, 22 and 22; XAT 95 in 26, 21, 28 and 20 with five options each; SNAP expects 60. */ exam?: "SNAP" | "CAT" | "XAT" }
 
 export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): ParsedMock {
   let files: Record<string, Uint8Array>;
@@ -238,7 +240,7 @@ export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): Parse
       let m = SECTION.exec(s);
       if (m) { closeQ(); setCtx = null; curSec = { name: stripMarkup(m[2]).trim(), questions: [] }; secs.push(curSec); continue; }
       if (!curSec) continue;
-      m = SETDIR.exec(s);
+      m = SETDIR.exec(s) ?? SETDIR_FOR.exec(s);
       if (m) { closeQ(); setCtx = { from: Number(m[1]), to: Number(m[2]), context: { lines: [s], table: null } }; continue; }
       m = QSTART.exec(s);
       if (m) {
@@ -291,6 +293,7 @@ export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): Parse
   const problems: string[] = [];
   let total = 0;
   const norm = (t: string) => stripMarkup(t).replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").toLowerCase();
+  const optionCount = opts.exam === "XAT" ? 5 : 4;
   const out: ParsedSection[] = secs.map((sec) => ({
     name: sec.name,
     questions: sec.questions.map((q) => {
@@ -309,9 +312,9 @@ export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): Parse
         }
         return { number: n, stem, options: [], correct: 0, correctText: typedKey, kind: "TITA" as const, explanation: sol ? (sol.lines.join("\n").trim() || null) : null, context: q.context };
       }
-      if (q.options.length !== 4) problems.push(`Q${n}: ${q.options.length} options (needs exactly 4, written (a) to (d))`);
+      if (q.options.length !== optionCount) problems.push(`Q${n}: ${q.options.length} options (needs exactly ${optionCount}, written (a) to (${LETTER[optionCount - 1]}))`);
       else if (q.options.some((o) => !o.trim())) problems.push(`Q${n}: an option is empty`);
-      else if (new Set(q.options.map(norm)).size < 4) warnings.push(`Q${n}: two options are identical`);
+      else if (new Set(q.options.map(norm)).size < optionCount) warnings.push(`Q${n}: two options are identical`);
       if (!key.has(n)) problems.push(`Q${n}: no answer in the key`);
       if (!sol) problems.push(`Q${n}: no solution`);
       else if (sol.answer < 0) problems.push(`Q${n}: the solution gives a typed answer (“${sol.typed}”) but this is a four-option question`);
@@ -321,7 +324,7 @@ export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): Parse
         if (opt !== undefined && sol.text && !(norm(opt) === norm(sol.text) || norm(opt).startsWith(norm(sol.text)) || norm(sol.text).startsWith(norm(opt)))) warnings.push(`Q${n}: the solution names “${stripMarkup(sol.text).slice(0, 50)}” as the answer, but option (${LETTER[sol.answer]}) reads “${stripMarkup(opt).slice(0, 50)}”`);
         const expl = sol.lines.join("\n");
         if (!expl.trim()) warnings.push(`Q${n}: the solution has no explanation text`);
-        const right = /Why ([A-D])\b(?!\s*not)/g, notRight = /Why not ([A-D])\b/g;
+        const right = /Why ([A-E])\b(?!\s*not)/g, notRight = /Why not ([A-E])\b/g;
         for (let m = right.exec(expl); m; m = right.exec(expl)) if (m[1].toLowerCase() !== LETTER[sol.answer]) warnings.push(`Q${n}: the explanation says “Why ${m[1]}” but the answer is (${LETTER[sol.answer]})`);
         for (let m = notRight.exec(expl); m; m = notRight.exec(expl)) if (m[1].toLowerCase() === LETTER[sol.answer]) warnings.push(`Q${n}: the explanation says “Why not ${m[1]}” about the correct answer`);
       }
@@ -340,9 +343,14 @@ export function parseMockDocx(bytes: Uint8Array, opts: ParseOptions = {}): Parse
     const want = [24, 22, 22];
     if (out.length !== 3) warnings.push(`This paper has ${out.length} sections; CAT has 3 (VARC, DILR and Quantitative Ability, in that order).`);
     else out.forEach((sec, i) => { if (sec.questions.length !== want[i]) warnings.push(`Section ${i + 1} (${sec.name}) has ${sec.questions.length} questions; CAT has ${want[i]} here.`); });
+  } else if (opts.exam === "XAT") {
+    if (total > 0 && total !== 95) warnings.push(`This paper has ${total} questions; this XAT format has 95 (75 in Part 1 and 20 of General Knowledge).`);
+    const want = [26, 21, 28, 20];
+    if (out.length !== 4) warnings.push(`This paper has ${out.length} sections; XAT has 4 (Verbal & Logical Reasoning, Decision Making, Quantitative Aptitude & DI, then General Knowledge as Part 2).`);
+    else out.forEach((sec, i) => { if (sec.questions.length !== want[i]) warnings.push(`Section ${i + 1} (${sec.name}) has ${sec.questions.length} questions; this XAT format has ${want[i]} here.`); });
   } else if (total > 0 && total !== 60) warnings.push(`This paper has ${total} questions; the real SNAP has 60.`);
   if (total >= 20) {
-    const count = [0, 0, 0, 0];
+    const count = Array.from({ length: optionCount }, () => 0);
     for (const q of all) if (q.kind === "MCQ") count[q.correct]++;
     const hi = count.indexOf(Math.max(...count)), lo = count.indexOf(Math.min(...count));
     if (count[hi] / total >= 0.4) warnings.push(`Answers are bunched: ${count[hi]} of ${total} are (${LETTER[hi]}). Students can guess the pattern; consider re-ordering options.`);

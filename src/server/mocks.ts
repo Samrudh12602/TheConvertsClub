@@ -1,7 +1,7 @@
 import type { CreditKind, Mock } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { analyse, percentile, titaCorrect, MIN_COHORT_FOR_QUESTION_STATS, type Analysis, type QInfo, type RInfo } from "@/lib/mock-analysis";
-import { canSaveInSection } from "@/lib/mock-sections";
+import { analyse, percentile, scoringRules, titaCorrect, MIN_COHORT_FOR_QUESTION_STATS, type Analysis, type QInfo, type RInfo, type ScoringRules } from "@/lib/mock-analysis";
+import { canSaveInParts, canSaveInSection, part1Ms } from "@/lib/mock-sections";
 import { consumeCredit, getBalances, lockUser, reserveCredit } from "@/server/credits";
 import { alertOwner, who } from "@/server/owner-alerts";
 
@@ -73,7 +73,7 @@ export async function listMocksFor(userId: string | null, at = new Date(), opts:
       const att = attempts.find((a) => a.mockId === m.id) ?? null;
       const expired = att?.status === "IN_PROGRESS" && att.endsAt.getTime() + GRACE_MS < at.getTime();
       return {
-        id: m.id, slug: m.slug, title: m.title, description: m.description, exam: m.exam, durationMin: m.durationMin, sectionMin: m.sectionMin, isTest: m.isTest, questions: m._count.questions, sections: m.sections.map((s) => s.name),
+        id: m.id, slug: m.slug, title: m.title, description: m.description, exam: m.exam, durationMin: m.durationMin, sectionMin: m.sectionMin, lastPartMin: m.lastPartMin, isTest: m.isTest, questions: m._count.questions, sections: m.sections.map((s) => s.name),
         released: isReleased(m, at), releaseAt: m.releaseAt,
         attempt: att ? { id: att.id, status: expired ? ("SUBMITTED" as const) : att.status, score: att.score } : null,
         canStart: !att && isReleased(m, at) && (m.exam === "XAT" ? bal.xat : m.exam === "CAT" ? bal.cat : m.isTest ? bal.test : bal.series) > 0,
@@ -87,7 +87,7 @@ export async function finalizeAttempt(attemptId: string) {
   const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, include: { mock: { include: { questions: { include: { section: true }, orderBy: { number: "asc" } } } }, responses: true } });
   if (!att) throw new MockError("Attempt not found.");
   if (att.status === "SUBMITTED") return att;
-  const a = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60);
+  const a = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60, rulesOf(att.mock));
   const submittedAt = new Date(Math.min(Date.now(), att.endsAt.getTime()));
   const moved = await db.mockAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS" }, data: { status: "SUBMITTED", submittedAt, score: a.score, correctCount: a.correct, wrongCount: a.wrong, skippedCount: a.skipped } });
   if (moved.count > 0) {
@@ -95,6 +95,11 @@ export async function finalizeAttempt(attemptId: string) {
     if (u) await alertOwner({ title: `${att.mock.title} finished: ${u.name ?? u.email}`, body: `${who(u)} scored ${a.score} out of ${a.maxScore} (${a.correct} right, ${a.wrong} wrong).`, href: `/admin/students/${att.userId}?tab=mocks`, isDemo: u.isDemo });
   }
   return db.mockAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { mock: { include: { questions: { include: { section: true }, orderBy: { number: "asc" } } } }, responses: true } });
+}
+
+/** The scoring rules of a paper (XAT: General Knowledge scored apart, free skips then a penalty). Undefined for SNAP and CAT. */
+export function rulesOf(mock: { exam: string; lastPartMin: number | null; questions: { section: { name: string } }[] }): ScoringRules | undefined {
+  return mock.lastPartMin ? scoringRules(mock.exam, mock.questions.at(-1)?.section.name ?? null) : undefined;
 }
 
 export const toQInfo = (q: { id: string; number: number; section: { name: string }; topic: string | null; correct: number; marks: number; negative: number; kind?: string; correctText?: string | null }): QInfo => ({ id: q.id, number: q.number, sectionName: q.section.name, topic: q.topic, correct: q.correct, marks: q.marks, negative: q.negative, kind: q.kind === "TITA" ? "TITA" : "MCQ", correctText: q.correctText ?? null });
@@ -147,15 +152,16 @@ export function cleanTita(raw: string | null | undefined): string | null {
 }
 
 /** Which section of a sectional paper is open for this attempt, and is this question allowed to be answered now? */
-function sectionAllows(att: { startedAt: Date; mock: { sectionMin: number | null; sections: { id: string }[] } }, sectionId: string, now = Date.now()): boolean {
-  if (!att.mock.sectionMin) return true;
+function sectionAllows(att: { startedAt: Date; part2At?: Date | null; mock: { sectionMin: number | null; durationMin: number; lastPartMin: number | null; sections: { id: string }[] } }, sectionId: string, now = Date.now()): boolean {
   const idx = att.mock.sections.findIndex((x) => x.id === sectionId);
+  if (att.mock.lastPartMin) return idx >= 0 && canSaveInParts(idx, att.mock.sections.length, att.startedAt.getTime(), att.mock.durationMin, att.mock.lastPartMin, att.part2At?.getTime() ?? null, now, GRACE_MS);
+  if (!att.mock.sectionMin) return true;
   return idx >= 0 && canSaveInSection(idx, att.startedAt.getTime(), att.mock.sectionMin, att.mock.sections.length, now, GRACE_MS);
 }
 
 /** Saves one question's state. Refused once the deadline (plus a few seconds' grace) has passed, and, in a sectional paper, outside the open section. */
 export async function saveResponse(userId: string, attemptId: string, input: SaveInput) {
-  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { id: true, userId: true, status: true, startedAt: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
+  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { id: true, userId: true, status: true, startedAt: true, part2At: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, durationMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
   if (!att || att.userId !== userId) throw new MockError("Attempt not found.");
   if (att.status !== "IN_PROGRESS" || att.endsAt.getTime() + GRACE_MS < Date.now()) throw new MockError("Time is up. The attempt has closed.");
   const q = await db.mockQuestion.findFirst({ where: { id: input.questionId, mockId: att.mockId }, select: { id: true, options: true, kind: true, sectionId: true } });
@@ -179,12 +185,30 @@ export async function saveResponse(userId: string, attemptId: string, input: Sav
 
 /** Adds time spent on a question without touching the answer (used when the student moves away without saving). */
 export async function addTime(userId: string, attemptId: string, questionId: string, timeSecDelta: number) {
-  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { userId: true, status: true, startedAt: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
+  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { userId: true, status: true, startedAt: true, part2At: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, durationMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
   if (!att || att.userId !== userId || att.status !== "IN_PROGRESS" || att.endsAt.getTime() + GRACE_MS < Date.now()) return;
   const q = await db.mockQuestion.findFirst({ where: { id: questionId, mockId: att.mockId }, select: { id: true, sectionId: true } });
   if (!q || !sectionAllows(att, q.sectionId)) return;
   const delta = Math.max(0, Math.min(900, Math.round(timeSecDelta)));
   await db.mockResponse.upsert({ where: { attemptId_questionId: { attemptId, questionId } }, create: { attemptId, questionId, choice: null, marked: false, visited: true, timeSec: delta }, update: { timeSec: { increment: delta } } });
+}
+
+/**
+ * XAT: the student chooses to go on to General Knowledge before Part 1 has run out. Part 1 closes now and the GK clock starts now.
+ * (When they don't, GK opens by itself at the end of Part 1.) Refused when the paper has no last part, or it is already open.
+ */
+export async function startLastPart(userId: string, attemptId: string): Promise<{ remainingMs: number }> {
+  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, include: { mock: { select: { durationMin: true, lastPartMin: true } } } });
+  if (!att || att.userId !== userId) throw new MockError("Attempt not found.");
+  if (att.status !== "IN_PROGRESS") throw new MockError("The attempt has closed.");
+  const last = att.mock.lastPartMin;
+  if (!last) throw new MockError("This paper has no second part.");
+  const now = Date.now();
+  const natural = att.startedAt.getTime() + part1Ms(att.mock.durationMin, last);
+  if (att.part2At || now >= natural) return { remainingMs: Math.max(0, att.endsAt.getTime() - now) }; // already open: nothing to change
+  const endsAt = new Date(now + last * 60_000);
+  await db.mockAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", part2At: null }, data: { part2At: new Date(now), endsAt } });
+  return { remainingMs: last * 60_000 };
 }
 
 export async function recordTabSwitch(userId: string, attemptId: string) {
@@ -198,7 +222,7 @@ export async function submitAttempt(userId: string, attemptId: string) {
 }
 
 export interface ResultView {
-  attemptId: string; mock: { slug: string; title: string; exam: string; isTest: boolean; durationMin: number; sectionMin: number | null }; submittedAt: Date | null; tabSwitches: number;
+  attemptId: string; mock: { slug: string; title: string; exam: string; isTest: boolean; durationMin: number; sectionMin: number | null; lastPartMin: number | null }; submittedAt: Date | null; tabSwitches: number;
   analysis: Analysis;
   questions: { id: string; number: number; sectionName: string; topic: string | null; stem: string; context: unknown; options: string[]; correct: number; kind: "MCQ" | "TITA"; correctText: string | null; explanation: string | null; cohortCorrectPct: number | null; cohortN: number }[];
   cohort: { attempts: number; avgScore: number | null; percentile: number | null };
@@ -213,7 +237,7 @@ export async function loadResult(userId: string, attemptId: string): Promise<Res
     await finalizeAttempt(attemptId);
   }
   const att = await db.mockAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { mock: { include: { questions: { include: { section: true }, orderBy: { number: "asc" } } } }, responses: true } });
-  const analysis = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60);
+  const analysis = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60, rulesOf(att.mock));
   // How everyone else did on each question, once enough people have taken it (never from one or two attempts).
   const others = await db.mockAttempt.findMany({ where: { mockId: att.mockId, status: "SUBMITTED", id: { not: attemptId } }, select: { score: true, responses: { select: { questionId: true, choice: true, answerText: true } } } });
   const key = new Map(att.mock.questions.map((q) => [q.id, q]));
@@ -230,7 +254,7 @@ export async function loadResult(userId: string, attemptId: string): Promise<Res
   }
   const scores = others.map((o) => o.score).filter((s): s is number => s !== null);
   return {
-    attemptId, mock: { slug: att.mock.slug, title: att.mock.title, exam: att.mock.exam, isTest: att.mock.isTest, durationMin: att.mock.durationMin, sectionMin: att.mock.sectionMin }, submittedAt: att.submittedAt, tabSwitches: att.tabSwitches, analysis,
+    attemptId, mock: { slug: att.mock.slug, title: att.mock.title, exam: att.mock.exam, isTest: att.mock.isTest, durationMin: att.mock.durationMin, sectionMin: att.mock.sectionMin, lastPartMin: att.mock.lastPartMin }, submittedAt: att.submittedAt, tabSwitches: att.tabSwitches, analysis,
     questions: att.mock.questions.map((q) => { const t = tally.get(q.id); return { id: q.id, number: q.number, sectionName: q.section.name, topic: q.topic, stem: q.stem, context: q.context, options: q.options, correct: q.correct, kind: q.kind === "TITA" ? ("TITA" as const) : ("MCQ" as const), correctText: q.correctText, explanation: q.explanation, cohortN: t?.n ?? 0, cohortCorrectPct: t && t.n >= MIN_COHORT_FOR_QUESTION_STATS ? Math.round((t.right / t.n) * 100) : null }; }),
     cohort: { attempts: others.length + 1, avgScore: scores.length >= 3 ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null, percentile: att.score === null ? null : percentile(att.score, scores) },
   };

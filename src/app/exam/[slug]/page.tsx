@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { ExamClient, type ExamSection, type SavedState } from "@/components/mocks/exam-client";
 import { ExamEntry } from "@/components/mocks/exam-entry";
 import { nowMs } from "@/lib/datetime";
+import { XAT_FREE_SKIPS, XAT_SKIP_PENALTY } from "@/lib/mock-analysis";
+import { part2StartMs } from "@/lib/mock-sections";
 import { roleHome } from "@/lib/roles";
 import { examAccess, loadExam, type Exam } from "@/server/mocks";
 import { currentUser, requireStudent } from "@/server/session";
@@ -34,14 +36,17 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
   const first = sections[0]?.questions[0];
   const tita = sections.flatMap((s) => s.questions).find((q) => q.kind === "TITA");
 
+  const lastPartMin = mock.lastPartMin;
+  const skipNote = lastPartMin ? `Leaving more than ${XAT_FREE_SKIPS} Part 1 questions unanswered costs ${XAT_SKIP_PENALTY.toFixed(2)} for each one beyond the ${XAT_FREE_SKIPS}.` : undefined;
+
   if (attempt && !preview) {
     const saved: Record<string, SavedState> = {};
     for (const r of attempt.responses) saved[r.questionId] = { choice: r.choice, answer: r.answerText, marked: r.marked, visited: r.visited };
-    return <ExamClient slug={slug} attemptId={attempt.id} title={mock.title} candidate={candidate} durationMin={mock.durationMin} sectionMin={mock.sectionMin} remainingMs={Math.max(0, attempt.endsAt.getTime() - nowMs())} sections={sections} saved={saved} />;
+    return <ExamClient slug={slug} attemptId={attempt.id} title={mock.title} candidate={candidate} durationMin={mock.durationMin} sectionMin={mock.sectionMin} lastPartMin={lastPartMin} part2InMs={lastPartMin ? part2StartMs(attempt.startedAt.getTime(), mock.durationMin, lastPartMin, attempt.part2At?.getTime() ?? null) - nowMs() : 0} skipNote={skipNote} remainingMs={Math.max(0, attempt.endsAt.getTime() - nowMs())} sections={sections} saved={saved} />;
   }
   // Not started: send only the outline (no questions) so nothing is readable before the clock starts.
   return (
-    <ExamEntry slug={slug} title={mock.title} candidate={candidate} durationMin={mock.durationMin} sectionMin={mock.sectionMin} titaNegative={tita ? tita.negative : null} marks={first?.marks ?? 1} negative={first?.negative ?? 0.25}
+    <ExamEntry slug={slug} title={mock.title} candidate={candidate} durationMin={mock.durationMin} sectionMin={mock.sectionMin} lastPartMin={lastPartMin} skipNote={skipNote} titaNegative={tita ? tita.negative : null} marks={first?.marks ?? 1} negative={first?.negative ?? 0.25}
       summary={sections.map((s) => ({ name: s.name, count: s.questions.length }))} previewSections={preview ? sections : undefined} />
   );
 }

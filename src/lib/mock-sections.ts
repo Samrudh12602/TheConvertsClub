@@ -24,3 +24,26 @@ export function canSaveInSection(qSection: number, startedAtMs: number, sectionM
   if (qSection === cur - 1) return nowMs - sectionEndMs(startedAtMs, sectionMin, qSection) <= graceMs;
   return false;
 }
+
+/**
+ * Two-part paper (XAT): the sections before the last share one clock and can be switched freely (Part 1); the last section
+ * (General Knowledge) is a separate, locked part with its own short clock. It opens when Part 1 ends, or sooner if the student
+ * chooses to go on to it. Like the sectional rules above, everything is a function of timestamps, so server and browser agree.
+ */
+export const part1Ms = (durationMin: number, lastPartMin: number) => (durationMin - lastPartMin) * 60_000;
+
+/** When the last part opens: at the end of Part 1, or earlier if the student chose to go on. */
+export function part2StartMs(startedAtMs: number, durationMin: number, lastPartMin: number, part2AtMs: number | null): number {
+  const natural = startedAtMs + part1Ms(durationMin, lastPartMin);
+  return part2AtMs !== null ? Math.min(natural, part2AtMs) : natural;
+}
+
+/** A browser clock can run a moment behind the server's: the last part may be saved to this soon before it opens. */
+const OPEN_SLACK_MS = 3_000;
+
+/** May an answer for a question in section `qSection` be saved now? The last part only once it is open; Part 1 only until it closes (plus a little grace for a save in flight). */
+export function canSaveInParts(qSection: number, sectionCount: number, startedAtMs: number, durationMin: number, lastPartMin: number, part2AtMs: number | null, nowMs: number, graceMs: number): boolean {
+  const p2 = part2StartMs(startedAtMs, durationMin, lastPartMin, part2AtMs);
+  if (qSection === sectionCount - 1) return nowMs >= p2 - OPEN_SLACK_MS;
+  return nowMs <= p2 + graceMs;
+}

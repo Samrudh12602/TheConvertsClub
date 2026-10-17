@@ -13,20 +13,24 @@ interface Props {
   sectionMin?: number | null;
   /** Wrong-answer penalty for a type-in question, when the paper has any (CAT: none). */
   titaNegative?: number | null;
+  /** XAT: minutes of the locked last part (General Knowledge). The sections before it are Part 1. */
+  lastPartMin?: number | null;
+  /** XAT: what leaving too many Part 1 questions blank costs. */
+  skipNote?: string;
   summary: { name: string; count: number }[];
   /** Admin preview only: the paper is sent to the browser only when nothing is being scored. */
   previewSections?: ExamSection[];
 }
 
 /** The instructions page shown before the clock starts. Starting spends one mock credit and begins the server clock. */
-export function ExamEntry({ slug, title, candidate, durationMin, marks, negative, sectionMin = null, titaNegative = null, summary, previewSections }: Props) {
+export function ExamEntry({ slug, title, candidate, durationMin, marks, negative, sectionMin = null, titaNegative = null, lastPartMin = null, skipNote, summary, previewSections }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [agree, setAgree] = useState(false);
 
-  if (previewing && previewSections) return <ExamClient slug={slug} attemptId={null} preview title={title} candidate={candidate} durationMin={durationMin} sectionMin={sectionMin} remainingMs={durationMin * 60_000} sections={previewSections} saved={{}} />;
+  if (previewing && previewSections) return <ExamClient slug={slug} attemptId={null} preview title={title} candidate={candidate} durationMin={durationMin} sectionMin={sectionMin} lastPartMin={null} remainingMs={durationMin * 60_000} sections={previewSections} saved={{}} />;
 
   const begin = async () => {
     // Full screen has to be requested from a click, so it is asked for here, as the exam starts.
@@ -37,6 +41,10 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
     if (r.ok) router.refresh(); else { setBusy(false); toast.error(r.error); }
   };
   const total = summary.reduce((n, s) => n + s.count, 0);
+  const parted = Boolean(lastPartMin);
+  const lastPart = parted ? summary[summary.length - 1] : null;
+  const part1 = parted ? summary.slice(0, -1) : [];
+  const part1Count = part1.reduce((n, s) => n + s.count, 0);
   const li = "mt-2 leading-[1.6]";
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-white text-[#222]" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
@@ -48,8 +56,8 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
             <p className="text-center font-bold">Please read the instructions carefully</p>
             <h2 className="mt-4 font-bold underline">General Instructions:</h2>
             <ol className="ml-8 mt-2 list-decimal">
-              <li className={li}>Total duration of the examination is <b>{Math.floor(durationMin / 60)}:{String(durationMin % 60).padStart(2, "0")}:00</b> hours. There are <b>{total} questions</b> in {summary.length} sections ({summary.map((s) => `${s.name}: ${s.count}`).join(" · ")}). Each question carries <b>{marks}</b> {marks === 1 ? "mark" : "marks"}{sectionMin ? <> and each wrong multiple-choice answer costs <b>{negative}</b> {negative === 1 ? "mark" : "marks"}. {titaNegative === 0 ? " A wrong type-in (TITA) answer costs nothing" : <> A wrong type-in answer costs <b>{titaNegative ?? negative}</b></>}</> : <> and each wrong answer costs <b>{negative}</b> mark</>}. Unanswered questions carry no penalty.</li>
-              <li className={li}>The clock is set at the server. The countdown timer in the top right corner shows the time remaining. When the timer reaches zero, the examination ends by itself and your answers are submitted. You do not need to submit it yourself. {sectionMin ? <>Each section has its own countdown of <b>{sectionMin} minutes</b>. When a section&apos;s time is over it closes by itself and the next section opens: you cannot go back to a section that has closed, and you cannot start a later section early. When the last section ends, the examination is submitted.</> : <>There are no separate time limits for sections.</>}</li>
+              {parted && lastPart ? <li className={li}>Total duration of the examination is <b>{Math.floor(durationMin / 60)}:{String(durationMin % 60).padStart(2, "0")}:00</b> hours. There are <b>{total} questions</b>, each with five options, in two parts. <b>Part 1</b> has {part1Count} questions ({part1.map((s) => `${s.name}: ${s.count}`).join(" · ")}) and <b>Part 2</b> is {lastPart.name} with {lastPart.count} questions. Each question carries <b>{marks}</b> {marks === 1 ? "mark" : "marks"}. In Part 1 each wrong answer costs <b>{negative}</b> mark. {skipNote} In {lastPart.name} there is no negative marking, and its marks are shown separately: they are not part of your Part 1 score.</li> : <li className={li}>Total duration of the examination is <b>{Math.floor(durationMin / 60)}:{String(durationMin % 60).padStart(2, "0")}:00</b> hours. There are <b>{total} questions</b> in {summary.length} sections ({summary.map((s) => `${s.name}: ${s.count}`).join(" · ")}). Each question carries <b>{marks}</b> {marks === 1 ? "mark" : "marks"}{sectionMin ? <> and each wrong multiple-choice answer costs <b>{negative}</b> {negative === 1 ? "mark" : "marks"}. {titaNegative === 0 ? " A wrong type-in (TITA) answer costs nothing" : <> A wrong type-in answer costs <b>{titaNegative ?? negative}</b></>}</> : <> and each wrong answer costs <b>{negative}</b> mark</>}. Unanswered questions carry no penalty.</li>}
+              {parted && lastPart && lastPartMin ? <li className={li}>The clock is set at the server. The countdown timer in the top right corner shows the time remaining. <b>Part 1 runs for {durationMin - lastPartMin} minutes</b> and you can move freely between its sections. When Part 1 ends, {lastPart.name} opens by itself for <b>{lastPartMin} minutes</b> and Part 1 cannot be reopened. If you finish Part 1 early, you can close it from the Submit pop-up and start {lastPart.name} right away. When the timer reaches zero, the examination ends by itself and your answers are submitted. <span className="text-[#d9261c]">This is a mock, so you do not have to sit all {Math.floor(durationMin / 60)} hours: {lastPart.name} is optional, and you can submit at any time. In the real XAT, the full {Math.floor(durationMin / 60)}-hour sitting is compulsory.</span></li> : <li className={li}>The clock is set at the server. The countdown timer in the top right corner shows the time remaining. When the timer reaches zero, the examination ends by itself and your answers are submitted. You do not need to submit it yourself. {sectionMin ? <>Each section has its own countdown of <b>{sectionMin} minutes</b>. When a section&apos;s time is over it closes by itself and the next section opens: you cannot go back to a section that has closed, and you cannot start a later section early. When the last section ends, the examination is submitted.</> : <>There are no separate time limits for sections.</>}</li>}
               <li className={li}>The Question Palette on the right side of the screen shows the status of each question using one of these symbols:
                 <ul className="mt-3 flex flex-col gap-3">
                   <li className="flex items-center gap-3"><PaletteShape state="notVisited" label="1" size={34} />You have not visited the question yet.</li>
@@ -89,10 +97,10 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
             </ol>
             <h2 className="mt-5 font-bold underline">Navigating through sections:</h2>
             <ol className="ml-8 mt-2 list-decimal" start={sectionMin ? 10 : 9}>
-              <li className={li}>Sections are shown on the top bar of the screen. {sectionMin ? "The section that is open is highlighted. Sections that have closed, and sections not yet open, are greyed out." : "Click a section name to see its questions. The section you are viewing is highlighted."}</li>
+              <li className={li}>Sections are shown on the top bar of the screen. {parted ? `Click a section name to see its questions. The section you are viewing is highlighted. ${lastPart?.name} is greyed out until it opens, and Part 1 is greyed out once it has closed.` : sectionMin ? "The section that is open is highlighted. Sections that have closed, and sections not yet open, are greyed out." : "Click a section name to see its questions. The section you are viewing is highlighted."}</li>
               {sectionMin ? <li className={li}>You can move between the questions of the open section at any time. After <b>Save &amp; Next</b> on the last question of a section, you stay on it; the next section opens by itself when the time is over.</li> : <>
               <li className={li}>After you click Save &amp; Next on the last question of a section, you go to the first question of the next section.</li>
-              <li className={li}>You can move between sections and questions at any time during the examination.</li></>}
+              <li className={li}>{parted ? "You can move between sections and questions of Part 1 at any time while Part 1 is open." : "You can move between sections and questions at any time during the examination."}</li></>}
               <li className={li}>The legend above the question palette shows the summary of the section you are viewing.</li>
             </ol>
             <h2 className="mt-5 font-bold underline">Before you begin:</h2>

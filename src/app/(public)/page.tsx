@@ -10,7 +10,7 @@ import { ReferralBanner } from "@/components/site/referral-banner";
 import { Reveal } from "@/components/ui/motion";
 import { getProduct, getProducts } from "@/lib/catalog";
 import { faqs, getPublicMentors, steps } from "@/lib/content";
-import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
+import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
 import { FEATURED_SLUG, priceView } from "@/lib/pricing";
 import { getPolicy } from "@/lib/settings-db";
 import { isMockSlug } from "@/server/student-kind";
@@ -19,13 +19,13 @@ import { isMockSlug } from "@/server/student-kind";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [soon, snapTest, snapFive, snapTen, guideCall, guideStrategy, catPack, catBundle, catTriple] = await Promise.all([gdpiComingSoon(), getProduct("snap-test-mock"), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), getProduct("guidance-call"), getProduct("strategy-call"), getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG)]);
+  const [soon, snapTest, snapFive, snapTen, guideCall, guideStrategy, catPack, catBundle, catTriple, xatPack, snapXat, catXat] = await Promise.all([gdpiComingSoon(), getProduct("snap-test-mock"), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), getProduct("guidance-call"), getProduct("strategy-call"), getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), getProduct(XAT_PACK_SLUG), getProduct(SNAP_XAT_BUNDLE_SLUG), getProduct(CAT_XAT_BUNDLE_SLUG)]);
   const snap = { test: snapTest, five: snapFive, ten: snapTen };
   const cat = { pack: catPack, bundle: catBundle, triple: catTriple };
   if (soon) {
-    // The front page while interview prep is "coming soon": mocks (CAT, SNAP, XAT soon), one-to-one calls, and a coming-soon note.
+    // The front page while interview prep is "coming soon": mocks (CAT, SNAP and XAT), one-to-one calls, and a coming-soon note.
     const { mocks } = await listMocksFor(null);
-    const d: HomeData = { snapTest, snapFive, snapTen, catPack, bundle: catBundle, triple: catTriple, guidance: guideCall, strategy: guideStrategy, live: { snap: mocks.filter((m) => m.exam === "SNAP" && !m.isTest && m.released).length, cat: mocks.filter((m) => m.exam === "CAT" && m.released).length } };
+    const d: HomeData = { snapTest, snapFive, snapTen, catPack, bundle: catBundle, triple: catTriple, xatPack, snapXat, catXat, guidance: guideCall, strategy: guideStrategy, live: { snap: mocks.filter((m) => m.exam === "SNAP" && !m.isTest && m.released).length, cat: mocks.filter((m) => m.exam === "CAT" && m.released).length, xat: mocks.filter((m) => m.exam === "XAT" && m.released).length } };
     return (
       <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5 sm:gap-12">
         <HomeHero d={d} />

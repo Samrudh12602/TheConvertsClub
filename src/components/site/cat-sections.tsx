@@ -119,7 +119,7 @@ export function CatPacks({ p }: { p: CatProducts }) {
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))" }}>
         {p.pack && <Reveal><PackCard product={p.pack} label="CAT" tone="light" perMock={per(p.pack, CAT_SERIES_TOTAL)} bullets={[`${CAT_SERIES_TOTAL} full-length CAT mocks, 68 questions each`, "Three timed sections, MCQ and type-in answers", "Instant analysis, solutions and a PDF for each", "Section, topic and time breakdown"]} note="Mocks open one after another; your credits work on any live mock." /></Reveal>}
         {p.bundle && <Reveal delay={80}><PackCard product={p.bundle} label={`${BUNDLE_COUNT} mocks`} tone="light" perMock={per(p.bundle, BUNDLE_COUNT)} bullets={[`${SNAP_SERIES_COUNT} SNAP mocks and ${CAT_SERIES_TOTAL} CAT mocks`, "The real screen for both exams", "Instant analysis, solutions and a PDF for each", "SNAP and CAT credits kept separate"]} note="For anyone sitting both exams." /></Reveal>}
-        {p.triple && <Reveal delay={160}><PackCard product={p.triple} label={`Best value · ${TRIPLE_COUNT} mocks`} tone="dark" perMock={per(p.triple, TRIPLE_COUNT)} bullets={[`SNAP ${SNAP_SERIES_COUNT} · CAT ${CAT_SERIES_TOTAL} · XAT ${XAT_SERIES_TOTAL}`, "XAT mocks open in your account as soon as they are released", "Instant analysis, solutions and a PDF for each", "All three exams, one price"]} note="XAT mocks are coming soon." /></Reveal>}
+        {p.triple && <Reveal delay={160}><PackCard product={p.triple} label={`Best value · ${TRIPLE_COUNT} mocks`} tone="dark" perMock={per(p.triple, TRIPLE_COUNT)} bullets={[`SNAP ${SNAP_SERIES_COUNT} · CAT ${CAT_SERIES_TOTAL} · XAT ${XAT_SERIES_TOTAL}`, "All three on the real exam screen", "Instant analysis, solutions and a PDF for each", "All three exams, one price"]} note="The lowest price per mock." /></Reveal>}
       </div>
     </section>
   );
@@ -163,7 +163,7 @@ export function CatHow() {
 }
 
 /**
- * The front-page marketing for the bundles: CAT + SNAP, and the SNAP + CAT + XAT pack (XAT mocks coming soon). Shown on the home page
+ * The front-page marketing for the bundles: CAT + SNAP, and the SNAP + CAT + XAT pack. Shown on the home page
  * under the SNAP packs.
  */
 export function CatBundleBand({ p }: { p: CatProducts }) {
@@ -175,9 +175,9 @@ export function CatBundleBand({ p }: { p: CatProducts }) {
         <span aria-hidden className="absolute -bottom-20 left-1/3 size-56 rounded-full bg-gold/15 blur-3xl" />
         <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <p className="type-eyebrow text-gold">CAT 2026 · SNAP 2026 · XAT coming soon</p>
+            <p className="type-eyebrow text-gold">CAT 2026 · SNAP 2026 · XAT 2027</p>
             <h2 id="cat-bundle" className="mt-2 font-display text-[28px] font-bold leading-[1.12] sm:text-[34px]">Sitting more than one exam? Take them together.</h2>
-            <p className="mt-3 max-w-[54ch] text-[14px] leading-[1.7] text-dark-soft">{CAT_SERIES_TOTAL} CAT mocks in three auto-switching sections of 40 minutes, {SNAP_SERIES_COUNT} SNAP mocks on the real SNAP screen, and {XAT_SERIES_TOTAL} XAT mocks (with the Decision Making section) on the way. Every one ends with the analysis of what went wrong.</p>
+            <p className="mt-3 max-w-[54ch] text-[14px] leading-[1.7] text-dark-soft">{CAT_SERIES_TOTAL} CAT mocks in three auto-switching sections of 40 minutes, {SNAP_SERIES_COUNT} SNAP mocks on the real SNAP screen, and {XAT_SERIES_TOTAL} XAT mocks with the Decision Making section. Every one ends with the analysis of what went wrong.</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {p.triple && <ButtonLink href={buyHref(p.triple)} variant="onDark" size="lg" data-track="cat_band_triple">Get all three · {rupees(p.triple)} <ArrowRight className="size-4" /></ButtonLink>}
               <ButtonLink href="/cat-mocks" variant="secondary" size="lg" className="border-white/20 bg-white/10 text-surface hover:bg-white/15 hover:text-surface" data-track="cat_band_open">See the CAT mocks</ButtonLink>

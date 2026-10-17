@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BarChart3, CheckCircle2, Clock, FileCheck2, Lock, Play } from "lucide-react";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, Kpi, KpiGrid, Panel, StatusPill } from "@/components/portal/ui";
-import { CatOffers, SnapAddonOffers } from "@/components/student/cat-offers";
+import { CatOffers, SnapAddonOffers, XatOffers } from "@/components/student/cat-offers";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { ButtonLink } from "@/components/ui/button";
 import { fmtWhen } from "@/lib/format";
@@ -27,14 +27,15 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
     return (
       <PortalPage width="max-w-[980px]">
         <SnapOffers user={user} title="Pick a plan and take your first mock" lead="A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went." />
-        <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Or take the SNAP + CAT bundle and get 20 mocks." />
+        <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Or take a bundle and save." />
+        <XatOffers user={user} title="Preparing for XAT? Take the XAT mocks" lead="The real XAT shape: 95 questions in 3 hours, with Decision Making and General Knowledge. Or take a bundle and save." />
       </PortalPage>
     );
   }
   const cat = exam === "CAT";
   const xat = exam === "XAT";
   // The one-per-person test mock is listed only to someone who can take it, has taken it, or is about to be offered it: never as a dead end.
-  const mocks = all.filter((m) => m.exam === exam && !(m.isTest && !m.attempt && !m.canStart && (standing.five || standing.ten || standing.upgraded || holdings.cat)));
+  const mocks = all.filter((m) => m.exam === exam && !(m.isTest && !m.attempt && !m.canStart && (standing.five || standing.ten || standing.upgraded || holdings.cat || holdings.xat)));
   const done = mocks.filter((m) => m.attempt?.status === "SUBMITTED");
   const scores = done.map((m) => m.attempt!.score).filter((s): s is number => s !== null);
   const best = scores.length ? Math.max(...scores) : null;
@@ -50,7 +51,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
       <KpiGrid>
         <Kpi label="Mocks left" value={xat ? balances.xat : cat ? balances.cat : balances.series + balances.test} note={xat ? "XAT credits" : cat ? "CAT credits" : `${balances.series} series · ${balances.test} test`} icon={<FileCheck2 />} accent="oxblood" />
         <Kpi label="Taken" value={done.length} note="Analysis ready" icon={<CheckCircle2 />} accent="teal" />
-        <Kpi label="Best score" value={best !== null ? best.toFixed(2).replace(/\.00$/, "") : "—"} note={cat ? "Out of 204" : xat ? "XAT" : "Out of 60"} icon={<BarChart3 />} accent="gold" />
+        <Kpi label="Best score" value={best !== null ? best.toFixed(2).replace(/\.00$/, "") : "—"} note={cat ? "Out of 204" : xat ? "Part 1, out of 75" : "Out of 60"} icon={<BarChart3 />} accent="gold" />
         <Kpi label="Live now" value={mocks.filter((m) => m.released).length} note={`${mocks.length} published`} icon={<Play />} accent="indigo" />
       </KpiGrid>
 
@@ -64,7 +65,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
                   <span className={`flex size-11 flex-none items-center justify-center rounded-xl ${a?.status === "SUBMITTED" ? "bg-teal-tint text-teal" : "bg-oxblood-tint text-oxblood"}`}>{a?.status === "SUBMITTED" ? <CheckCircle2 className="size-5" aria-hidden /> : !m.released ? <Lock className="size-5" aria-hidden /> : <FileCheck2 className="size-5" aria-hidden />}</span>
                   <div className="min-w-[200px] flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-ink">{m.title}{m.isTest && <StatusPill tone="amber">Test mock</StatusPill>}</p>
-                    <p className="mt-0.5 text-[12px] leading-[1.5] text-ink-faint">{m.questions} questions · {m.durationMin} minutes · {m.sections.length} sections{m.sectionMin ? ` of ${m.sectionMin} minutes each` : ""}</p>
+                    <p className="mt-0.5 text-[12px] leading-[1.5] text-ink-faint">{m.questions} questions · {m.durationMin} minutes · {m.sections.length} sections{m.sectionMin ? ` of ${m.sectionMin} minutes each` : ""}{m.lastPartMin ? `, the last (${m.sections.at(-1)}) is ${m.lastPartMin} minutes and optional` : ""}</p>
                   </div>
                   {a?.status === "SUBMITTED" ? (
                     <><span className="tnum rounded-lg bg-surface px-3 py-2 font-display text-[16px] font-bold text-ink">{a.score?.toFixed(2).replace(/\.00$/, "")}</span><ButtonLink href={`/student/mocks/${a.id}`} variant="secondary">View analysis <ArrowRight className="size-4" aria-hidden /></ButtonLink></>
@@ -75,7 +76,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
                   ) : m.canStart ? (
                     <OpenExamButton slug={m.slug}><Play className="size-4" aria-hidden />Start the mock</OpenExamButton>
                   ) : (
-                    <span className="text-[12px] font-medium text-ink-muted">{cat ? "Buy the CAT pack below to take it" : m.isTest ? "Buy the test mock below" : "Buy a pack below to take it"}</span>
+                    <span className="text-[12px] font-medium text-ink-muted">{xat ? "Buy the XAT pack below to take it" : cat ? "Buy the CAT pack below to take it" : m.isTest ? "Buy the test mock below" : "Buy a pack below to take it"}</span>
                   )}
                 </li>
               );
@@ -84,12 +85,21 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
         )}
       </Panel>
 
-      {xat ? null : cat ? (
-        <SnapAddonOffers user={user} />
+      {xat ? (
+        <>
+          <SnapAddonOffers user={user} />
+          <CatOffers user={user} title="Preparing for CAT too?" />
+        </>
+      ) : cat ? (
+        <>
+          <SnapAddonOffers user={user} />
+          <XatOffers user={user} title="Preparing for XAT too?" />
+        </>
       ) : (
         <>
-          {!(holdings.cat && !holdings.snap) && <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />}
+          {!((holdings.cat || holdings.xat) && !holdings.snap) && <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />}
           <CatOffers user={user} title="Preparing for CAT too?" />
+          <XatOffers user={user} title="Preparing for XAT too?" />
         </>
       )}
       <p className="text-[11.5px] text-ink-faint">Each mock can be taken once, in one sitting, on a laptop or desktop. <Link href="/student/help" className="underline">Need help?</Link></p>

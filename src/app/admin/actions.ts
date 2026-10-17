@@ -571,7 +571,7 @@ export async function setMockStatusAction(input: unknown): Promise<Result> {
 
 const MAX_DOCX_BYTES = 20 * 1024 * 1024;
 const refreshMocks = () => { for (const p of ["/admin/mocks", "/mocks", "/cat-mocks", "/student/mocks", "/student", "/"]) revalidatePath(p); };
-const examOf = (v: unknown): "SNAP" | "CAT" => (v === "CAT" ? "CAT" : "SNAP");
+const examOf = (v: unknown): "SNAP" | "CAT" | "XAT" => (v === "CAT" ? "CAT" : v === "XAT" ? "XAT" : "SNAP");
 
 async function readPaper(fd: FormData): Promise<ParsedMock> {
   const f = fd.get("file");
@@ -613,7 +613,7 @@ const newMockSchema = z.object({
   title: z.string().trim().min(2).max(120), slug: z.string().trim().max(60).optional(), description: z.string().trim().max(400).optional(),
   durationMin: z.coerce.number().int().min(5).max(300), sortOrder: z.coerce.number().int().min(0).max(999), isTest: z.enum(["true", "false"]).transform((v) => v === "true"),
   marks: z.coerce.number().min(0.25).max(10), negative: z.coerce.number().min(0).max(10),
-  exam: z.enum(["SNAP", "CAT"]).default("SNAP"), sectionMin: z.coerce.number().int().min(5).max(120).optional(), titaNegative: z.coerce.number().min(0).max(10).optional(),
+  exam: z.enum(["SNAP", "CAT", "XAT"]).default("SNAP"), sectionMin: z.coerce.number().int().min(5).max(120).optional(), lastPartMin: z.coerce.number().int().min(2).max(60).optional(), titaNegative: z.coerce.number().min(0).max(10).optional(),
   publish: z.enum(["draft", "now", "schedule"]), releaseAt: z.string().max(40).optional(),
 });
 
@@ -626,7 +626,7 @@ export async function createMockFromPaperAction(fd: FormData): Promise<Result> {
     let releaseAt: Date | null = null;
     if (p.publish === "schedule") { releaseAt = p.releaseAt ? new Date(p.releaseAt) : null; if (!releaseAt || Number.isNaN(releaseAt.getTime())) throw new AdminError("Pick the date and time the mock should open."); }
     const slug = slugify(p.slug || p.title);
-    const mock = await createMockFromParsed(paper, { slug, title: p.title, description: p.description || null, durationMin: p.durationMin, isTest: p.isTest, sortOrder: p.sortOrder, status: p.publish === "draft" ? "DRAFT" : "PUBLISHED", releaseAt, marks: p.marks, negative: p.negative, exam: p.exam, sectionMin: p.exam === "CAT" ? (p.sectionMin ?? 40) : null, titaNegative: p.exam === "CAT" ? (p.titaNegative ?? 0) : undefined });
+    const mock = await createMockFromParsed(paper, { slug, title: p.title, description: p.description || null, durationMin: p.durationMin, isTest: p.isTest, sortOrder: p.sortOrder, status: p.publish === "draft" ? "DRAFT" : "PUBLISHED", releaseAt, marks: p.marks, negative: p.negative, exam: p.exam, sectionMin: p.exam === "CAT" ? (p.sectionMin ?? 40) : null, lastPartMin: p.exam === "XAT" ? (p.lastPartMin ?? 10) : null, titaNegative: p.exam === "CAT" ? (p.titaNegative ?? 0) : undefined });
     await audit({ actorId: actor.id, action: "mock.create", entity: "Mock", entityId: mock.id, after: { slug, title: p.title, questions: paper.total, publish: p.publish } });
     refreshMocks();
     return { ok: true, message: p.publish === "draft" ? `“${p.title}” is saved as a draft with ${paper.total} questions. Preview it, then publish.` : p.publish === "now" ? `“${p.title}” is live with ${paper.total} questions.` : `“${p.title}” is scheduled with ${paper.total} questions.` };

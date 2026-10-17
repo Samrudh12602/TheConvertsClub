@@ -1,21 +1,31 @@
-/** The CAT mock range, the XAT range (coming soon) and the bundles. Prices live in the product table (Admin > Products); these are only the slugs and the exam's facts. */
+/** The CAT mock range, the XAT range and the bundles. Prices live in the product table (Admin > Products); these are only the slugs and the exam's facts. */
 export const CAT_TEN_SLUG = "cat-mocks-10";
 /** SNAP and CAT mocks together. Starts with "snap-" so it counts as a SNAP purchase too. */
 export const CAT_BUNDLE_SLUG = "snap-cat-bundle";
-/** SNAP, CAT and XAT mocks together: the XAT ones are credits that open when the XAT mocks are released. */
+/** SNAP, CAT and XAT mocks together. */
 export const TRIPLE_SLUG = "snap-cat-xat-bundle";
+/** The 15 XAT mocks on their own. */
+export const XAT_PACK_SLUG = "xat-mocks-15";
+/** SNAP and XAT mocks together. Starts with "snap-" so it counts as a SNAP purchase too. */
+export const SNAP_XAT_BUNDLE_SLUG = "snap-xat-bundle";
+/** CAT and XAT mocks together. Starts with "cat-" so it counts as a CAT purchase too. */
+export const CAT_XAT_BUNDLE_SLUG = "cat-xat-bundle";
 /** How many mocks each exam's pack holds. The packs' credits in the product table must match. */
 export const SNAP_SERIES_COUNT = 10;
 export const CAT_SERIES_TOTAL = 15;
 export const XAT_SERIES_TOTAL = 15;
 export const BUNDLE_COUNT = SNAP_SERIES_COUNT + CAT_SERIES_TOTAL;
 export const TRIPLE_COUNT = SNAP_SERIES_COUNT + CAT_SERIES_TOTAL + XAT_SERIES_TOTAL;
+export const SNAP_XAT_COUNT = SNAP_SERIES_COUNT + XAT_SERIES_TOTAL;
+export const CAT_XAT_COUNT = CAT_SERIES_TOTAL + XAT_SERIES_TOTAL;
 /** The same CAT mocks at the returning-student price, sold only to someone who already has SNAP mocks and no CAT. */
 export const CAT_ADDON_SLUG = "cat-addon-10";
 /** SNAP mocks at the returning-student price, sold only to someone who has CAT mocks and no SNAP: 10 of them, or 5. */
 export const SNAP_ADDON_TEN_SLUG = "snap-addon-10";
 export const SNAP_ADDON_FIVE_SLUG = "snap-addon-5";
-export const ADDON_SLUGS = [CAT_ADDON_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG] as const;
+/** The XAT mocks at the returning-student price, sold only to someone who already has SNAP and/or CAT mocks and no XAT. */
+export const XAT_ADDON_SLUG = "xat-addon-15";
+export const ADDON_SLUGS = [CAT_ADDON_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_ADDON_FIVE_SLUG, XAT_ADDON_SLUG] as const;
 
 /** The real CAT's shape, which these mocks follow exactly. */
 export const CAT_FACTS = {
@@ -27,7 +37,17 @@ export const CAT_FACTS = {
   ],
 } as const;
 
-export const isCatProduct = (slug: string) => slug === CAT_TEN_SLUG || slug === CAT_BUNDLE_SLUG || slug === CAT_ADDON_SLUG || slug === TRIPLE_SLUG;
+export const isCatProduct = (slug: string) => slug === CAT_TEN_SLUG || slug === CAT_BUNDLE_SLUG || slug === CAT_ADDON_SLUG || slug === TRIPLE_SLUG || slug === CAT_XAT_BUNDLE_SLUG;
+export const isXatProduct = (slug: string) => slug === XAT_PACK_SLUG || slug === XAT_ADDON_SLUG || slug === SNAP_XAT_BUNDLE_SLUG || slug === CAT_XAT_BUNDLE_SLUG || slug === TRIPLE_SLUG;
 
-/** XAT: the Xavier Aptitude Test, with its Decision Making section. */
-export const XAT_FACTS = { name: "XAT", full: "Xavier Aptitude Test", sectionNote: "with the Decision Making section", mocks: XAT_SERIES_TOTAL } as const;
+/** XAT: the Xavier Aptitude Test, with its Decision Making section. Part 1 is three sections on one clock; General Knowledge is a separate last part. */
+export const XAT_FACTS = {
+  name: "XAT", full: "Xavier Aptitude Test", sectionNote: "with the Decision Making section", mocks: XAT_SERIES_TOTAL,
+  questions: 95, minutes: 180, part1Min: 170, gkMin: 10, part1Questions: 75, marks: 75, mcq: "+1 / −0.25", freeSkips: 8, skipPenalty: "0.10",
+  sections: [
+    { short: "VALR", name: "Verbal Ability & Logical Reasoning", questions: 26 },
+    { short: "DM", name: "Decision Making", questions: 21 },
+    { short: "QA & DI", name: "Quantitative Aptitude & Data Interpretation", questions: 28 },
+    { short: "GK", name: "General Knowledge", questions: 20 },
+  ],
+} as const;

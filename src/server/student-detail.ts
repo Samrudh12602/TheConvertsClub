@@ -1,7 +1,7 @@
 import type { db as Db } from "@/lib/db";
 import { analyse } from "@/lib/mock-analysis";
 import { summariseProgress, type FinishedAttempt } from "@/lib/student-progress";
-import { toQInfo, toRInfo } from "@/server/mocks";
+import { rulesOf, toQInfo, toRInfo } from "@/server/mocks";
 
 type Client = typeof Db;
 
@@ -26,7 +26,7 @@ export async function loadStudentMocks(db: Client, userId: string) {
     const base = { mockId: m.id, title: m.title, isTest: m.isTest, durationMin: m.durationMin };
     if (!att) return { ...base, state: "not-started" as const };
     if (att.status !== "SUBMITTED") return { ...base, state: "in-progress" as const, attemptId: att.id, startedAt: att.startedAt.toISOString(), endsAt: att.endsAt.toISOString() };
-    const a = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60);
+    const a = analyse(att.mock.questions.map(toQInfo), att.responses.map(toRInfo), att.mock.durationMin * 60, rulesOf(att.mock));
     finished.push({ attemptId: att.id, title: m.title, isTest: m.isTest, at: (att.submittedAt ?? att.startedAt).toISOString(), analysis: a });
     return {
       ...base, state: "finished" as const, attemptId: att.id, startedAt: att.startedAt.toISOString(), submittedAt: att.submittedAt?.toISOString(),

@@ -4,11 +4,11 @@ import { STUDENT_MODE_COOKIE, parseModeCookie } from "@/lib/student-mode";
 
 /** SNAP mock products are sold as `snap-…`. Everything else is part of the GDPI prep offering. */
 export const isSnapSlug = (slug: string) => slug.startsWith("snap-");
-/** SNAP and CAT mock products (and the SNAP + CAT bundle): everything sold as full-length mocks rather than interview prep. */
-export const isMockSlug = (slug: string) => slug.startsWith("snap-") || slug.startsWith("cat-");
+/** SNAP, CAT and XAT mock products (and the bundles): everything sold as full-length mocks rather than interview prep. */
+export const isMockSlug = (slug: string) => slug.startsWith("snap-") || slug.startsWith("cat-") || slug.startsWith("xat-");
 /** Prisma filter for "a mock product" and its opposite. */
-export const MOCK_PRODUCT = { OR: [{ slug: { startsWith: "snap-" } }, { slug: { startsWith: "cat-" } }] };
-export const NOT_MOCK_PRODUCT = { AND: [{ slug: { not: { startsWith: "snap-" } } }, { slug: { not: { startsWith: "cat-" } } }] };
+export const MOCK_PRODUCT = { OR: [{ slug: { startsWith: "snap-" } }, { slug: { startsWith: "cat-" } }, { slug: { startsWith: "xat-" } }] };
+export const NOT_MOCK_PRODUCT = { AND: [{ slug: { not: { startsWith: "snap-" } } }, { slug: { not: { startsWith: "cat-" } } }, { slug: { not: { startsWith: "xat-" } } }] };
 
 /**
  * True when the student bought anything from the GDPI prep offering. Someone who only bought SNAP mocks has no use for the

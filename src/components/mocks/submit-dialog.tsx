@@ -6,7 +6,13 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
 export interface SubmitSection { name: string; total: number; answered: number; marked: number; notAnswered: number; notVisited: number }
-interface Props { open: boolean; onClose: () => void; onSubmit: () => void; busy: boolean; sections: SubmitSection[]; timeLeft: string; secondsLeft: number }
+interface Props {
+  open: boolean; onClose: () => void; onSubmit: () => void; busy: boolean; sections: SubmitSection[]; timeLeft: string; secondsLeft: number;
+  /** XAT: what leaving questions blank costs, in place of "no penalty". */
+  skipNote?: string;
+  /** XAT, during Part 1: the choice to close Part 1 now and go on to the locked last part. */
+  gk?: { name: string; minutes: number; busy: boolean; onGo: () => void };
+}
 
 const TILES = [
   { key: "answered", label: "Answered", bar: "bg-[#3f9a2b]", tile: "bg-[#e9f6e4] text-[#2d7a1c]" },
@@ -16,7 +22,7 @@ const TILES = [
 ] as const;
 
 /** The confirm-before-you-submit pop-up: one glance at how complete the paper is, with a warning only when something is left. */
-export function SubmitDialog({ open, onClose, onSubmit, busy, sections, timeLeft, secondsLeft }: Props) {
+export function SubmitDialog({ open, onClose, onSubmit, busy, sections, timeLeft, secondsLeft, skipNote, gk }: Props) {
   // "For review" here means flagged-but-unanswered, so the four tiles add up to the paper.
   const sum = (k: keyof SubmitSection) => sections.reduce((n, s) => n + (s[k] as number), 0);
   const totals = { answered: sum("answered"), marked: sum("marked"), notAnswered: sum("notAnswered"), notVisited: sum("notVisited") };
@@ -53,12 +59,18 @@ export function SubmitDialog({ open, onClose, onSubmit, busy, sections, timeLeft
       {unfinished > 0 ? (
         <div className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-[#f0d9a8] bg-[#fdf6e3] px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#7a5410]">
           <AlertTriangle className="mt-0.5 size-4 flex-none" aria-hidden />
-          <p>{totals.notAnswered + totals.notVisited > 0 ? <><b>{totals.notAnswered + totals.notVisited} question{totals.notAnswered + totals.notVisited === 1 ? " has" : "s have"} no answer.</b> They score 0 with no penalty.</> : null}{totals.marked > 0 ? <> <Flag className="inline size-3.5 align-[-2px]" aria-hidden /> {totals.marked} marked for review {totals.marked === 1 ? "has" : "have"} no answer yet.</> : null}</p>
+          <p>{totals.notAnswered + totals.notVisited > 0 ? <><b>{totals.notAnswered + totals.notVisited} question{totals.notAnswered + totals.notVisited === 1 ? " has" : "s have"} no answer.</b> {skipNote ?? "They score 0 with no penalty."}</> : null}{totals.marked > 0 ? <> <Flag className="inline size-3.5 align-[-2px]" aria-hidden /> {totals.marked} marked for review {totals.marked === 1 ? "has" : "have"} no answer yet.</> : null}</p>
         </div>
       ) : (
         <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#c8e4bf] bg-[#eef8ea] px-3.5 py-3 text-[12.5px] font-medium text-[#2d7a1c]"><CheckCircle2 className="size-4 flex-none" aria-hidden />Every question has an answer.</div>
       )}
 
+      {gk && (
+        <div className="mt-4 rounded-xl border border-[#c9d9ee] bg-[#eef4fb] px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#2f4f7a]">
+          <p><b>Want to attempt {gk.name} too?</b> It is a separate {gk.minutes}-minute part. Going on closes Part 1 for good and starts the {gk.minutes}-minute clock now. If you submit instead, {gk.name} is skipped.</p>
+          <button type="button" onClick={gk.onGo} disabled={busy || gk.busy} className="mt-2.5 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#3a78b8] px-4 text-[13px] font-semibold text-white hover:bg-[#2f6aa6] disabled:opacity-60">{gk.busy ? "Opening…" : `Close Part 1 and start ${gk.name}`}</button>
+        </div>
+      )}
       <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={busy} autoFocus><ArrowLeft className="size-4" aria-hidden />Go back to the exam</Button>
         <button type="button" onClick={onSubmit} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#3f9a2b] to-[#2d7a1c] px-5 text-[13px] font-semibold leading-none text-white shadow-card transition hover:brightness-110 disabled:opacity-60"><Send className="size-4" aria-hidden />{busy ? "Submitting…" : "Submit and see my analysis"}</button>

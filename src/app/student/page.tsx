@@ -20,7 +20,7 @@ import { isSinglePiStudent } from "@/server/eligibility";
 import { listMocksFor } from "@/server/mocks";
 import { holdingsFor } from "@/server/snap-offers";
 import { gdpiComingSoon } from "@/server/site-mode";
-import { studentStage } from "@/server/student-kind";
+import { NOT_MOCK_PRODUCT, studentStage } from "@/server/student-kind";
 import { CatOffers, SnapAddonOffers } from "@/components/student/cat-offers";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { GuidanceCard } from "@/components/student/guidance-card";
@@ -41,7 +41,7 @@ export default async function StudentDashboard() {
   }
   if (!user.studentProfile?.onboardedAt && (user.studentProfile?.onboardingStep ?? 0) === 0) {
     // Only a GDPI purchase needs the interview-prep onboarding; someone who only bought SNAP mocks doesn't.
-    const bought = await db.enrollment.count({ where: { userId: user.id, product: { slug: { not: { startsWith: "snap-" } } } } });
+    const bought = await db.enrollment.count({ where: { userId: user.id, product: NOT_MOCK_PRODUCT } });
     if (bought) redirect("/student/onboarding");
   }
   const now = new Date();

@@ -72,6 +72,25 @@ export function classifyMiss(outcome: Outcome, r: RInfo | undefined, pace: numbe
 export interface Bucket { total: number; correct: number; wrong: number; skipped: number; score: number; timeSec: number; maxScore: number }
 const empty = (): Bucket => ({ total: 0, correct: 0, wrong: 0, skipped: 0, score: 0, timeSec: 0, maxScore: 0 });
 
+/** XAT-style rules on top of per-question marking. */
+export interface ScoringRules {
+  /** Sections scored apart from the main score and left out of it (XAT General Knowledge: not in the percentile). */
+  separateSections?: string[];
+  /** How many main-score questions may be left unanswered without penalty, then the penalty for each further one (XAT: 8, then 0.10). */
+  freeSkips?: number; skipPenalty?: number;
+}
+
+/** XAT: this many Part 1 questions may be left unanswered for free; each one beyond costs the penalty. */
+export const XAT_FREE_SKIPS = 8;
+export const XAT_SKIP_PENALTY = 0.1;
+
+/** The rules a paper is scored by. Only XAT has any; its last section is the General Knowledge part, scored apart. */
+export function scoringRules(exam: string, lastSectionName: string | null): ScoringRules | undefined {
+  return exam === "XAT" && lastSectionName ? { separateSections: [lastSectionName], freeSkips: XAT_FREE_SKIPS, skipPenalty: XAT_SKIP_PENALTY } : undefined;
+}
+
+export interface SeparatePart { name: string; score: number; maxScore: number; correct: number; wrong: number; skipped: number; total: number }
+
 export interface Analysis {
   score: number; maxScore: number; correct: number; wrong: number; skipped: number; attempted: number; accuracy: number; attemptRate: number;
   negativeLost: number; timeUsedSec: number;
@@ -80,9 +99,13 @@ export interface Analysis {
   misses: Record<MissKind, number[]>;
   /** Marks you would have kept by leaving the lowest-confidence wrong answers (fast or flip-flopped ones) blank. */
   avoidableNegative: number;
+  /** Marks lost for leaving more than the free number of questions unanswered (XAT). Already taken off `score`. */
+  skipPenalty: number; freeSkips: number | null;
+  /** Sections scored apart (XAT General Knowledge): their marks are not in `score`. */
+  separate: SeparatePart[];
 }
 
-export function analyse(qs: QInfo[], rs: RInfo[], durationSec: number): Analysis {
+export function analyse(qs: QInfo[], rs: RInfo[], durationSec: number, rules?: ScoringRules): Analysis {
   const byQ = new Map(rs.map((r) => [r.questionId, r]));
   const pace = paceSec(durationSec, qs.length);
   const results: QResult[] = qs.map((q) => {
@@ -102,20 +125,30 @@ export function analyse(qs: QInfo[], rs: RInfo[], durationSec: number): Analysis
   for (const x of results) { if (!sec.has(x.sectionName)) order.push(x.sectionName); add(sec, x.sectionName, x); add(top, x.topic ?? x.sectionName, x); add(area, areaFor(x.topic, x.sectionName), x); }
   const misses = { rushed: [], sink: [], "second-guess": [], approach: [], "never-reached": [], "long-skip": [], "chose-skip": [] } as Record<MissKind, number[]>;
   for (const x of results) if (x.miss) misses[x.miss].push(x.number);
-  const correct = results.filter((x) => x.outcome === "correct").length;
-  const wrong = results.filter((x) => x.outcome === "wrong").length;
+  const apart = new Set(rules?.separateSections ?? []);
+  const main = results.filter((x) => !apart.has(x.sectionName));
+  const correct = main.filter((x) => x.outcome === "correct").length;
+  const wrong = main.filter((x) => x.outcome === "wrong").length;
   const attempted = correct + wrong;
-  const score = Math.round(results.reduce((n, x) => n + x.marksEarned, 0) * 100) / 100;
-  const negativeLost = Math.round(results.filter((x) => x.outcome === "wrong").reduce((n, x) => n + x.negative, 0) * 100) / 100;
-  const avoidable = results.filter((x) => x.outcome === "wrong" && (x.miss === "rushed" || x.miss === "second-guess")).reduce((n, x) => n + x.negative, 0);
+  const skippedMain = main.length - attempted;
+  const freeSkips = rules?.freeSkips ?? null;
+  const skipPenalty = freeSkips !== null && rules?.skipPenalty ? Math.round(Math.max(0, skippedMain - freeSkips) * rules.skipPenalty * 100) / 100 : 0;
+  const score = Math.round((main.reduce((n, x) => n + x.marksEarned, 0) - skipPenalty) * 100) / 100;
+  const negativeLost = Math.round(main.filter((x) => x.outcome === "wrong").reduce((n, x) => n + x.negative, 0) * 100) / 100;
+  const avoidable = main.filter((x) => x.outcome === "wrong" && (x.miss === "rushed" || x.miss === "second-guess")).reduce((n, x) => n + x.negative, 0);
+  const separate: SeparatePart[] = [...apart].map((name) => {
+    const xs = results.filter((x) => x.sectionName === name);
+    const c = xs.filter((x) => x.outcome === "correct").length, w = xs.filter((x) => x.outcome === "wrong").length;
+    return { name, score: Math.round(xs.reduce((n, x) => n + x.marksEarned, 0) * 100) / 100, maxScore: xs.reduce((n, x) => n + x.marks, 0), correct: c, wrong: w, skipped: xs.length - c - w, total: xs.length };
+  }).filter((p) => p.total > 0);
   return {
-    score, maxScore: results.reduce((n, x) => n + x.marks, 0), correct, wrong, skipped: results.length - attempted, attempted,
-    accuracy: attempted ? Math.round((correct / attempted) * 1000) / 10 : 0, attemptRate: results.length ? Math.round((attempted / results.length) * 1000) / 10 : 0,
+    score, maxScore: main.reduce((n, x) => n + x.marks, 0), correct, wrong, skipped: skippedMain, attempted,
+    accuracy: attempted ? Math.round((correct / attempted) * 1000) / 10 : 0, attemptRate: main.length ? Math.round((attempted / main.length) * 1000) / 10 : 0,
     negativeLost, timeUsedSec: Math.min(durationSec, results.reduce((n, x) => n + x.timeSec, 0)),
     bySection: order.map((name) => ({ name, b: sec.get(name)! })),
     byTopic: [...top].map(([name, b]) => ({ name, b })).sort((a, b) => a.b.score / Math.max(1, a.b.maxScore) - b.b.score / Math.max(1, b.b.maxScore)),
     byArea: [...area].map(([name, b]) => ({ name, b })).sort((a, b) => a.b.score / Math.max(1, a.b.maxScore) - b.b.score / Math.max(1, b.b.maxScore)),
-    results, misses, avoidableNegative: Math.round(avoidable * 100) / 100,
+    results, misses, avoidableNegative: Math.round(avoidable * 100) / 100, skipPenalty, freeSkips, separate,
   };
 }
 
