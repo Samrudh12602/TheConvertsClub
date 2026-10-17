@@ -162,6 +162,9 @@ export function HomePractice({ d }: { d: HomeData }) {
             <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-gold/40">
               <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
               <div className="relative flex flex-wrap items-start justify-between gap-3"><div><p className="type-eyebrow text-gold">Best value</p><h3 className="mt-1 font-display text-[22px] font-bold leading-tight">SNAP + CAT + XAT · {TRIPLE_COUNT} mocks</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-dark-soft">SNAP {SNAP_SERIES_COUNT}, CAT {CAT_SERIES_TOTAL} and XAT {XAT_SERIES_TOTAL}. Every exam you might sit, on the real screen, for the lowest price per mock.</p></div><p className="tnum font-display text-[34px] font-bold leading-none">{rs(d.triple)}</p></div>
+              <ul className="relative mt-5 grid grid-cols-3 gap-2.5">
+                {([["SNAP", SNAP_SERIES_COUNT, "60 questions"], ["CAT", CAT_SERIES_TOTAL, "68 questions"], ["XAT", XAT_SERIES_TOTAL, "95 questions"]] as const).map(([e, n, q]) => <li key={e} className="rounded-2xl bg-white/[0.07] px-3 py-3 text-center ring-1 ring-white/10"><p className="tnum font-display text-[26px] font-bold leading-none text-gold">{n}</p><p className="mt-1.5 text-[13px] font-semibold">{e} mocks</p><p className="mt-0.5 text-[11px] text-dark-muted">{q} each</p></li>)}
+              </ul>
               <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3 pt-4"><p className="text-[12px] text-dark-soft">{was(d.triple) ? <><s>{was(d.triple)}</s> if bought separately · </> : null}{formatPaise(Math.round(priceView(d.triple).payablePaise / TRIPLE_COUNT))} a mock</p><ButtonLink href={buyHref(d.triple)} variant="onDark" data-track="home_triple">Buy all three <ArrowRight className="size-4" /></ButtonLink></div>
             </div>
           </Reveal>
