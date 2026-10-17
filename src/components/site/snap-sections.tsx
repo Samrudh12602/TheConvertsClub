@@ -110,17 +110,25 @@ export function SnapFeatures() {
   );
 }
 
-export function PackCard({ product, label, tone, bullets, note, perMock }: { product: CatalogProduct; label?: string; tone: "light" | "dark"; bullets: string[]; note?: string; perMock?: string }) {
+/**
+ * One pack. The tag sits above the name (so a long name never fights the badge for room), the name is a short display name,
+ * and the buy button is a plain "Buy now" that lines up across a row of cards.
+ */
+export function PackCard({ product, label, title, subtitle, tone, bullets, note, perMock }: { product: CatalogProduct; label?: string; title?: string; subtitle?: string; tone: "light" | "dark"; bullets: string[]; note?: string; perMock?: string }) {
   const dark = tone === "dark";
   return (
-    <article className={clsx("group relative flex flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-1", dark ? "border-white/10 bg-night text-surface shadow-lift hover:shadow-glow" : "border-line bg-card shadow-card hover:shadow-lift")}>
+    <article className={clsx("group relative flex h-full flex-col overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 sm:p-6", dark ? "border-white/10 bg-night text-surface shadow-lift hover:shadow-glow" : "border-line bg-card shadow-card hover:shadow-lift")}>
       <span aria-hidden className={clsx("absolute inset-x-0 top-0 h-[3px]", dark ? "bg-gradient-to-r from-gold via-oxblood to-gold" : "bg-brand")} />
-      <div className="flex items-start justify-between gap-2"><h3 className={clsx("font-display text-[19px] font-bold leading-[1.25]", dark ? "text-surface" : "text-ink")}>{product.name}</h3>{label && <span className="whitespace-nowrap rounded-full bg-brand px-2.5 py-[5px] text-[10.5px] font-semibold leading-none text-white shadow-xs">{label}</span>}</div>
-      <div className="mt-3.5"><Price product={product} className={clsx("text-[36px]", dark ? "text-surface" : "text-ink")} strikeSize="text-sm" strikeClassName={dark ? "text-dark-muted" : "text-ink-faint"} onDark={dark} /></div>
-      {perMock && <p className={clsx("mt-1 text-[12px] font-medium", dark ? "text-gold" : "text-teal")}>{perMock}</p>}
-      <ul className="mt-5 flex flex-1 flex-col gap-2">{bullets.map((b) => <li key={b} className="flex items-start gap-2.5"><span className={clsx("mt-0.5 flex size-5 flex-none items-center justify-center rounded-full", dark ? "bg-white/10 text-gold" : "bg-teal-tint text-teal")}><Check className="size-3" aria-hidden /></span><span className={clsx("text-[13.5px] leading-[1.55]", dark ? "text-dark-body" : "text-ink-2")}>{b}</span></li>)}</ul>
-      {note && <p className={clsx("mt-3 text-[11.5px] leading-[1.55]", dark ? "text-dark-muted" : "text-ink-faint")}>{note}</p>}
-      <ButtonLink href={buyHref(product)} size="lg" variant={dark ? "onDark" : "dark"} className="mt-5 rounded-[9px] py-3.5" data-track={`snap_buy_${product.slug}`}>Buy {product.name}</ButtonLink>
+      <div className="min-h-[24px]">{label && <span className={clsx("inline-block whitespace-nowrap rounded-full px-2.5 py-[5px] text-[10.5px] font-semibold uppercase leading-none tracking-wide", dark ? "bg-gold text-night" : "bg-oxblood-tint text-oxblood")}>{label}</span>}</div>
+      <h3 className={clsx("mt-3 font-display text-[21px] font-bold leading-[1.15]", dark ? "text-surface" : "text-ink")}>{title ?? product.name}</h3>
+      {subtitle && <p className={clsx("mt-1 text-[12.5px] leading-[1.4]", dark ? "text-dark-soft" : "text-ink-muted")}>{subtitle}</p>}
+      <div className={clsx("mt-4 border-t pt-4", dark ? "border-white/10" : "border-line")}>
+        <Price product={product} className={clsx("text-[34px]", dark ? "text-surface" : "text-ink")} strikeSize="text-sm" strikeClassName={dark ? "text-dark-muted" : "text-ink-faint"} onDark={dark} />
+        {perMock && <p className={clsx("mt-1.5 text-[12px] font-medium", dark ? "text-gold" : "text-teal")}>{perMock}</p>}
+      </div>
+      <ul className="mt-5 flex flex-1 flex-col gap-2.5">{bullets.map((b) => <li key={b} className="flex items-start gap-2.5"><span className={clsx("mt-0.5 flex size-5 flex-none items-center justify-center rounded-full", dark ? "bg-white/10 text-gold" : "bg-teal-tint text-teal")}><Check className="size-3" aria-hidden /></span><span className={clsx("text-[13px] leading-[1.5]", dark ? "text-dark-body" : "text-ink-2")}>{b}</span></li>)}</ul>
+      {note && <p className={clsx("mt-4 text-[11.5px] leading-[1.55]", dark ? "text-dark-muted" : "text-ink-faint")}>{note}</p>}
+      <ButtonLink href={buyHref(product)} size="lg" variant={dark ? "onDark" : "dark"} className="mt-5 w-full rounded-[9px] py-3.5" data-track={`snap_buy_${product.slug}`}>Buy now</ButtonLink>
     </article>
   );
 }
@@ -132,10 +140,10 @@ export function SnapPacks({ p }: { p: SnapProducts }) {
   return (
     <section id="packs" aria-labelledby="packs-title" className="scroll-mt-24">
       <Reveal className="mb-5 max-w-[620px]"><p className="type-eyebrow text-oxblood">Pick your pack</p><h2 id="packs-title" className="type-display mt-3 text-ink">Start with one. Add more when you&apos;re convinced.</h2></Reveal>
-      <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))" }}>
-        {p.test && <Reveal><PackCard product={p.test} label="Start here" tone="light" bullets={["One full-length mock, the real exam screen", "The complete analysis and every solution", "A detailed PDF report", "See the quality before you commit"]} note="One per person." /></Reveal>}
-        {p.five && <Reveal delay={80}><PackCard product={p.five} tone="light" perMock={per(p.five, 5)} bullets={["5 full-length mocks, taken any time they're live", "Instant analysis and a PDF for each", "Section-wise, topic-wise and time analysis", "What-went-wrong breakdown after every mock"]} /></Reveal>}
-        {p.ten && <Reveal delay={160}><PackCard product={p.ten} label="Best value" tone="dark" perMock={`${per(p.ten, 10) ?? ""}${saving > 0 ? ` · saves ${formatPaise(saving)} over two 5-packs` : ""}`} bullets={["10 full-length mocks", "Everything in the 5-pack, for twice the practice", "Track your score and weak topics across mocks", "Best price for the full December run"]} note="Mocks open one after another; see the list below for what's live." /></Reveal>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {p.test && <Reveal className="h-full"><PackCard product={p.test} label="Start here" title="SNAP test mock" subtitle="One full-length mock · one per person" tone="light" bullets={["The real exam screen", "The complete analysis and every solution", "A detailed PDF report", "See the quality before you commit"]} /></Reveal>}
+        {p.five && <Reveal delay={80} className="h-full"><PackCard product={p.five} label="5 mocks" title="SNAP 5-pack" subtitle="5 full-length mocks" tone="light" perMock={per(p.five, 5)} bullets={["Use them on any live mock, in any order", "Instant analysis and a PDF for each", "Section, topic and time analysis", "What-went-wrong breakdown after every mock"]} /></Reveal>}
+        {p.ten && <Reveal delay={160} className="h-full"><PackCard product={p.ten} label="Best value" title="SNAP 10-pack" subtitle="10 full-length mocks" tone="dark" perMock={`${per(p.ten, 10) ?? ""}${saving > 0 ? ` · saves ${formatPaise(saving)} over two 5-packs` : ""}`} bullets={["Everything in the 5-pack, twice the practice", "Track your score and weak topics across mocks", "Best price for the full run"]} note="Mocks open one after another; see the list below for what's live." /></Reveal>}
       </div>
     </section>
   );
