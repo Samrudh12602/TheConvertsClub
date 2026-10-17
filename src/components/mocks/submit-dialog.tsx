@@ -30,8 +30,8 @@ export function SubmitDialog({ open, onClose, onSubmit, busy, sections, timeLeft
   const unfinished = totals.notAnswered + totals.notVisited + totals.marked;
   const longLeft = secondsLeft > 300;
   return (
-    <Dialog open={open} onClose={() => { if (!busy) onClose(); }} title="Ready to submit?" className="max-w-[560px]">
-      <p className="-mt-1 text-[13.5px] leading-[1.6] text-ink-muted">Once you submit, the paper closes and your analysis opens. You can&apos;t come back to change an answer.</p>
+    <Dialog open={open} onClose={() => { if (!busy) onClose(); }} title={gk ? "Submit Part 1?" : "Ready to submit?"} className="max-w-[560px]">
+      <p className="-mt-1 text-[13.5px] leading-[1.6] text-ink-muted">{gk ? <>Part 1 closes for good: you can&apos;t come back to change an answer in it. {gk.name} ({gk.minutes} minutes) opens right away.</> : <>Once you submit, the paper closes and your analysis opens. You can&apos;t come back to change an answer.</>}</p>
 
       <div className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[#e5e8ec]" role="img" aria-label={`${totals.answered} of ${total} answered`}>
         {TILES.map((t) => totals[t.key] > 0 && <span key={t.key} className={clsx("h-full", t.bar)} style={{ width: `${(totals[t.key] / total) * 100}%` }} />)}
@@ -65,16 +65,11 @@ export function SubmitDialog({ open, onClose, onSubmit, busy, sections, timeLeft
         <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#c8e4bf] bg-[#eef8ea] px-3.5 py-3 text-[12.5px] font-medium text-[#2d7a1c]"><CheckCircle2 className="size-4 flex-none" aria-hidden />Every question has an answer.</div>
       )}
 
-      {gk && (
-        <div className="mt-4 rounded-xl border border-[#c9d9ee] bg-[#eef4fb] px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#2f4f7a]">
-          <p><b>Want to attempt {gk.name} too?</b> It is a separate {gk.minutes}-minute part. Going on closes Part 1 for good and starts the {gk.minutes}-minute clock now. If you submit instead, {gk.name} is skipped.</p>
-          <button type="button" onClick={gk.onGo} disabled={busy || gk.busy} className="mt-2.5 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#3a78b8] px-4 text-[13px] font-semibold text-white hover:bg-[#2f6aa6] disabled:opacity-60">{gk.busy ? "Opening…" : `Close Part 1 and start ${gk.name}`}</button>
-        </div>
-      )}
       <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={busy} autoFocus><ArrowLeft className="size-4" aria-hidden />Go back to the exam</Button>
-        <button type="button" onClick={onSubmit} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#3f9a2b] to-[#2d7a1c] px-5 text-[13px] font-semibold leading-none text-white shadow-card transition hover:brightness-110 disabled:opacity-60"><Send className="size-4" aria-hidden />{busy ? "Submitting…" : "Submit and see my analysis"}</button>
+        <button type="button" onClick={gk ? gk.onGo : onSubmit} disabled={busy || Boolean(gk?.busy)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#3f9a2b] to-[#2d7a1c] px-5 text-[13px] font-semibold leading-none text-white shadow-card transition hover:brightness-110 disabled:opacity-60"><Send className="size-4" aria-hidden />{gk ? (gk.busy ? "Opening…" : `Submit Part 1 and start ${gk.name}`) : busy ? "Submitting…" : "Submit and see my analysis"}</button>
       </div>
+      {gk && <p className="mt-3 text-right text-[12px] text-ink-muted">Done with the whole exam? <button type="button" onClick={onSubmit} disabled={busy} className="font-semibold text-[#2f6aa6] underline">Submit the whole exam and skip {gk.name}</button></p>}
     </Dialog>
   );
 }

@@ -72,6 +72,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
   const [contrast, setContrast] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [confirmPart1, setConfirmPart1] = useState(false);
   const [closing, setClosing] = useState<null | "time" | "manual">(null);
   const submitting = useRef(false);
   const allowLeave = useRef(false);
@@ -155,7 +156,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
   const doSubmit = useCallback(async (reason: "time" | "manual") => {
     if (submitting.current) return;
     submitting.current = true;
-    setClosing(reason); setConfirm(false);
+    setClosing(reason); setConfirm(false); setConfirmPart1(false);
     if (preview || !attemptId) { allowLeave.current = true; try { if (document.fullscreenElement) void document.exitFullscreen(); } catch { /* ignore */ } toast.info("Preview only: nothing was saved or scored."); router.replace("/admin/mocks"); return; }
     try { const d = takeTime(); if (d > 0) await addTimeAction(attemptId, question.id, d); } catch { /* the deadline may have passed; the save is best-effort */ }
     const r = await submitExamAction(attemptId);
@@ -190,7 +191,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
       const target = sections[gk].questions[0];
       setDraft(states[target.id]?.choice ?? null); setTyped(states[target.id]?.answer ?? "");
       markVisited(target.id);
-      setInfo(null); setConfirm(false);
+      setInfo(null); setConfirm(false); setConfirmPart1(false);
     };
   });
   const [goingOn, setGoingOn] = useState(false);
@@ -342,6 +343,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => commit(false)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Save &amp; Next</button>
+              {parted && !phase2 && <button type="button" onClick={() => setConfirmPart1(true)} className="rounded border border-[#3a78b8] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#2f6aa6] hover:bg-[#eef4fb]">Submit Part 1</button>}
               {(!sectional || parted || open === sections.length - 1) ? <button type="button" onClick={() => setConfirm(true)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Submit Exam</button> : <span className="self-center text-[12.5px] text-[#666]">The next section opens when this one&apos;s time is over.</span>}
             </div>
           </footer>
@@ -369,7 +371,10 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
       {notice && <div className="fixed left-1/2 top-16 z-[55] -translate-x-1/2 rounded-lg bg-[#16222f] px-5 py-3 text-[14px] font-semibold text-white shadow-2xl" role="alert">{notice}</div>}
       {calc && <Calculator onClose={() => setCalc(false)} />}
       <SubmitDialog open={confirm} onClose={() => setConfirm(false)} busy={closing !== null} onSubmit={() => void doSubmit("manual")} timeLeft={clock(totalLeft)} secondsLeft={totalLeft}
-        skipNote={parted && !phase2 ? skipNote : undefined} gk={parted && !phase2 && lastPartMin ? { name: sections[gk].name, minutes: lastPartMin, busy: goingOn, onGo: () => void goToGk() } : undefined}
+        skipNote={parted && !phase2 ? skipNote : undefined}
+        sections={sections.flatMap((s, i) => (parted && !enterable(i) ? [] : [(() => { const c = secCounts(i); return { name: s.name, total: s.questions.length, answered: c.answered + c.answeredMarked, marked: c.marked, notAnswered: c.notAnswered, notVisited: c.notVisited }; })()]))} />
+      <SubmitDialog open={confirmPart1} onClose={() => setConfirmPart1(false)} busy={closing !== null} onSubmit={() => void doSubmit("manual")} timeLeft={clock(totalLeft)} secondsLeft={totalLeft}
+        skipNote={skipNote} gk={parted && !phase2 && lastPartMin ? { name: sections[gk].name, minutes: lastPartMin, busy: goingOn, onGo: () => void goToGk() } : undefined}
         sections={sections.flatMap((s, i) => (parted && !enterable(i) ? [] : [(() => { const c = secCounts(i); return { name: s.name, total: s.questions.length, answered: c.answered + c.answeredMarked, marked: c.marked, notAnswered: c.notAnswered, notVisited: c.notVisited }; })()]))} />
       {closing !== null && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#16222f]/85 text-white backdrop-blur-sm" role="status">
