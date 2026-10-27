@@ -34,18 +34,17 @@ const PORTAL = `https://${BUSINESS.domain}/student`;
 const priceLine = (name: string, n: PriceNote | null) => (n ? `**${name}** ${n.now}${n.was ? ` (was ${n.was})` : ""}${n.seatsLeft ? ` · only ${n.seatsLeft} early-bird seat${n.seatsLeft === 1 ? "" : "s"} left` : ""}` : null);
 
 export function buildMailTemplates(p: TemplatePrices): MailTemplate[] {
-  const test = p.test?.now ?? "₹99";
   const five = p.five?.now ?? "₹499";
   const ten = p.ten?.now ?? "₹899";
   const upgrade = p.upgrade?.now ?? "₹499";
-  const offers = [priceLine("SNAP 2026 test mock", p.test), priceLine("5 mocks", p.five), priceLine("10 mocks", p.ten)].filter((x): x is string => x !== null).map((l) => `> ${l}`).join("\n");
-  const seatsOpen = [p.test, p.five, p.ten].some((n) => n?.seatsLeft);
+  const offers = ["**SNAP 2026 test mock** free, with a free account", priceLine("5 mocks", p.five), priceLine("10 mocks", p.ten)].filter((x): x is string => x !== null).map((l) => `> ${l}`).join("\n");
+  const seatsOpen = [p.five, p.ten].some((n) => n?.seatsLeft);
 
   return [
     {
       id: "snap-launch",
       name: "SNAP mocks: introduce the product",
-      blurb: "For people who haven't bought yet. Explains what makes the mocks different and starts them on the test mock.",
+      blurb: "For people who haven't bought yet. Explains what makes the mocks different and starts them on the free test mock.",
       audience: "SPECIFIC",
       from: "admin",
       subject: "Take SNAP 2026 on the real exam screen, then see what went wrong",
@@ -65,9 +64,9 @@ The moment you submit, you get:
 - A worked solution for all 60 questions
 - A detailed PDF analysis with your name on it
 
-[button: Take the SNAP test mock for ${test} | ${MOCKS}]
+[button: Take the free SNAP test mock | ${MOCKS}]
 
-> Start with one. The test mock is one full paper with the complete analysis, so you can judge the quality before you commit to anything more.
+> Start with one, free. The test mock is one full paper with the complete analysis, so you can judge the quality before you commit to anything more. You only need a free account.
 
 ## Want more practice?
 
@@ -142,7 +141,7 @@ Congratulations again, and thank you for considering it,`,
     {
       id: "pack-followup",
       name: "Follow-up to students: packs and the +5 upgrade",
-      blurb: "For people already on the site. Points test-mock students to a pack and 5-pack students to the 10-pack upgrade.",
+      blurb: "For people already on the site. Points free-test-mock students to a pack and 5-pack students to the 10-pack upgrade.",
       audience: "ALL_STUDENTS",
       from: "support",
       subject: "Your next SNAP mocks, at a better price",
@@ -152,7 +151,7 @@ Hi {{first_name}},
 
 Thank you for practising with The Converts Club. The way to get the most out of a mock is to study the analysis, fix what went wrong, and then sit the next one.
 
-**Took the test mock?** A pack costs less per mock, and every mock comes with the same full analysis and worked solutions:
+**Took the free test mock?** A pack costs less per mock, and every mock comes with the same full analysis and worked solutions:
 
 - **5 mocks** for ${five}
 - **10 mocks** for ${ten}

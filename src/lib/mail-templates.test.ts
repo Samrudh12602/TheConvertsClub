@@ -45,14 +45,14 @@ describe("mail templates", () => {
   });
   it("uses the live prices", () => {
     const by = Object.fromEntries(all.map((t) => [t.id, t.body]));
-    expect(by["snap-launch"]).toContain("₹25");
+    expect(by["snap-launch"]).toContain("Take the free SNAP test mock");
     expect(by["snap-launch"]).toContain("₹749");
     expect(by["pack-followup"]).toContain("₹399");
     expect(by["pack-followup"]).toContain("₹499");
   });
   it("shows the real seats left in the early-bird mail, with the right plural", () => {
     const body = all.find((t) => t.id === "early-bird")!.body;
-    expect(body).toContain("only 7 early-bird seats left");
+    expect(body).toContain("only 20 early-bird seats left");
     expect(body).toContain("only 1 early-bird seat left");
     expect(body).not.toContain("1 early-bird seats");
   });

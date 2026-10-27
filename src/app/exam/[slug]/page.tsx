@@ -29,7 +29,7 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
 
   if (attempt?.status === "SUBMITTED") redirect(`/student/mocks/${attempt.id}`);
   // Not their exam: no instructions page, no paper. They are sent to their own mocks.
-  if (!preview && !attempt && !(await examAccess(user.id))[mock.exam as Exam]) redirect("/student/mocks");
+  if (!preview && !attempt && !mock.isTest && !(await examAccess(user.id))[mock.exam as Exam]) redirect("/student/mocks");
 
   const sections: ExamSection[] = mock.sections.map((s) => ({ id: s.id, name: s.name, questions: s.questions.map((q) => ({ id: q.id, number: q.number, stem: q.stem, context: q.context, options: q.options, marks: q.marks, negative: q.negative, kind: q.kind === "TITA" ? ("TITA" as const) : ("MCQ" as const) })) }));
   const candidate = (user.name ?? user.email).replace(/\s*\(demo\)/, "");

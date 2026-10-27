@@ -65,8 +65,9 @@ export async function studentStage(client: Pick<typeof Db, "enrollment" | "sessi
     client.review.count({ where: { studentId: userId } }),
     client.creditLedger.count({ where: { userId, type: "GRANT", kind: { notIn: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK", ...GUIDANCE_KINDS] } } }),
     client.enrollment.count({ where: { userId, status: "ACTIVE", product: MOCK_PRODUCT } }),
-    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] } } }),
-    client.mockAttempt.count({ where: { userId } }),
+    client.creditLedger.count({ where: { userId, type: "GRANT", kind: { in: ["SNAP_MOCK", "CAT_MOCK", "XAT_MOCK"] } } }),
+    // The free test mocks don't make someone a mocks student: only paid mocks (credits, a mock pack, an attempt on a series mock) do.
+    client.mockAttempt.count({ where: { userId, mock: { isTest: false } } }),
   ]);
   if (gdpiPlan || sessions > 0 || reviews > 0 || gdpiCredits > 0) return "gdpi";
   if (snapPlan > 0 || snapCredits > 0 || attempts > 0) return "mocks";

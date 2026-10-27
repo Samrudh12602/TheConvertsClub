@@ -43,10 +43,13 @@ export async function hadTestMock(userId: string): Promise<boolean> {
 export type Exam = "SNAP" | "CAT" | "XAT";
 export type ExamAccess = Record<Exam, boolean>;
 
-/** Pure: access to an exam is having been given credits for it (net of refunds) or having an attempt on it. A student sees and can open only the exams they hold. */
+/**
+ * Pure: access to an exam is having been given credits for it (net of refunds) or having an attempt on one of its series mocks. A student sees and can
+ * open only the exams they hold. The free test mocks are not a holding: they are open to every logged-in student and never unlock the rest of the exam.
+ */
 export function accessFrom(granted: Partial<Record<CreditKind, number>>, attemptExams: string[]): ExamAccess {
   return {
-    SNAP: (granted.SNAP_MOCK ?? 0) + (granted.SNAP_TEST_MOCK ?? 0) > 0 || attemptExams.includes("SNAP"),
+    SNAP: (granted.SNAP_MOCK ?? 0) > 0 || attemptExams.includes("SNAP"),
     CAT: (granted.CAT_MOCK ?? 0) > 0 || attemptExams.includes("CAT"),
     XAT: (granted.XAT_MOCK ?? 0) > 0 || attemptExams.includes("XAT"),
   };
@@ -55,8 +58,8 @@ export function accessFrom(granted: Partial<Record<CreditKind, number>>, attempt
 /** Which exams this student holds. Everything about the other exam stays out of their portal and can't be opened. */
 export async function examAccess(userId: string): Promise<ExamAccess> {
   const [rows, attempts] = await Promise.all([
-    db.creditLedger.groupBy({ by: ["kind"], where: { userId, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] }, type: { in: ["GRANT", "ADJUST"] } }, _sum: { delta: true } }),
-    db.mockAttempt.findMany({ where: { userId }, select: { mock: { select: { exam: true } } } }),
+    db.creditLedger.groupBy({ by: ["kind"], where: { userId, kind: { in: ["SNAP_MOCK", "CAT_MOCK", "XAT_MOCK"] }, type: { in: ["GRANT", "ADJUST"] } }, _sum: { delta: true } }),
+    db.mockAttempt.findMany({ where: { userId, mock: { isTest: false } }, select: { mock: { select: { exam: true } } } }),
   ]);
   return accessFrom(Object.fromEntries(rows.map((r) => [r.kind, r._sum.delta ?? 0])), attempts.map((a) => a.mock.exam));
 }
@@ -69,14 +72,15 @@ export async function listMocksFor(userId: string | null, at = new Date(), opts:
   return {
     balances: bal,
     access,
-    mocks: mocks.filter((m) => !(opts.onlyMine && userId) || access[m.exam as Exam]).map((m) => {
+    mocks: mocks.filter((m) => !(opts.onlyMine && userId) || m.isTest || access[m.exam as Exam]).map((m) => {
       const att = attempts.find((a) => a.mockId === m.id) ?? null;
       const expired = att?.status === "IN_PROGRESS" && att.endsAt.getTime() + GRACE_MS < at.getTime();
       return {
         id: m.id, slug: m.slug, title: m.title, description: m.description, exam: m.exam, durationMin: m.durationMin, sectionMin: m.sectionMin, lastPartMin: m.lastPartMin, isTest: m.isTest, questions: m._count.questions, sections: m.sections.map((s) => s.name),
         released: isReleased(m, at), releaseAt: m.releaseAt,
         attempt: att ? { id: att.id, status: expired ? ("SUBMITTED" as const) : att.status, score: att.score } : null,
-        canStart: !att && isReleased(m, at) && (m.exam === "XAT" ? bal.xat : m.exam === "CAT" ? bal.cat : m.isTest ? bal.test : bal.series) > 0,
+        // A test mock is free to any logged-in student; a series mock needs a credit for its exam.
+        canStart: !att && isReleased(m, at) && (m.isTest ? Boolean(userId) : (m.exam === "XAT" ? bal.xat : m.exam === "CAT" ? bal.cat : bal.series) > 0),
       };
     }),
   };
@@ -115,6 +119,16 @@ export async function startAttempt(userId: string, slug: string) {
     return db.mockAttempt.findUniqueOrThrow({ where: { id: existing.id } });
   }
   const kind = creditKindFor(mock);
+  // A test mock is free: any logged-in student can take it once, with no credit and no holding of the exam.
+  if (mock.isTest) {
+    const startedAt = new Date();
+    try {
+      return await db.mockAttempt.create({ data: { userId, mockId: mock.id, startedAt, endsAt: new Date(startedAt.getTime() + mock.durationMin * 60_000) } });
+    } catch {
+      // Two taps at once: the one-per-student rule refused the second; hand back the attempt that won.
+      return db.mockAttempt.findUniqueOrThrow({ where: { userId_mockId: { userId, mockId: mock.id } } });
+    }
+  }
   // The exam must be one they hold: a SNAP student can't open a CAT mock, and the other way round.
   if (!(await examAccess(userId))[mock.exam as Exam]) throw new MockError(`The ${mock.exam} mocks aren't part of your plan yet.`);
   return db.$transaction(async (tx) => {

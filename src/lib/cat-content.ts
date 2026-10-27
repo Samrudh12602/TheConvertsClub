@@ -1,5 +1,6 @@
 /** Public copy for the CAT mocks. Prices and how many mocks are live come from the database, not from here. */
 export const CAT_FAQS = [
+  { q: "Is there a free CAT mock?", a: "Yes. The CAT test mock is free: a full-length paper in the real pattern with the complete analysis and solutions. You need a free account to take it, and there is one per student. It is a first taste, so it doesn't change what the packs cost." },
   { q: "Is the pattern the same as the real CAT?", a: "Yes. 68 questions and 204 marks in 120 minutes, as three sections of 40 minutes taken in order: Verbal Ability & Reading Comprehension (24), Data Interpretation & Logical Reasoning (22) and Quantitative Aptitude (22). Questions are a mix of MCQs and type-in-the-answer (TITA) questions, marked +3 for right, −1 for a wrong MCQ, and no negative marking on TITA." },
   { q: "What happens when a section's time is up?", a: "Just like the real exam, the section closes by itself and the next one opens. You can't go back to a section that has closed and you can't start the next one early, so the 40 minutes in each section are yours to plan." },
   { q: "How do type-in answers work?", a: "You click the answer box and type a number or a sequence (like 36 or 2413), or use the on-screen number pad, then Save & Next. A wrong typed answer costs nothing." },

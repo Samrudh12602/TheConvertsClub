@@ -771,10 +771,11 @@ export async function resetMockAttemptAction(input: unknown): Promise<Result> {
         },
       });
       await tx.mockAttempt.delete({ where: { id: att.id } });
-      if (p.restoreCredit) await adjustCredit(tx, { userId: att.userId, kind, delta: 1, reason: `Mock reset: ${att.mock.title}. ${p.reason}`, createdById: actor.id });
+      // A free test mock uses no credit, so there is nothing to give back.
+      if (p.restoreCredit && !att.mock.isTest) await adjustCredit(tx, { userId: att.userId, kind, delta: 1, reason: `Mock reset: ${att.mock.title}. ${p.reason}`, createdById: actor.id });
     });
     await audit({ actorId: actor.id, action: "mock.reset", entity: "User", entityId: att.userId, after: { mock: att.mock.title, restoreCredit: p.restoreCredit, reason: p.reason } });
     refreshAll();
-    return { ok: true, message: p.restoreCredit ? "Attempt cleared and the credit given back. They can take the mock again." : "Attempt cleared. They will need a credit to start it again." };
+    return { ok: true, message: att.mock.isTest ? "Attempt cleared. It is a free test mock, so they can simply take it again." : p.restoreCredit ? "Attempt cleared and the credit given back. They can take the mock again." : "Attempt cleared. They will need a credit to start it again." };
   } catch (e) { return fail(e); }
 }

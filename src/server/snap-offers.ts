@@ -37,7 +37,8 @@ export async function hasXat(client: Pick<typeof Db, "enrollment">, userId: stri
  * `snap`: any SNAP mock product (the test mock, a pack, the upgrade, an add-on) or a bundle. `cat`: the CAT pack, the add-on or a bundle. `xat`: the XAT pack, the add-on or a bundle.
  */
 export interface Holdings { snap: boolean; cat: boolean; xat: boolean }
-export const holdingsOf = (snap: SnapStanding, cat: CatStanding, xat = false): Holdings => ({ snap: snap.test || snap.five || snap.ten || snap.upgraded, cat: cat.pack || cat.bundle, xat });
+// The SNAP test mock (once sold, now free) is deliberately not a holding: taking a test mock never earns the returning-student prices.
+export const holdingsOf = (snap: SnapStanding, cat: CatStanding, xat = false): Holdings => ({ snap: snap.five || snap.ten || snap.upgraded, cat: cat.pack || cat.bundle, xat });
 
 export async function holdingsFor(client: Pick<typeof Db, "enrollment">, userId: string): Promise<Holdings> {
   const [snap, cat, xat] = await Promise.all([snapStanding(client, userId), catStanding(client, userId), hasXat(client, userId)]);
@@ -72,16 +73,14 @@ export { CAT_SERIES_TOTAL };
 
 /**
  * Which SNAP products to put in front of a student, in order:
- *  - nothing bought yet: the three plans
- *  - only the test mock: the 5-pack and the 10-pack
+ *  - nothing bought yet (the test mock is free, so it is not sold): the 5-pack and the 10-pack
  *  - the 5-pack: the +5 upgrade to 10
  *  - the 10-pack (or the upgrade): nothing more to sell
  */
 export function offerSlugs(st: SnapStanding): string[] {
   if (st.ten || st.upgraded) return [];
   if (st.five) return [SNAP_UPGRADE_SLUG];
-  if (st.test) return [SNAP_FIVE_SLUG, SNAP_TEN_SLUG];
-  return [SNAP_TEST_SLUG, SNAP_FIVE_SLUG, SNAP_TEN_SLUG];
+  return [SNAP_FIVE_SLUG, SNAP_TEN_SLUG];
 }
 
 /** Whether this student may buy the +5 upgrade: they hold the 5-pack and haven't already gone to 10. */

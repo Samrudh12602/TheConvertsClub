@@ -4,8 +4,8 @@ import { offerSlugs, upgradeStatus, type SnapStanding } from "./snap-offers";
 const st = (p: Partial<SnapStanding> = {}): SnapStanding => ({ test: false, five: false, ten: false, upgraded: false, ...p });
 
 describe("which SNAP offers a student sees", () => {
-  it("shows all three plans to someone who hasn't bought anything", () => {
-    expect(offerSlugs(st())).toEqual(["snap-test-mock", "snap-mocks-5", "snap-mocks-10"]);
+  it("shows the two packs (the test mock is free, not sold) to someone who hasn't bought anything", () => {
+    expect(offerSlugs(st())).toEqual(["snap-mocks-5", "snap-mocks-10"]);
   });
   it("shows the two bigger plans to someone who only took the test mock", () => {
     expect(offerSlugs(st({ test: true }))).toEqual(["snap-mocks-5", "snap-mocks-10"]);

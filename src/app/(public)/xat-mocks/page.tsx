@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FreeTestBand, freeTestHref } from "@/components/site/free-test";
 import { XatFeatures, XatHero, XatHow, XatMarking, XatPacks, XatPattern } from "@/components/site/xat-sections";
 import { FaqTeaser } from "@/components/site/home-sections";
 import { SnapCatalogue } from "@/components/site/snap-sections";
@@ -19,11 +20,13 @@ export const dynamic = "force-dynamic";
 export default async function XatMocksPage() {
   const [pack, snapXat, catXat, triple, { mocks }, viewer] = await Promise.all([getProduct(XAT_PACK_SLUG), getProduct(SNAP_XAT_BUNDLE_SLUG), getProduct(CAT_XAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), listMocksFor(null), currentUser()]);
   const p = { pack, snapXat, catXat, triple };
+  const student = viewer?.role === "STUDENT";
   const xat = mocks.filter((m) => m.exam === "XAT");
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5">
       {viewer?.role === "STUDENT" && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-line bg-teal-tint px-4 py-3 text-[13px] text-ink-2"><span>Welcome back. Your mocks and analyses are in your account.</span><ButtonLink href="/student/mocks?exam=xat" size="sm">Open my XAT mocks</ButtonLink></div>}
-      <XatHero p={p} />
+      <XatHero p={p} freeHref={freeTestHref(student)} />
+      <FreeTestBand exam="XAT" signedInStudent={student} />
       <XatPacks p={p} />
       <XatPattern />
       <XatFeatures />

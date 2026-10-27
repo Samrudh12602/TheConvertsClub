@@ -10,7 +10,9 @@ import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 
 export interface HomeData {
-  snapTest: CatalogProduct | null; snapFive: CatalogProduct | null; snapTen: CatalogProduct | null;
+  snapFive: CatalogProduct | null; snapTen: CatalogProduct | null;
+  /** Where the free test mocks lead: the student's mocks if signed in, otherwise a free sign-up. */
+  freeHref: string;
   catPack: CatalogProduct | null; bundle: CatalogProduct | null; triple: CatalogProduct | null;
   xatPack: CatalogProduct | null; snapXat: CatalogProduct | null; catXat: CatalogProduct | null;
   guidance: CatalogProduct | null; strategy: CatalogProduct | null;
@@ -35,7 +37,7 @@ export function HomeHero({ d }: { d: HomeData }) {
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Crack the exam. <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">Plan the route.</span> Convert the call.</h1>
           <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT, SNAP and XAT, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <ButtonLink href="#practice" size="lg" className="px-6" data-track="home_start_mock">Start with a mock <ArrowRight className="size-4" /></ButtonLink>
+            <ButtonLink href={d.freeHref} size="lg" className="px-6" data-track="home_start_mock">Take a free test mock <ArrowRight className="size-4" /></ButtonLink>
             <ButtonLink href="/guidance" variant="secondary" size="lg" className="px-5" data-track="home_start_call">{d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call"}</ButtonLink>
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-ink-2">
@@ -123,7 +125,7 @@ export function HomePractice({ d }: { d: HomeData }) {
             <div className="relative mt-6">
               <p className="tnum font-display text-[32px] font-bold leading-none">{rs(d.catPack)} {was(d.catPack) && <s className="ml-1 text-[14px] font-medium text-dark-muted">{was(d.catPack)}</s>}</p>
               <p className="mt-1 text-[12px] text-gold">{CAT_SERIES_TOTAL} CAT mocks{d.catPack ? ` · ${formatPaise(Math.round(priceView(d.catPack).payablePaise / CAT_SERIES_TOTAL))} a mock` : ""}</p>
-              <ButtonLink href="/cat-mocks" variant="onDark" className="mt-4" data-track="home_cat_open">See the CAT mocks <ArrowRight className="size-4" /></ButtonLink>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><ButtonLink href="/cat-mocks" variant="onDark" data-track="home_cat_open">See the CAT mocks <ArrowRight className="size-4" /></ButtonLink><Link href={d.freeHref} className="text-[12.5px] font-semibold text-gold underline-offset-2 hover:underline" data-track="home_cat_free">Free test mock</Link></div>
             </div>
           </article>
         </Reveal>
@@ -133,9 +135,9 @@ export function HomePractice({ d }: { d: HomeData }) {
             <p className="mt-1 text-[13px] text-ink-muted">60 questions · 60 minutes · 4 sections</p>
             <ul className="mt-5 flex flex-1 flex-col gap-2.5"><Row>The real SNAP screen: question palette, review flags and a countdown on a server clock</Row><Row>+1 for a right answer, −0.25 for a wrong one, nothing for a skip</Row><Row>The same analysis and worked solutions, and a PDF to revise from</Row></ul>
             <div className="mt-6">
-              <p className="tnum font-display text-[32px] font-bold leading-none text-ink">{rs(d.snapTest)} {was(d.snapTest) && <s className="ml-1 text-[14px] font-medium text-ink-faint">{was(d.snapTest)}</s>}</p>
-              <p className="mt-1 text-[12px] font-medium text-teal">Start with the test mock · packs of 5 and 10 from {rs(d.snapFive)}</p>
-              <ButtonLink href="/mocks" variant="dark" className="mt-4" data-track="home_snap_open">See the SNAP mocks <ArrowRight className="size-4" /></ButtonLink>
+              <p className="tnum font-display text-[32px] font-bold leading-none text-ink">{rs(d.snapFive)} {was(d.snapFive) && <s className="ml-1 text-[14px] font-medium text-ink-faint">{was(d.snapFive)}</s>}</p>
+              <p className="mt-1 text-[12px] font-medium text-teal">5 SNAP mocks{d.snapFive ? ` · ${formatPaise(Math.round(priceView(d.snapFive).payablePaise / 5))} a mock` : ""} · 10 for {rs(d.snapTen)}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><ButtonLink href="/mocks" variant="dark" data-track="home_snap_open">See the SNAP mocks <ArrowRight className="size-4" /></ButtonLink><Link href={d.freeHref} className="text-[12.5px] font-semibold text-oxblood underline-offset-2 hover:underline" data-track="home_snap_free">Free test mock</Link></div>
             </div>
           </article>
         </Reveal>
@@ -150,7 +152,7 @@ export function HomePractice({ d }: { d: HomeData }) {
             <div className="relative mt-6">
               <p className="tnum font-display text-[32px] font-bold leading-none">{rs(d.xatPack)} {was(d.xatPack) && <s className="ml-1 text-[14px] font-medium text-dark-muted">{was(d.xatPack)}</s>}</p>
               <p className="mt-1 text-[12px] text-gold">{XAT_SERIES_TOTAL} XAT mocks{d.xatPack ? ` · ${formatPaise(Math.round(priceView(d.xatPack).payablePaise / XAT_SERIES_TOTAL))} a mock` : ""}</p>
-              <ButtonLink href="/xat-mocks" variant="onDark" className="mt-4" data-track="home_xat_open">See the XAT mocks <ArrowRight className="size-4" /></ButtonLink>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><ButtonLink href="/xat-mocks" variant="onDark" data-track="home_xat_open">See the XAT mocks <ArrowRight className="size-4" /></ButtonLink><Link href={d.freeHref} className="text-[12.5px] font-semibold text-gold underline-offset-2 hover:underline" data-track="home_xat_free">Free test mock</Link></div>
             </div>
           </article>
         </Reveal>
@@ -258,7 +260,7 @@ export function HomeConvert() {
 export function HomeStart({ d }: { d: HomeData }) {
   const options = [
     { t: "I'm sitting CAT", b: `${CAT_SERIES_TOTAL} full-length mocks in the real pattern.`, href: "/cat-mocks", cta: "CAT mocks" },
-    { t: "I'm sitting SNAP", b: "Start with a test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" },
+    { t: "I'm sitting SNAP", b: "Start with the free test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" },
     { t: "I'm sitting XAT", b: `${XAT_SERIES_TOTAL} full-length mocks with Decision Making.`, href: "/xat-mocks", cta: "XAT mocks" },
     { t: "I'm sitting more than one", b: `${TRIPLE_COUNT} mocks across SNAP, CAT and XAT for one price.`, href: d.triple ? buyHref(d.triple) : "/cat-mocks", cta: d.triple ? `Get the full pack · ${rs(d.triple)}` : "See the packs" },
     { t: "I'm not sure yet", b: "Talk it through on a 30-minute call.", href: "/guidance", cta: "Book a guidance call" },
@@ -291,10 +293,10 @@ export function HomeFinal({ d }: { d: HomeData }) {
     <section className="relative overflow-hidden rounded-3xl bg-night px-6 py-12 text-center shadow-pop ring-1 ring-white/10 sm:px-10">
       <span aria-hidden className="absolute left-1/2 top-0 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-oxblood/50 blur-3xl" />
       <Reveal className="relative mx-auto max-w-[580px]">
-        <h2 className="type-display text-surface">Start with one mock, or one conversation.</h2>
+        <h2 className="type-display text-surface">Start with a free mock, or one conversation.</h2>
         <p className="mt-4 text-[15px] leading-[1.7] text-dark-soft">The exam is the first gate and the interview is the last. Begin where you are, and we&apos;ll be there for the rest.</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="#practice" variant="onDark" size="lg" className="px-6">Take a mock <ArrowRight className="size-4" /></ButtonLink>
+          <ButtonLink href={d.freeHref} variant="onDark" size="lg" className="px-6">Take a free test mock <ArrowRight className="size-4" /></ButtonLink>
           <ButtonLink href="/guidance" variant="secondary" size="lg" className="border-white/15 bg-white/10 text-surface hover:bg-white/15 hover:text-surface">{d.guidance ? `Guidance call · ${rs(d.guidance)}` : "Guidance call"}</ButtonLink>
         </div>
       </Reveal>

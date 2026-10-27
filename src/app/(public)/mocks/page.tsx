@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqTeaser } from "@/components/site/home-sections";
+import { FreeTestBand, freeTestHref } from "@/components/site/free-test";
 import { GdpiTeaser, SnapAnalysisShowcase, SnapCatalogue, SnapHero, SnapHow, SnapPacks } from "@/components/site/snap-sections";
 import { getProduct } from "@/lib/catalog";
 import { SNAP_FAQS } from "@/lib/snap-content";
@@ -16,12 +17,14 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function MocksPage() {
-  const [test, five, ten, { mocks }, soon, viewer] = await Promise.all([getProduct("snap-test-mock"), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), listMocksFor(null), gdpiComingSoon(), currentUser()]);
-  const p = { test, five, ten };
+  const [five, ten, { mocks }, soon, viewer] = await Promise.all([getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), listMocksFor(null), gdpiComingSoon(), currentUser()]);
+  const p = { five, ten };
+  const student = viewer?.role === "STUDENT";
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5">
       {viewer?.role === "STUDENT" && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-line bg-teal-tint px-4 py-3 text-[13px] text-ink-2"><span>Welcome back. Your mocks and analyses are in your account.</span><ButtonLink href="/student/mocks" size="sm">Open my mocks</ButtonLink></div>}
-      <SnapHero p={p} />
+      <SnapHero freeHref={freeTestHref(student)} />
+      <FreeTestBand exam="SNAP" signedInStudent={student} />
       <SnapPacks p={p} />
       <SnapHow />
       <SnapAnalysisShowcase />

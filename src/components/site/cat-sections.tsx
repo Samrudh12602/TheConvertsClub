@@ -31,7 +31,7 @@ export function CatExamPreview() {
   );
 }
 
-export function CatHero({ p }: { p: CatProducts }) {
+export function CatHero({ p, freeHref }: { p: CatProducts; freeHref: string }) {
   const stats = [[String(CAT_FACTS.questions), "questions"], ["120 min", "3 timed sections"], ["+3 / −1", "MCQ; TITA +3 / 0"], [String(CAT_FACTS.marks), "marks, like the real CAT"], ["PDF", "analysis, with solutions"]] as const;
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-hero shadow-lift">
@@ -44,7 +44,7 @@ export function CatHero({ p }: { p: CatProducts }) {
           <p className="mt-5 max-w-[52ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Three sections of 40 minutes that switch by themselves, MCQs and type-in answers, and the real marking. When you submit you get your analysis: where the marks went, what kind of mistakes cost you, and a worked solution for every question.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             {p.pack && <ButtonLink href={buyHref(p.pack)} size="lg" className="px-6" data-track="cat_hero_pack">{CAT_SERIES_TOTAL} CAT mocks · {rupees(p.pack)} {mrp(p.pack) && <s className="font-normal opacity-70">{mrp(p.pack)}</s>} <ArrowRight className="size-4" /></ButtonLink>}
-            {p.bundle && <ButtonLink href={buyHref(p.bundle)} variant="secondary" size="lg" className="px-5" data-track="cat_hero_bundle">SNAP + CAT: {BUNDLE_COUNT} mocks · {rupees(p.bundle)}</ButtonLink>}
+            <ButtonLink href={freeHref} variant="secondary" size="lg" className="px-5" data-track="cat_hero_free">Take the free test mock</ButtonLink>
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-ink-2">
             {([[ShieldCheck, "Built by people who converted"], [Target, "Marks, accuracy, topics"], [FileText, "Detailed PDF analysis"]] as const).map(([Icon, t]) => <li key={t} className="flex items-center gap-2"><span className="flex size-7 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Icon className="size-4" aria-hidden /></span>{t}</li>)}

@@ -12,6 +12,7 @@ export const metadata = { title: "Mocks" };
 export default async function AdminMocks() {
   const mocks = await db.mock.findMany({ orderBy: [{ isTest: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { questions: true } }, attempts: { select: { status: true, score: true } }, questions: { take: 1, select: { marks: true, negative: true } } } });
   const sold = await db.creditLedger.groupBy({ by: ["kind"], where: { kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] }, type: "GRANT" }, _sum: { delta: true } });
+  const freeTaken = mocks.filter((m) => m.isTest).reduce((n, m) => n + m.attempts.length, 0);
   const nextNumbers = { SNAP: await nextMockNumber("SNAP"), CAT: await nextMockNumber("CAT"), XAT: await nextMockNumber("XAT") };
   const attempts = mocks.reduce((n, m) => n + m.attempts.length, 0);
   const done = mocks.reduce((n, m) => n + m.attempts.filter((a) => a.status === "SUBMITTED").length, 0);
@@ -23,7 +24,7 @@ export default async function AdminMocks() {
         <Kpi label="SNAP credits sold" value={sold.find((s) => s.kind === "SNAP_MOCK")?._sum.delta ?? 0} note="Across all packs" icon={<BarChart3 />} accent="teal" />
         <Kpi label="CAT credits sold" value={sold.find((s) => s.kind === "CAT_MOCK")?._sum.delta ?? 0} note="Packs and the bundle" icon={<BarChart3 />} accent="indigo" />
         <Kpi label="XAT credits sold" value={sold.find((s) => s.kind === "XAT_MOCK")?._sum.delta ?? 0} note="Packs and bundles" icon={<BarChart3 />} accent="teal" />
-        <Kpi label="Test mocks sold" value={sold.find((s) => s.kind === "SNAP_TEST_MOCK")?._sum.delta ?? 0} note="At the test price" icon={<CheckCircle2 />} accent="gold" />
+        <Kpi label="Free test mocks taken" value={freeTaken} note="SNAP, CAT and XAT" icon={<CheckCircle2 />} accent="gold" />
       </KpiGrid>
       <Panel title="Add a mock from a Word file" flush={false}>
         <MockUpload nextNumbers={nextNumbers} />

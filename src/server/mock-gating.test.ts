@@ -17,7 +17,8 @@ const holds = async (slugs: string[]) => holdingsFor(fake(slugs), "u");
 describe("who holds which exam", () => {
   it("a SNAP buyer holds SNAP only, and a CAT buyer CAT only", async () => {
     expect(await holds(["snap-mocks-5"])).toEqual({ snap: true, cat: false, xat: false });
-    expect(await holds(["snap-test-mock"])).toEqual({ snap: true, cat: false, xat: false });
+    // The test mock is free and never counts as holding SNAP: no returning-student price comes from it.
+    expect(await holds(["snap-test-mock"])).toEqual({ snap: false, cat: false, xat: false });
     expect(await holds(["cat-mocks-10"])).toEqual({ snap: false, cat: true, xat: false });
   });
   it("the 1,499 bundle holds both", async () => expect(await holds(["snap-cat-bundle"])).toEqual({ snap: true, cat: true, xat: false }));
@@ -72,6 +73,19 @@ describe("the returning-student offers", () => {
   it("holdings combine standings", () => expect(holdingsOf({ test: false, five: true, ten: false, upgraded: false }, { pack: false, bundle: false })).toEqual({ snap: true, cat: false, xat: false }));
 });
 
+describe("free test mocks never earn a returning-student price", () => {
+  it("a student who only has the SNAP test mock is offered the full-price CAT and XAT products, not the add-ons", async () => {
+    const h = await holds(["snap-test-mock"]);
+    expect(catOfferSlugs(h)).toEqual(["cat-mocks-10", "snap-cat-bundle", "cat-xat-bundle", "snap-cat-xat-bundle"]);
+    expect(xatOfferSlugs(h)).toEqual(["xat-mocks-15", "snap-xat-bundle", "cat-xat-bundle", "snap-cat-xat-bundle"]);
+    expect(catAddonEligible(h)).toBe(false);
+    expect(xatAddonEligible(h)).toBe(false);
+  });
+  it("attempts on a test mock don't unlock an exam either", () => {
+    expect(accessFrom({}, [])).toEqual({ SNAP: false, CAT: false, XAT: false });
+  });
+});
+
 describe("XAT holdings and offers", () => {
   it("every XAT product holds XAT, and the bundles hold their other exam too", async () => {
     expect(await holds(["xat-mocks-15"])).toEqual({ snap: false, cat: false, xat: true });
@@ -110,7 +124,7 @@ describe("XAT holdings and offers", () => {
 describe("access to an exam", () => {
   it("is given by credits, per exam, and never carries across", () => {
     expect(accessFrom({ SNAP_MOCK: 5 }, [])).toEqual({ SNAP: true, CAT: false, XAT: false });
-    expect(accessFrom({ SNAP_TEST_MOCK: 1 }, [])).toEqual({ SNAP: true, CAT: false, XAT: false });
+    expect(accessFrom({ SNAP_TEST_MOCK: 1 }, [])).toEqual({ SNAP: false, CAT: false, XAT: false });
     expect(accessFrom({ CAT_MOCK: 10 }, [])).toEqual({ SNAP: false, CAT: true, XAT: false });
     expect(accessFrom({ SNAP_MOCK: 10, CAT_MOCK: 15 }, [])).toEqual({ SNAP: true, CAT: true, XAT: false });
     expect(accessFrom({ XAT_MOCK: 15 }, [])).toEqual({ SNAP: false, CAT: false, XAT: true });

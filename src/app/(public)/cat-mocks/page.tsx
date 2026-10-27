@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CatAnalysisShowcase, CatFeatures, CatHero, CatHow, CatPacks, CatPattern } from "@/components/site/cat-sections";
+import { FreeTestBand, freeTestHref } from "@/components/site/free-test";
 import { FaqTeaser } from "@/components/site/home-sections";
 import { SnapCatalogue } from "@/components/site/snap-sections";
 import { ButtonLink } from "@/components/ui/button";
@@ -19,11 +20,13 @@ export const dynamic = "force-dynamic";
 export default async function CatMocksPage() {
   const [pack, bundle, triple, { mocks }, viewer] = await Promise.all([getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), listMocksFor(null), currentUser()]);
   const p = { pack, bundle, triple };
+  const student = viewer?.role === "STUDENT";
   const cat = mocks.filter((m) => m.exam === "CAT");
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5">
       {viewer?.role === "STUDENT" && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-line bg-teal-tint px-4 py-3 text-[13px] text-ink-2"><span>Welcome back. Your mocks and analyses are in your account.</span><ButtonLink href="/student/mocks?exam=cat" size="sm">Open my CAT mocks</ButtonLink></div>}
-      <CatHero p={p} />
+      <CatHero p={p} freeHref={freeTestHref(student)} />
+      <FreeTestBand exam="CAT" signedInStudent={student} />
       <CatPacks p={p} />
       <CatPattern />
       <CatFeatures />

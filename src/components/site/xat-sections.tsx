@@ -30,7 +30,7 @@ export function XatExamPreview() {
   );
 }
 
-export function XatHero({ p }: { p: XatProducts }) {
+export function XatHero({ p, freeHref }: { p: XatProducts; freeHref: string }) {
   const stats = [[String(XAT_FACTS.questions), "questions, 5 options each"], ["3 hours", "170 min + 10 min GK"], ["+1 / −0.25", "Part 1 marking"], ["Decision Making", "cases, not formulas"], ["PDF", "analysis, with solutions"]] as const;
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-hero shadow-lift">
@@ -43,7 +43,7 @@ export function XatHero({ p }: { p: XatProducts }) {
           <p className="mt-5 max-w-[52ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Verbal &amp; Logical Reasoning, Decision Making and Quant &amp; DI in one 170-minute stretch, then General Knowledge, with the real marking. When you submit you get your analysis: where the marks went, what kind of mistakes cost you, and a worked solution for every question.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             {p.pack && <ButtonLink href={buyHref(p.pack)} size="lg" className="px-6" data-track="xat_hero_pack">{XAT_SERIES_TOTAL} XAT mocks · {rupees(p.pack)} {mrp(p.pack) && <s className="font-normal opacity-70">{mrp(p.pack)}</s>} <ArrowRight className="size-4" /></ButtonLink>}
-            {p.triple && <ButtonLink href={buyHref(p.triple)} variant="secondary" size="lg" className="px-5" data-track="xat_hero_triple">All three exams: {TRIPLE_COUNT} mocks · {rupees(p.triple)}</ButtonLink>}
+            <ButtonLink href={freeHref} variant="secondary" size="lg" className="px-5" data-track="xat_hero_free">Take the free test mock</ButtonLink>
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-ink-2">
             {([[ShieldCheck, "Built by people who converted"], [Target, "Marks, accuracy, topics"], [FileText, "Detailed PDF analysis"]] as const).map(([Icon, t]) => <li key={t} className="flex items-center gap-2"><span className="flex size-7 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Icon className="size-4" aria-hidden /></span>{t}</li>)}

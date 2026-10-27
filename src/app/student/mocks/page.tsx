@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BarChart3, CheckCircle2, Clock, FileCheck2, Lock, Play } from "lucide-react";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, Kpi, KpiGrid, Panel, StatusPill } from "@/components/portal/ui";
+import { FreeTestMocks } from "@/components/student/free-tests";
 import { CatOffers, SnapAddonOffers, XatOffers } from "@/components/student/cat-offers";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { ButtonLink } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
   if (exam === null) {
     return (
       <PortalPage width="max-w-[980px]">
+        <FreeTestMocks userId={user.id} />
         <SnapOffers user={user} title="Pick a plan and take your first mock" lead="A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went." />
         <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Or take a bundle and save." />
         <XatOffers user={user} title="Preparing for XAT? Take the XAT mocks" lead="The real XAT shape: 95 questions in 3 hours, with Decision Making and General Knowledge. Or take a bundle and save." />
@@ -34,8 +36,8 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
   }
   const cat = exam === "CAT";
   const xat = exam === "XAT";
-  // The one-per-person test mock is listed only to someone who can take it, has taken it, or is about to be offered it: never as a dead end.
-  const mocks = all.filter((m) => m.exam === exam && !(m.isTest && !m.attempt && !m.canStart && (standing.five || standing.ten || standing.upgraded || holdings.cat || holdings.xat)));
+  // The free test mocks have their own panel; this list is the series for the exam they hold.
+  const mocks = all.filter((m) => m.exam === exam && !m.isTest);
   const done = mocks.filter((m) => m.attempt?.status === "SUBMITTED");
   const scores = done.map((m) => m.attempt!.score).filter((s): s is number => s !== null);
   const best = scores.length ? Math.max(...scores) : null;
@@ -48,8 +50,9 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
           ))}
         </nav>
       )}
+      <FreeTestMocks userId={user.id} />
       <KpiGrid>
-        <Kpi label="Mocks left" value={xat ? balances.xat : cat ? balances.cat : balances.series + balances.test} note={xat ? "XAT credits" : cat ? "CAT credits" : `${balances.series} series · ${balances.test} test`} icon={<FileCheck2 />} accent="oxblood" />
+        <Kpi label="Mocks left" value={xat ? balances.xat : cat ? balances.cat : balances.series} note={xat ? "XAT credits" : cat ? "CAT credits" : "SNAP credits"} icon={<FileCheck2 />} accent="oxblood" />
         <Kpi label="Taken" value={done.length} note="Analysis ready" icon={<CheckCircle2 />} accent="teal" />
         <Kpi label="Best score" value={best !== null ? best.toFixed(2).replace(/\.00$/, "") : "—"} note={cat ? "Out of 204" : xat ? "Part 1, out of 75" : "Out of 60"} icon={<BarChart3 />} accent="gold" />
         <Kpi label="Live now" value={mocks.filter((m) => m.released).length} note={`${mocks.length} published`} icon={<Play />} accent="indigo" />

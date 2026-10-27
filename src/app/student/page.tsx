@@ -21,7 +21,8 @@ import { listMocksFor } from "@/server/mocks";
 import { holdingsFor } from "@/server/snap-offers";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { NOT_MOCK_PRODUCT, studentStage } from "@/server/student-kind";
-import { CatOffers, SnapAddonOffers } from "@/components/student/cat-offers";
+import { CatOffers, SnapAddonOffers, XatOffers } from "@/components/student/cat-offers";
+import { FreeTestMocks } from "@/components/student/free-tests";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { GuidanceCard } from "@/components/student/guidance-card";
 import { listGuidanceCalls } from "@/server/guidance-booking";
@@ -56,9 +57,9 @@ export default async function StudentDashboard() {
   const [soon, stage, snap] = await Promise.all([gdpiComingSoon(), studentStage(db, user.id), listMocksFor(user.id, new Date(), { onlyMine: true })]);
   const guidanceCalls = stage !== "gdpi" ? await listGuidanceCalls(user.id) : [];
   const inProgress = snap.mocks.find((m) => m.attempt?.status === "IN_PROGRESS");
-  const startable = snap.mocks.find((m) => m.canStart);
+  const startable = snap.mocks.find((m) => m.canStart && !m.isTest);
   const lastDone = [...snap.mocks].reverse().find((m) => m.attempt?.status === "SUBMITTED");
-  const mockLeft = snap.balances.series + snap.balances.test + snap.balances.cat;
+  const mockLeft = snap.balances.series + snap.balances.cat + snap.balances.xat;
   // A student whose only purchase is the single Mock PI is the one most worth showing the Panel PI to.
   const [promoPanel, panelProduct] = await Promise.all([isSinglePiStudent(db, user.id), getProduct("panel-pi")]);
   const rings = CREDIT_KIND_ORDER.filter((k) => (creditSummary[k]?.granted ?? 0) > 0).map((k) => ({ kind: k, ...creditSummary[k]! }));
@@ -73,8 +74,10 @@ export default async function StudentDashboard() {
       {stage !== "gdpi" && <GuidanceCard calls={guidanceCalls} />}
       {stage === "new" ? (
         <>
-          <SnapOffers user={user} title="Welcome. Pick a plan and take your first SNAP mock" lead="Sit a full-length mock on the real exam screen, then see exactly where your marks went. Start with one test mock, or take a pack of 5 or 10." />
-          <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes. Or take the SNAP + CAT bundle and get 20 mocks." />
+          <FreeTestMocks userId={user.id} title="Welcome. Start with a free test mock" />
+          <SnapOffers user={user} title="Ready for the full set? Pick a SNAP pack" lead="Sit full-length mocks on the real exam screen, then see exactly where your marks went." />
+          <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes. Or take a bundle and save." />
+          <XatOffers user={user} title="Preparing for XAT? Take the XAT mocks" lead="The real XAT shape: 95 questions in 3 hours, with Decision Making. Or take a bundle and save." />
           {!soon && <p className="text-[12.5px] text-ink-muted">Looking for interview prep? <Link href="/packages" className="font-semibold">See the interview-prep plans</Link>.</p>}
         </>
       ) : stage === "mocks" ? (
@@ -130,9 +133,11 @@ export default async function StudentDashboard() {
 
       {stage === "mocks" && (
         <>
-          {!(holdings.cat && !holdings.snap) && <SnapOffers user={user} title="Want more mocks?" />}
+          <FreeTestMocks userId={user.id} title="Your free test mocks" hideDone />
+          {!((holdings.cat || holdings.xat) && !holdings.snap) && <SnapOffers user={user} title="Want more mocks?" />}
           <SnapAddonOffers user={user} />
           <CatOffers user={user} title="Preparing for CAT too?" />
+          <XatOffers user={user} title="Preparing for XAT too?" />
         </>
       )}
 

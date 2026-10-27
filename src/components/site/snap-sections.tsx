@@ -10,7 +10,7 @@ import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 import { SNAP_STEPS } from "@/lib/snap-content";
 
-export interface SnapProducts { test: CatalogProduct | null; five: CatalogProduct | null; ten: CatalogProduct | null }
+export interface SnapProducts { test?: CatalogProduct | null; five: CatalogProduct | null; ten: CatalogProduct | null }
 export interface CatalogueMock { id: string; title: string; isTest: boolean; questions: number; durationMin: number; released: boolean; releaseAt: Date | null }
 
 const rupees = (p: CatalogProduct) => formatPaise(priceView(p).payablePaise);
@@ -40,7 +40,7 @@ export function ExamPreview() {
   );
 }
 
-export function SnapHero({ p }: { p: SnapProducts }) {
+export function SnapHero({ freeHref }: { p?: SnapProducts; freeHref: string }) {
   const stats = [["60", "questions"], ["60 min", "on a server clock"], ["+1 / −0.25", "real marking"], ["3", "sections, like SNAP"], ["PDF", "analysis, with solutions"]] as const;
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-hero shadow-lift">
@@ -52,7 +52,7 @@ export function SnapHero({ p }: { p: SnapProducts }) {
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Sit the mock on the <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">real SNAP screen</span>. Then see exactly what went wrong.</h1>
           <p className="mt-5 max-w-[52ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Sections, a question palette, review flags and negative marking, just like the exam. The moment you submit you get your analysis: where you lost marks, careless or concept, and a worked solution for every question.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            {p.test && <ButtonLink href={buyHref(p.test)} size="lg" className="px-6" data-track="snap_hero_test">Take the test mock · {rupees(p.test)} <ArrowRight className="size-4" /></ButtonLink>}
+            <ButtonLink href={freeHref} size="lg" className="px-6" data-track="snap_hero_test">Take the free test mock <ArrowRight className="size-4" /></ButtonLink>
             <ButtonLink href="#packs" variant="secondary" size="lg" className="px-5" data-track="snap_hero_packs">See the packs</ButtonLink>
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-ink-2">
@@ -70,14 +70,12 @@ export function SnapHero({ p }: { p: SnapProducts }) {
             <p className="type-label text-ink-faint">After you submit</p>
             <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-teal-tint text-teal"><Trophy className="size-4" /></span><div><p className="tnum text-[15px] font-bold leading-none text-ink">34.5 / 60</p><p className="mt-1 text-[10.5px] leading-none text-ink-faint">+ what went wrong</p></div></div>
           </div>
-          {p.test && (
-            <div className="absolute bottom-0 right-2 z-10 hidden w-[200px] overflow-hidden rounded-2xl bg-night p-4 text-surface shadow-pop ring-1 ring-white/10 sm:block">
-              <span aria-hidden className="absolute -right-8 -top-8 size-24 rounded-full bg-oxblood/50 blur-2xl" />
-              <p className="type-eyebrow relative text-gold">Start here</p>
-              <p className="relative mt-1.5 font-display text-[28px] font-bold leading-none">{rupees(p.test)}</p>
-              <p className="relative mt-1.5 text-[11.5px] leading-[1.5] text-dark-soft">One full mock + full analysis. One per person.</p>
-            </div>
-          )}
+          <div className="absolute bottom-0 right-2 z-10 hidden w-[200px] overflow-hidden rounded-2xl bg-night p-4 text-surface shadow-pop ring-1 ring-white/10 sm:block">
+            <span aria-hidden className="absolute -right-8 -top-8 size-24 rounded-full bg-oxblood/50 blur-2xl" />
+            <p className="type-eyebrow relative text-gold">Start here</p>
+            <p className="relative mt-1.5 font-display text-[28px] font-bold leading-none">Free</p>
+            <p className="relative mt-1.5 text-[11.5px] leading-[1.5] text-dark-soft">One full test mock + the full analysis. Free account needed.</p>
+          </div>
         </div>
       </div>
       <dl className="relative grid grid-cols-2 border-t border-line bg-white/60 backdrop-blur sm:grid-cols-3 lg:grid-cols-5">
@@ -134,14 +132,13 @@ export function PackCard({ product, label, title, subtitle, tone, bullets, note,
 }
 
 export function SnapPacks({ p }: { p: SnapProducts }) {
-  if (!p.test && !p.five && !p.ten) return null;
+  if (!p.five && !p.ten) return null;
   const per = (x: CatalogProduct | null, n: number) => (x ? `${formatPaise(Math.round(priceView(x).payablePaise / n))} a mock` : undefined);
   const saving = p.five && p.ten ? priceView(p.five).payablePaise * 2 - priceView(p.ten).payablePaise : 0;
   return (
     <section id="packs" aria-labelledby="packs-title" className="scroll-mt-24">
       <Reveal className="mb-5 max-w-[620px]"><p className="type-eyebrow text-oxblood">Pick your pack</p><h2 id="packs-title" className="type-display mt-3 text-ink">Start with one. Add more when you&apos;re convinced.</h2></Reveal>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {p.test && <Reveal className="h-full"><PackCard product={p.test} label="Start here" title="SNAP test mock" subtitle="One full-length mock · one per person" tone="light" bullets={["The real exam screen", "The complete analysis and every solution", "A detailed PDF report", "See the quality before you commit"]} /></Reveal>}
+      <div className="grid gap-4 sm:grid-cols-2">
         {p.five && <Reveal delay={80} className="h-full"><PackCard product={p.five} label="5 mocks" title="SNAP 5-pack" subtitle="5 full-length mocks" tone="light" perMock={per(p.five, 5)} bullets={["Use them on any live mock, in any order", "Instant analysis and a PDF for each", "Section, topic and time analysis", "What-went-wrong breakdown after every mock"]} /></Reveal>}
         {p.ten && <Reveal delay={160} className="h-full"><PackCard product={p.ten} label="Best value" title="SNAP 10-pack" subtitle="10 full-length mocks" tone="dark" perMock={`${per(p.ten, 10) ?? ""}${saving > 0 ? ` · saves ${formatPaise(saving)} over two 5-packs` : ""}`} bullets={["Everything in the 5-pack, twice the practice", "Track your score and weak topics across mocks", "Best price for the full run"]} note="Mocks open one after another; see the list below for what's live." /></Reveal>}
       </div>
@@ -210,13 +207,13 @@ export function SnapCatalogue({ mocks, planned = 0 }: { mocks: CatalogueMock[]; 
 
 /** A compact promo for the normal home page (when the GDPI offering is also on sale). */
 export function SnapBand({ p }: { p: SnapProducts }) {
-  if (!p.test && !p.five && !p.ten) return null;
+  if (!p.five && !p.ten) return null;
   return (
     <Reveal>
       <section aria-labelledby="snap-band" className="relative overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-white/10 sm:p-8">
         <span aria-hidden className="absolute -right-12 -top-12 size-52 rounded-full bg-oxblood/40 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-6">
-          <div className="min-w-[260px] flex-[1_1_380px]"><p className="type-eyebrow text-gold">New · SNAP 2026</p><h2 id="snap-band" className="mt-2 font-display text-[26px] font-bold leading-[1.15]">SNAP mocks on the real exam screen, with the analysis of what went wrong.</h2><p className="mt-2 text-[13px] leading-[1.65] text-dark-soft">Full-length, 60 questions in 60 minutes, +1 / −0.25. {p.test ? `Try the test mock for ${rupees(p.test)}` : ""}{p.five ? `, 5 mocks ${rupees(p.five)}` : ""}{p.ten ? `, 10 mocks ${rupees(p.ten)}` : ""}.</p></div>
+          <div className="min-w-[260px] flex-[1_1_380px]"><p className="type-eyebrow text-gold">New · SNAP 2026</p><h2 id="snap-band" className="mt-2 font-display text-[26px] font-bold leading-[1.15]">SNAP mocks on the real exam screen, with the analysis of what went wrong.</h2><p className="mt-2 text-[13px] leading-[1.65] text-dark-soft">Full-length, 60 questions in 60 minutes, +1 / −0.25. Take a free test mock first{p.five ? `, then 5 mocks for ${rupees(p.five)}` : ""}{p.ten ? ` or 10 for ${rupees(p.ten)}` : ""}.</p></div>
           <div className="flex flex-wrap gap-2.5"><ButtonLink href="/mocks" variant="onDark" size="lg" data-track="snap_band_open">See the SNAP mocks <ArrowRight className="size-4" /></ButtonLink></div>
         </div>
       </section>
