@@ -55,8 +55,8 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     const v = priceView(p);
     return { slug, label, mocks, price: formatPaise(v.payablePaise), was: v.strikePaise !== null ? formatPaise(v.strikePaise) : null, seatsLeft: p.earlyBird && p.earlyBird.seatsLeft > 0 ? p.earlyBird.seatsLeft : null, extra };
   };
-  const five = find("snap-mocks-5");
-  const snap = option("snap-mocks-10", "SNAP, 10 full mocks", "10 full SNAP mocks", five ? `A 5-pack is ${formatPaise(priceView(five).payablePaise)}.` : undefined);
+  const snap5 = option("snap-mocks-5", "SNAP, 5 full mocks", "5 full SNAP mocks");
+  const snap = option("snap-mocks-10", "SNAP, 10 full mocks", "10 full SNAP mocks");
   const catPack = option(CAT_TEN_SLUG, `CAT, ${CAT_SERIES_TOTAL} full mocks`, `${CAT_SERIES_TOTAL} full CAT mocks`);
   const xatPack = option(XAT_PACK_SLUG, `XAT, ${XAT_SERIES_TOTAL} full mocks`, `${XAT_SERIES_TOTAL} full XAT mocks`);
   const triple = option(TRIPLE_SLUG, "All three exams: SNAP + CAT + XAT", `${TRIPLE_COUNT} full mocks`);
@@ -64,8 +64,9 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const together = find(TRIPLE_SLUG);
   const saved = together && apart.every(Boolean) ? apart.reduce((n, p) => n + priceView(p!).payablePaise, 0) - priceView(together).payablePaise : 0;
   const bundle = triple ? { ...triple, saving: saved > 0 ? formatPaise(saved) : null } : null;
-  const buy: Partial<Record<StartExam, BuyOption>> = { ...(snap ? { SNAP: snap } : {}), ...(catPack ? { CAT: catPack } : {}), ...(xatPack ? { XAT: xatPack } : {}), ...(bundle ? { ALL: bundle } : {}) };
-  const cards = [snap, catPack, xatPack, bundle].filter((t): t is BuyOption => t !== null);
+  const some = (...xs: (BuyOption | null)[]) => xs.filter((x): x is BuyOption => x !== null);
+  const buy: Partial<Record<StartExam, BuyOption[]>> = { ...(snap || snap5 ? { SNAP: some(snap5, snap) } : {}), ...(catPack ? { CAT: [catPack] } : {}), ...(xatPack ? { XAT: [xatPack] } : {}), ...(bundle ? { ALL: [bundle] } : {}) };
+  const cards = some(snap5, snap, catPack, xatPack, bundle);
   const anySeats = cards.some((c) => c.seatsLeft);
 
   return (
@@ -159,13 +160,13 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
             <p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-oxblood">{anySeats ? "Pre-CAT prices" : "Mock packs"}</p>
             <h2 id="after" className="mt-1 text-center font-display text-[28px] font-bold leading-[1.15] text-ink sm:text-[34px]">Get the full mocks straight away</h2>
             <p className="mx-auto mt-2 max-w-[520px] text-center text-[14px] text-ink-muted">Pay once. No subscription. Every mock comes with the full analysis and worked solutions.</p>
-            <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {cards.map((t, i) => {
-                const best = i === cards.length - 1 && cards.length === 4;
+                const best = i === cards.length - 1 && cards.length >= 4;
                 return (
                   <li key={t.slug} className={`relative flex flex-col rounded-2xl p-5 ${best ? "border-2 border-gold bg-gradient-to-b from-gold-tint to-white shadow-lift" : "border border-line bg-card shadow-card"}`}>
                     {best && <span className="absolute -top-3 left-4 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Best value</span>}
-                    <p className="text-[13px] font-semibold text-ink-muted">{t.label.split(":")[0].split(",")[0]}</p>
+                    <p className="text-[13px] font-semibold text-ink-muted">{t.label.split(":")[0].replace(/, (\d+) full mocks/, " · $1 mocks").split(",")[0]}</p>
                     <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-[34px] font-bold leading-none text-ink">{t.price}</span>{t.was && <span className="text-[14px] text-ink-faint line-through">{t.was}</span>}</p>
                     <p className="mt-1.5 flex-1 text-[12.5px] text-ink-muted">{t.mocks}</p>
                     {t.seatsLeft ? <p className="mt-2 text-[11.5px] font-semibold text-oxblood">Only {t.seatsLeft} seat{t.seatsLeft === 1 ? "" : "s"} left</p> : null}

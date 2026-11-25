@@ -20,10 +20,11 @@ const TILES: { key: StartExam; title: string; sub: string; facts: string }[] = [
 const BIG = "group relative inline-flex w-full min-h-[68px] flex-col items-center justify-center rounded-2xl px-6 py-3 text-center font-display transition active:scale-[0.99]";
 
 /** Choose the exam (or all three), then one huge button each: take the free mock (sign up) or buy the pack right now. */
-export function StartPicker({ initial, googleEnabled, buy }: { initial: StartExam | null; googleEnabled: boolean; buy: Partial<Record<StartExam, BuyOption>> }) {
+export function StartPicker({ initial, googleEnabled, buy }: { initial: StartExam | null; googleEnabled: boolean; buy: Partial<Record<StartExam, BuyOption[]>> }) {
   const [exam, setExam] = useState<StartExam | null>(initial);
   const [free, setFree] = useState(false);
-  const pack = exam ? buy[exam] : undefined;
+  const packs = (exam ? buy[exam] : undefined) ?? [];
+  const pack = packs[0];
   const name = exam === "ALL" ? "all three" : exam;
   const goFree = () => { setFree(true); requestAnimationFrame(() => document.getElementById("signup")?.scrollIntoView({ behavior: "smooth", block: "start" })); };
 
@@ -56,25 +57,32 @@ export function StartPicker({ initial, googleEnabled, buy }: { initial: StartExa
           <p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-oxblood">Step 2</p>
           <h2 className="mt-1 text-center font-display text-[24px] font-bold leading-[1.15] text-ink sm:text-[28px]">How do you want to start with {name}?</h2>
 
-          <div className="mx-auto mt-6 grid max-w-[640px] gap-4">
-            {pack && (
-              <div className="rounded-3xl border-2 border-oxblood bg-gradient-to-b from-oxblood-tint to-white p-5 shadow-lift sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-display text-[20px] font-bold text-ink">{pack.label}</p>
-                  {pack.seatsLeft ? <span className="inline-flex items-center gap-1.5 rounded-full bg-oxblood px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white"><Flame className="size-3.5" aria-hidden />Pre-CAT price</span> : null}
-                </div>
-                <p className="mt-1 text-[13.5px] leading-[1.55] text-ink-muted">{pack.mocks}, each with full analysis and a worked solution for every question.{pack.extra ? ` ${pack.extra}` : ""}</p>
-                <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-display text-[44px] font-bold leading-none text-ink">{pack.price}</span>
-                  {pack.was && <span className="text-[18px] text-ink-faint line-through">{pack.was}</span>}
-                  {pack.saving && <span className="rounded-full bg-gold-tint px-2.5 py-1 text-[12px] font-bold text-gold-deep">Saves you {pack.saving}</span>}
-                </p>
-                {pack.seatsLeft ? <p className="mt-2 text-[13px] font-semibold text-oxblood">Only {pack.seatsLeft} pre-CAT seat{pack.seatsLeft === 1 ? "" : "s"} left. Buy before CAT to get this price.</p> : <p className="mt-2 text-[13px] text-ink-faint">Pay once. No subscription.</p>}
-                <ButtonLink href={`/checkout?product=${pack.slug}`} data-track={`start_buy_${pack.slug}`}
-                  className={clsx(BIG, "mt-5 bg-gradient-to-b from-oxblood-hover to-oxblood-deep text-white shadow-glow ring-1 ring-oxblood-deep hover:no-underline hover:brightness-110")}>
-                  <span className="flex items-center gap-2 whitespace-nowrap text-[24px] font-extrabold uppercase leading-none tracking-wide sm:text-[26px]"><Zap className="size-6" aria-hidden />Buy now <ArrowRight className="size-6 transition group-hover:translate-x-1" aria-hidden /></span>
-                  <span className="mt-1 text-[12.5px] font-medium normal-case tracking-normal text-white/85">{pack.price} · pay once · instant access</span>
-                </ButtonLink>
+          <div className={clsx("mx-auto mt-6 grid gap-4", packs.length > 1 ? "max-w-[760px]" : "max-w-[640px]")}>
+            {packs.length > 0 && (
+              <div className={clsx("grid gap-4", packs.length > 1 && "sm:grid-cols-2")}>
+                {packs.map((pk, i) => {
+                  const best = packs.length > 1 && i === packs.length - 1;
+                  return (
+                    <div key={pk.slug} className={clsx("flex flex-col rounded-3xl border-2 p-5 shadow-lift sm:p-6", best ? "border-oxblood bg-gradient-to-b from-oxblood-tint to-white" : "border-oxblood-line bg-white")}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-display text-[20px] font-bold text-ink">{pk.label}</p>
+                        {best ? <span className="inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white"><Crown className="size-3.5" aria-hidden />Best value</span> : pk.seatsLeft ? <span className="inline-flex items-center gap-1.5 rounded-full bg-oxblood px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white"><Flame className="size-3.5" aria-hidden />Pre-CAT price</span> : null}
+                      </div>
+                      <p className="mt-1 text-[13.5px] leading-[1.55] text-ink-muted">{pk.mocks}, each with full analysis and a worked solution for every question.{pk.extra ? ` ${pk.extra}` : ""}</p>
+                      <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <span className="font-display text-[44px] font-bold leading-none text-ink">{pk.price}</span>
+                        {pk.was && <span className="text-[18px] text-ink-faint line-through">{pk.was}</span>}
+                        {pk.saving && <span className="rounded-full bg-gold-tint px-2.5 py-1 text-[12px] font-bold text-gold-deep">Saves you {pk.saving}</span>}
+                      </p>
+                      <p className="mt-2 flex-1 text-[13px] font-semibold text-oxblood">{pk.seatsLeft ? `Only ${pk.seatsLeft} pre-CAT seat${pk.seatsLeft === 1 ? "" : "s"} left. Buy before CAT to get this price.` : <span className="font-normal text-ink-faint">Pay once. No subscription.</span>}</p>
+                      <ButtonLink href={`/checkout?product=${pk.slug}`} data-track={`start_buy_${pk.slug}`}
+                        className={clsx(BIG, "mt-5 bg-gradient-to-b from-oxblood-hover to-oxblood-deep text-white shadow-glow ring-1 ring-oxblood-deep hover:no-underline hover:brightness-110")}>
+                        <span className="flex items-center gap-2 whitespace-nowrap text-[24px] font-extrabold uppercase leading-none tracking-wide sm:text-[26px]"><Zap className="size-6" aria-hidden />Buy now <ArrowRight className="size-6 transition group-hover:translate-x-1" aria-hidden /></span>
+                        <span className="mt-1 text-[12.5px] font-medium normal-case tracking-normal text-white/85">{pk.price} · pay once · instant access</span>
+                      </ButtonLink>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
