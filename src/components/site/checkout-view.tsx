@@ -14,6 +14,7 @@ import Link from "next/link";
 import { checkoutDetailsSchema, type CheckoutDetails } from "@/lib/validation/forms";
 import { openRazorpay } from "@/lib/razorpay-client";
 import { applyCouponAction, startCheckoutAction } from "@/app/(public)/checkout/actions";
+import { PixelInitiateCheckout } from "@/components/site/pixel-events";
 
 export interface CheckoutSummary {
   slug: string;
@@ -86,6 +87,7 @@ export function CheckoutView({ summary }: { summary: CheckoutSummary }) {
 
   return (
     <div className="mx-auto flex max-w-[900px] flex-wrap items-start gap-4 px-5 py-[26px]">
+      <PixelInitiateCheckout name={summary.name} valueRupees={summary.totalPaise / 100} />
       <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5">
         <Card className="p-[22px]">
           <h1 className="type-section text-ink">Your details</h1>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { startExamAction } from "@/app/exam/actions";
+import { once, pixel } from "@/lib/meta-pixel";
 import { ExamClient, type ExamSection } from "@/components/mocks/exam-client";
 import { PaletteShape } from "@/components/mocks/exam-parts";
 import { useToast } from "@/components/ui/toast";
@@ -38,7 +39,10 @@ export function ExamEntry({ slug, title, candidate, durationMin, marks, negative
     if (previewSections) { setPreviewing(true); return; }
     setBusy(true);
     const r = await startExamAction(slug);
-    if (r.ok) router.refresh(); else { setBusy(false); toast.error(r.error); }
+    if (r.ok) {
+      if (r.lead) once(`lead_${r.attemptId}`, () => pixel("Lead", { content_name: `${r.lead} free mock` }));
+      router.refresh();
+    } else { setBusy(false); toast.error(r.error); }
   };
   const total = summary.reduce((n, s) => n + s.count, 0);
   const parted = Boolean(lastPartMin);

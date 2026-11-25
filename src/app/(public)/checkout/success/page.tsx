@@ -4,6 +4,7 @@ import { ButtonAnchor, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Confetti } from "@/components/ui/confetti";
 import { AutoRefresh } from "@/components/site/auto-refresh";
+import { PixelPurchase } from "@/components/site/pixel-events";
 import { db } from "@/lib/db";
 import { roleHome } from "@/lib/roles";
 import { describeCredit } from "@/lib/pricing";
@@ -50,6 +51,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   return (
     <div className="relative mx-auto max-w-[640px] px-5 py-10">
       <Confetti />
+      <PixelPurchase orderId={order.id} name={order.product.name} valueRupees={order.amountPaise / 100} />
       <Card className="relative rounded-[14px] p-8 text-center shadow-lift">
         <div aria-hidden className="relative mx-auto flex size-16 items-center justify-center">
           <span className="absolute inset-0 animate-ring rounded-full bg-teal/25" />

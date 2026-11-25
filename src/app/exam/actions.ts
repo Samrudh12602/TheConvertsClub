@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { db } from "@/lib/db";
 import { requireStudent } from "@/server/session";
 import { rateLimit } from "@/server/ratelimit";
 import { MockError, addTime, advanceSection, recordTabSwitch, saveResponse, startAttempt, startLastPart, submitAttempt } from "@/server/mocks";
@@ -21,12 +22,15 @@ async function guard(scope: string, limit = 900) {
   return user;
 }
 
-export async function startExamAction(slug: string): Promise<Ok<{ attemptId: string }>> {
+export async function startExamAction(slug: string): Promise<Ok<{ attemptId: string; lead: string | null }>> {
   try {
     const user = await guard("start", 30);
     const a = await startAttempt(user.id, z.string().min(1).max(80).parse(slug));
     revalidatePath("/student", "layout");
-    return { ok: true, attemptId: a.id };
+    // Only a free test mock that was started just now counts as a lead (opening one that is already running does not).
+    const mock = await db.mock.findUnique({ where: { id: a.mockId }, select: { isTest: true, exam: true } });
+    const lead = mock?.isTest && Date.now() - a.startedAt.getTime() < 20_000 ? mock.exam : null;
+    return { ok: true, attemptId: a.id, lead };
   } catch (e) { return fail(e); }
 }
 

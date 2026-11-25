@@ -1,7 +1,7 @@
 "use server";
 
 import { AuthError } from "next-auth";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { signIn } from "@/auth";
 import { db } from "@/lib/db";
 import { safeNext } from "@/lib/roles";
@@ -14,6 +14,7 @@ import { alertOwner } from "@/server/owner-alerts";
 import { audit } from "@/server/audit";
 import { REQUIRED_DOCS } from "@/lib/legal";
 import { recordAcceptance, requestMeta } from "@/server/legal-acceptance";
+import { PIXEL_COOKIE } from "@/lib/meta-pixel";
 
 export interface SignupState {
   error?: string;
@@ -50,6 +51,8 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
   const verifyLink = await createVerifyEmailLink(email);
   await sendEmail({ template: "verify_email", to: email, url: verifyLink });
 
+  // The next page turns this one-minute note into a CompleteRegistration event for the Meta Pixel (no personal data in it).
+  (await cookies()).set(PIXEL_COOKIE, "reg", { maxAge: 60, path: "/", sameSite: "lax" });
   const next = safeNext(String(formData.get("next") ?? "")) ?? "/student";
   try {
     await signIn("password", { email, password, redirectTo: next });

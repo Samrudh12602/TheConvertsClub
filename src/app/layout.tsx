@@ -3,6 +3,7 @@ import { Archivo, Bricolage_Grotesque } from "next/font/google";
 import { appUrl } from "@/lib/env";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { ToastProvider } from "@/components/ui/toast";
+import { MetaPixel } from "@/components/site/meta-pixel";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", display: "swap" });
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <MetaPixel />
       </body>
     </html>
   );
