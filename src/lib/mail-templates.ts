@@ -14,7 +14,7 @@ export interface MailTemplate {
   /** One line shown under the template name. */
   blurb: string;
   /** Who it is written for: typed addresses of people outside the site, or everyone in a group on the site. */
-  audience: "SPECIFIC" | "ALL_STUDENTS" | "ALL_MENTORS";
+  audience: "SPECIFIC" | "ALL_STUDENTS" | "STUDENTS_NO_PURCHASE" | "STUDENTS_NOT_STARTED" | "STUDENTS_FREE_DONE" | "ALL_MENTORS";
   from: SenderKey;
   subject: string;
   body: string;
@@ -109,8 +109,8 @@ Good luck with your preparation,`,
     {
       id: "free-mock-reminder",
       name: "Nudge: signed up, free mock not started",
-      blurb: "For people who made an account but never opened the free mock. Short, friendly, one button.",
-      audience: "SPECIFIC",
+      blurb: "Goes to students who signed up but never opened a mock (and have not bought). Short, friendly, one button.",
+      audience: "STUDENTS_NOT_STARTED",
       from: "support",
       subject: "Your free {{exam}} mock is still waiting, {{first_name}}",
       body: `# Your free mock is still waiting
@@ -128,8 +128,8 @@ Stuck on something, or not sure which exam to start with? Just reply to this ema
     {
       id: "free-mock-done",
       name: "After the free mock: turn the analysis into practice",
-      blurb: "For people who finished their free mock and have not bought. Urgency comes from your real pre-CAT seats.",
-      audience: "SPECIFIC",
+      blurb: "Goes to students who finished a free mock and have not bought. Urgency comes from your real pre-CAT seats.",
+      audience: "STUDENTS_FREE_DONE",
       from: "samrudh",
       subject: "{{first_name}}, you have seen the analysis. Now fix it.",
       body: `# You have seen where the marks went

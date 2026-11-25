@@ -8,6 +8,7 @@ import { rateLimit } from "@/server/ratelimit";
 import { audit } from "@/server/audit";
 import { BUSINESS } from "@/lib/business";
 import { MAX_RECIPIENTS, SENDER_KEYS, attachmentProblem, examFields, firstNameOf, parseRecipients } from "@/lib/mailbox";
+import { GROUP_AUDIENCES, audienceUsers, type GroupAudience } from "@/server/mail-audience";
 import { MailboxError, moveMail, sendDirect, setMailRead, trashMail } from "@/server/mailbox";
 
 type Result = { ok: true; message: string } | { ok: false; error: string };
@@ -23,7 +24,7 @@ const folderSchema = z.enum(["inbox", "sent", "spam", "trash"]);
 
 const sendSchema = z.object({
   from: z.enum(SENDER_KEYS, { message: "Choose which address to send from." }),
-  audience: z.enum(["SPECIFIC", "ALL_STUDENTS", "ALL_MENTORS"]),
+  audience: z.enum(["SPECIFIC", ...GROUP_AUDIENCES]),
   to: z.string().max(5000).optional(),
   subject: z.string().trim().min(1, "Add a subject.").max(200, "That subject is too long."),
   body: z.string().trim().min(1, "Write a message.").max(20000, "That message is too long."),
@@ -53,10 +54,8 @@ export async function sendMailAction(form: FormData): Promise<Result> {
       if (!parsed.valid.length) return { ok: false, error: "Add at least one recipient." };
       recipients = parsed.valid;
     } else {
-      const role = p.audience === "ALL_STUDENTS" ? "STUDENT" : "MENTOR";
-      const users = await db.user.findMany({ where: { role, status: "ACTIVE", isDemo: false }, select: { email: true } });
-      recipients = users.map((u) => u.email).filter((e) => !/\.test$/i.test(e));
-      if (!recipients.length) return { ok: false, error: `There are no active ${role === "STUDENT" ? "students" : "mentors"} to send to yet.` };
+      recipients = (await audienceUsers(p.audience)).map((u) => u.email);
+      if (!recipients.length) return { ok: false, error: "Nobody is in that group right now." };
     }
     if (recipients.length > MAX_RECIPIENTS) return { ok: false, error: `One send can reach up to ${MAX_RECIPIENTS} people (this one has ${recipients.length}). Split it into smaller sends.` };
 
@@ -105,5 +104,17 @@ export async function moveToInboxAction(folder: string, uid: number): Promise<Re
     return { ok: true, message: "Moved to your Inbox." };
   } catch (e) {
     return fail(e);
+  }
+}
+
+/** For the composer: how many people a group means right now, and the first few names, so you see who is about to be emailed. */
+export async function previewAudienceAction(audience: string): Promise<{ ok: true; count: number; names: string[] } | { ok: false; error: string }> {
+  try {
+    await requireAdmin();
+    const a = z.enum(GROUP_AUDIENCES).parse(audience) as GroupAudience;
+    const users = await audienceUsers(a);
+    return { ok: true, count: users.length, names: users.slice(0, 6).map((u) => firstNameOf(u.name) || u.email) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not look that up." };
   }
 }

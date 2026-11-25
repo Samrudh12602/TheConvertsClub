@@ -25,7 +25,7 @@ describe("mail templates", () => {
   it("only uses senders and audiences the composer offers", () => {
     for (const t of all) {
       expect(senderFor(t.from)).not.toBeNull();
-      expect(["SPECIFIC", "ALL_STUDENTS", "ALL_MENTORS"]).toContain(t.audience);
+      expect(["SPECIFIC", "ALL_STUDENTS", "STUDENTS_NO_PURCHASE", "STUDENTS_NOT_STARTED", "STUDENTS_FREE_DONE", "ALL_MENTORS"]).toContain(t.audience);
     }
   });
   it("addresses each person by first name, and leaves no other placeholder behind", () => {

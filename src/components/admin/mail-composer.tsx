@@ -1,16 +1,23 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bold, Eye, Heading, Link2, List, MousePointerClick, Paperclip, Quote, Send, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
-import { sendMailAction } from "@/app/admin/mailbox/actions";
+import { previewAudienceAction, sendMailAction } from "@/app/admin/mailbox/actions";
 import type { MailTemplate } from "@/lib/mail-templates";
 import { ATTACH_MAX_FILES, LOGO_URL, MAX_RECIPIENTS, SENDERS, attachmentProblem, composeHtml, fileSizeLabel, fillMergeFields, signatureText, type SenderKey } from "@/lib/mailbox";
 
-type Audience = "SPECIFIC" | "ALL_STUDENTS" | "ALL_MENTORS";
+type Audience = MailTemplate["audience"];
+const GROUP_LABEL: Record<Exclude<Audience, "SPECIFIC">, string> = {
+  ALL_STUDENTS: "every active student",
+  STUDENTS_NO_PURCHASE: "every student who has not bought anything",
+  STUDENTS_NOT_STARTED: "every student who signed up but never opened a mock",
+  STUDENTS_FREE_DONE: "every student who finished a free mock and has not bought",
+  ALL_MENTORS: "every active mentor",
+};
 type ToolKey = "heading" | "bold" | "list" | "box" | "button" | "link" | "name" | "fullname" | "exam" | "examlink";
 const TOOLS: { key: ToolKey; label: string; icon: typeof Bold }[] = [
   { key: "heading", label: "Heading", icon: Heading },
@@ -52,7 +59,16 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
   const toast = useToast();
   const sender = SENDERS.find((s) => s.key === from)!;
   const bulk = audience !== "SPECIFIC";
-  const who = audience === "ALL_STUDENTS" ? "every active student" : "every active mentor";
+  const who = audience === "SPECIFIC" ? "" : GROUP_LABEL[audience];
+  // Who the chosen group means right now, looked up fresh whenever it changes.
+  const [group, setGroup] = useState<{ audience: Audience; count: number; names: string[] } | null>(null);
+  useEffect(() => {
+    if (audience === "SPECIFIC") return;
+    let live = true;
+    void previewAudienceAction(audience).then((r) => { if (live) setGroup(r.ok ? { audience, count: r.count, names: r.names } : null); });
+    return () => { live = false; };
+  }, [audience]);
+  const groupNow = bulk && group?.audience === audience ? group : null;
 
   /** Puts a snippet at the cursor (or over the selection), as its own block when asked, and selects the part to type over. */
   function insert(snippet: string, opts: { block?: boolean; select?: [number, number] } = {}) {
@@ -112,7 +128,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
 
   return (
     <form className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); if (bulk) setAsk(true); else send(); }}>
-      <ConfirmDialog open={ask} onClose={() => setAsk(false)} title="Send to everyone in this group?" body={<>This sends a separate email from <b>{sender.address}</b> to {who}, up to {MAX_RECIPIENTS} people. A short opt-out line is added at the end. It cannot be unsent.</>} confirmLabel="Send" busy={pending} onConfirm={send} />
+      <ConfirmDialog open={ask} onClose={() => setAsk(false)} title="Send to everyone in this group?" body={<>This sends a separate email from <b>{sender.address}</b> to {who}{groupNow ? ` (${groupNow.count} ${groupNow.count === 1 ? "person" : "people"})` : ""}, up to {MAX_RECIPIENTS} people, each addressed by their own name. A short opt-out line is added at the end. It cannot be unsent.</>} confirmLabel="Send" busy={pending} onConfirm={send} />
       {templates.length > 0 && (
         <div className="rounded-xl border border-oxblood-line bg-oxblood-tint/40 p-3.5">
           <label htmlFor="mc-tpl" className="type-label mb-1.5 block text-oxblood">Start from a ready-made email</label>
@@ -134,7 +150,12 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
           <label htmlFor="mc-aud" className="type-label mb-1.5 block text-ink-faint">To</label>
           <select id="mc-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className={input}>
             <option value="SPECIFIC">Specific people (type addresses)</option>
-            <option value="ALL_STUDENTS">All active students</option>
+            <optgroup label="Students, picked from your database">
+              <option value="ALL_STUDENTS">All active students</option>
+              <option value="STUDENTS_NO_PURCHASE">Students who have not bought</option>
+              <option value="STUDENTS_NOT_STARTED">Signed up, never opened a mock</option>
+              <option value="STUDENTS_FREE_DONE">Finished a free mock, not bought</option>
+            </optgroup>
             <option value="ALL_MENTORS">All active mentors</option>
           </select>
         </div>
@@ -146,7 +167,11 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
           <p className="mt-1 text-[11.5px] text-ink-faint">Separate with commas, spaces or new lines. Each person gets their own email and cannot see the others.</p>
         </div>
       )}
-      {bulk && <p className="rounded-lg bg-surface px-3 py-2.5 text-[12.5px] leading-normal text-ink-muted">Goes to {who}, each as a separate email. Demo and test addresses are skipped.</p>}
+      {bulk && (
+        <p className="rounded-lg bg-surface px-3 py-2.5 text-[12.5px] leading-normal text-ink-muted">
+          Goes to <b>{who}</b>{groupNow ? <>: <b>{groupNow.count} {groupNow.count === 1 ? "person" : "people"}</b>{groupNow.names.length ? ` (${groupNow.names.join(", ")}${groupNow.count > groupNow.names.length ? " and more" : ""})` : ""}</> : ""}. Each gets their own email with their own name, and demo and test addresses are skipped.
+        </p>
+      )}
       <div>
         <label htmlFor="mc-sub" className="type-label mb-1.5 block text-ink-faint">Subject</label>
         <input id="mc-sub" required maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} className={input} />
