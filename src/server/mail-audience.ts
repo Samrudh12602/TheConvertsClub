@@ -34,3 +34,23 @@ export async function audienceUsers(audience: GroupAudience): Promise<AudienceUs
   }
   return keep.filter((u) => !/\.test$/i.test(u.email)).map((u) => ({ email: u.email, name: u.name }));
 }
+
+/** One student in the Mailbox's "pick students" list. `tag` says where they are with us, so you can tell who to write to. */
+export interface PickStudent { email: string; name: string | null; tag: "bought" | "free_done" | "started" | "new"; exams: string[] }
+
+/** The students you can tick in the composer: real, active accounts, newest first. */
+export async function pickableStudents(limit = 500): Promise<PickStudent[]> {
+  const [users, paid, attempts] = await Promise.all([
+    db.user.findMany({ where: { role: "STUDENT", status: "ACTIVE", isDemo: false }, select: { id: true, email: true, name: true, studentProfile: { select: { examsAppearing: true } } }, orderBy: { createdAt: "desc" }, take: limit }),
+    db.order.findMany({ where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] } }, select: { userId: true, guestEmail: true } }),
+    db.mockAttempt.findMany({ select: { userId: true, status: true, mock: { select: { isTest: true } } } }),
+  ]);
+  const paidIds = new Set(paid.map((o) => o.userId).filter((x): x is string => Boolean(x)));
+  const paidEmails = new Set(paid.map((o) => o.guestEmail.toLowerCase()));
+  const started = new Set(attempts.map((a) => a.userId));
+  const freeDone = new Set(attempts.filter((a) => a.status === "SUBMITTED" && a.mock.isTest).map((a) => a.userId));
+  return users.filter((u) => !/\.test$/i.test(u.email)).map((u) => ({
+    email: u.email, name: u.name, exams: u.studentProfile?.examsAppearing ?? [],
+    tag: paidIds.has(u.id) || paidEmails.has(u.email.toLowerCase()) ? "bought" : freeDone.has(u.id) ? "free_done" : started.has(u.id) ? "started" : "new",
+  }));
+}

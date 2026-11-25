@@ -11,6 +11,7 @@ import { MailComposer, type ComposerDefaults } from "@/components/admin/mail-com
 import { MailFrame } from "@/components/admin/mail-frame";
 import { formatIstDateTime } from "@/lib/datetime";
 import { getProduct } from "@/lib/catalog";
+import { pickableStudents, type PickStudent } from "@/server/mail-audience";
 import { buildMailTemplates, priceNote, type MailTemplate } from "@/lib/mail-templates";
 import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
 import { SENDERS, formatAddress, quoteForReply, replySubject, type SenderKey } from "@/lib/mailbox";
@@ -67,7 +68,9 @@ async function MailView({ sp, href }: { sp: Params; href: (p: Params) => string 
   const composing = sp.compose === "1" && !uid;
 
   let templates: MailTemplate[] = [];
+  let students: PickStudent[] = [];
   if (composing) {
+    students = await pickableStudents();
     const slugs = ["snap-test-mock", "snap-mocks-5", "snap-mocks-10", "snap-upgrade-10", CAT_TEN_SLUG, XAT_PACK_SLUG, TRIPLE_SLUG, CAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, CAT_XAT_BUNDLE_SLUG, "guidance-call", "strategy-call"];
     const [test, five, ten, upgrade, cat, xat, triple, snapCat, snapXat, catXat, call, strategy] = await Promise.all(slugs.map(async (slug) => priceNote(await getProduct(slug))));
     templates = buildMailTemplates({ test, five, ten, upgrade, cat, xat, triple, snapCat, snapXat, catXat, call, strategy });
@@ -141,7 +144,7 @@ async function MailView({ sp, href }: { sp: Params; href: (p: Params) => string 
         <div className={clsx(!rightActive && "hidden lg:block")}>
           {composing ? (
             <Panel title="New email" flush={false} action={<Link prefetch={false} href={href({ compose: undefined })} className="text-[12px] font-semibold text-ink-muted lg:hidden">Close</Link>}>
-              <MailComposer doneHref="/admin/mailbox?tab=log" templates={templates} defaults={{ from: SENDERS.find((x) => x.key === sp.from)?.key, to: sp.to, subject: sp.subject }} />
+              <MailComposer doneHref="/admin/mailbox?tab=log" templates={templates} students={students} defaults={{ from: SENDERS.find((x) => x.key === sp.from)?.key, to: sp.to, subject: sp.subject }} />
             </Panel>
           ) : opened ? (
             <Reader m={opened} href={href} reply={sp.reply === "1"} />

@@ -8,7 +8,9 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { previewAudienceAction, sendMailAction } from "@/app/admin/mailbox/actions";
 import type { MailTemplate } from "@/lib/mail-templates";
-import { ATTACH_MAX_FILES, LOGO_URL, MAX_RECIPIENTS, SENDERS, attachmentProblem, composeHtml, fileSizeLabel, fillMergeFields, signatureText, type SenderKey } from "@/lib/mailbox";
+import { StudentPicker } from "@/components/admin/student-picker";
+import type { PickStudent } from "@/server/mail-audience";
+import { ATTACH_MAX_FILES, LOGO_URL, MAX_RECIPIENTS, SENDERS, attachmentProblem, composeHtml, examFields, fileSizeLabel, fillMergeFields, firstNameOf, signatureText, type SenderKey } from "@/lib/mailbox";
 
 type Audience = MailTemplate["audience"];
 const GROUP_LABEL: Record<Exclude<Audience, "SPECIFIC">, string> = {
@@ -42,10 +44,14 @@ export interface ComposerDefaults {
 }
 
 /** Write and send an email from support@, admin@ or samrudh@ to anyone: typed addresses, or every active student or mentor. */
-export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defaults?: ComposerDefaults; doneHref: string; templates?: MailTemplate[] }) {
+export function MailComposer({ defaults = {}, doneHref, templates = [], students = [] }: { defaults?: ComposerDefaults; doneHref: string; templates?: MailTemplate[]; students?: PickStudent[] }) {
   const [from, setFrom] = useState<SenderKey>(defaults.from ?? "support");
   const [audience, setAudience] = useState<Audience>("SPECIFIC");
   const [to, setTo] = useState(defaults.to ?? "");
+  // Students ticked in the list. They are added to any addresses typed below, and each is greeted by their own name.
+  const [picked, setPicked] = useState<string[]>([]);
+  const firstPicked = picked.length ? students.find((s) => s.email.toLowerCase() === picked[0].toLowerCase()) ?? null : null;
+  const sample = firstPicked ? { first_name: firstNameOf(firstPicked.name), name: (firstPicked.name ?? "").replace(/\s*\(demo.*?\)/i, "").trim() || null, ...(examFields(firstPicked.exams) ?? {}) } : { first_name: "Priya", name: "Priya Nair", exam: "CAT", exam_link: "https://theconvertsclub.in/start?exam=cat" };
   const [subject, setSubject] = useState(defaults.subject ?? "");
   const [body, setBody] = useState(defaults.body ?? "");
   const [signature, setSignature] = useState(true);
@@ -118,7 +124,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
     if (problem) { setError(problem); setAsk(false); return; }
     start(async () => {
       const form = new FormData();
-      form.set("payload", JSON.stringify({ from, audience, to, subject, body, signature, thread: defaults.thread ?? null }));
+      form.set("payload", JSON.stringify({ from, audience, to: [to, ...picked].filter(Boolean).join(", "), subject, body, signature, thread: defaults.thread ?? null }));
       for (const f of files) form.append("files", f);
       const r = await sendMailAction(form);
       setAsk(false);
@@ -160,11 +166,12 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
           </select>
         </div>
       </div>
+      {!bulk && students.length > 0 && <StudentPicker students={students} picked={picked} onChange={setPicked} />}
       {!bulk && (
         <div>
-          <label htmlFor="mc-to" className="type-label mb-1.5 block text-ink-faint">Email addresses</label>
-          <textarea id="mc-to" required rows={2} value={to} onChange={(e) => setTo(e.target.value)} placeholder="name@example.com, another@example.com" className="w-full rounded-lg border border-line-strong bg-white p-3 text-[13px] leading-normal" />
-          <p className="mt-1 text-[11.5px] text-ink-faint">Separate with commas, spaces or new lines. Each person gets their own email and cannot see the others.</p>
+          <label htmlFor="mc-to" className="type-label mb-1.5 block text-ink-faint">{students.length > 0 ? "Or type other email addresses" : "Email addresses"}</label>
+          <textarea id="mc-to" required={picked.length === 0} rows={2} value={to} onChange={(e) => setTo(e.target.value)} placeholder="name@example.com, another@example.com" className="w-full rounded-lg border border-line-strong bg-white p-3 text-[13px] leading-normal" />
+          <p className="mt-1 text-[11.5px] text-ink-faint">Separate with commas, spaces or new lines. Each person gets their own email and cannot see the others. The preview shows the first {picked.length ? "student you ticked" : "person"}.</p>
         </div>
       )}
       {bulk && (
@@ -175,6 +182,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
       <div>
         <label htmlFor="mc-sub" className="type-label mb-1.5 block text-ink-faint">Subject</label>
         <input id="mc-sub" required maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} className={input} />
+        {firstPicked && /\{\{/.test(subject) && <p className="mt-1 text-[11.5px] text-ink-faint">For {sample.first_name || firstPicked.email} it reads: <b>{fillMergeFields(subject, sample)}</b></p>}
       </div>
       <div>
         <label htmlFor="mc-body" className="type-label mb-1.5 block text-ink-faint">Message</label>
@@ -185,7 +193,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
           <button type="button" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className={`ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold ${preview ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:border-ink"}`}><Eye className="size-3.5" aria-hidden /> {preview ? "Back to writing" : "Preview"}</button>
         </div>
         {preview ? (
-          <iframe title="Preview of the email" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#fff">${composeHtml(fillMergeFields(body.trim() || "(Your message appears here.)", { first_name: "Priya", name: "Priya Nair", exam: "CAT", exam_link: "https://theconvertsclub.in/start?exam=cat" }), signature ? sender : null, LOGO_URL)}</body>`} className="h-[560px] w-full rounded-lg border border-line-strong bg-white" />
+          <iframe title="Preview of the email" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#fff">${composeHtml(fillMergeFields(body.trim() || "(Your message appears here.)", sample), signature ? sender : null, LOGO_URL)}</body>`} className="h-[560px] w-full rounded-lg border border-line-strong bg-white" />
         ) : (
           <textarea id="mc-body" ref={bodyRef} required rows={11} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-lg border border-line-strong bg-white p-3 text-[13.5px] leading-[1.6]" />
         )}
