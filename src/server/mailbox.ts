@@ -5,7 +5,7 @@ import { simpleParser, type AddressObject, type ParsedMail } from "mailparser";
 import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { db } from "@/lib/db";
-import { LOGO_CID, LOGO_URL, composeHtml, composeText, fileSizeLabel, fillMergeFields, formatAddress, senderFor, signatureText, threadHeaders } from "@/lib/mailbox";
+import { LOGO_CID, LOGO_URL, composeHtml, composeText, fileSizeLabel, fillMergeFields, formatAddress, type MergeFields, senderFor, signatureText, threadHeaders } from "@/lib/mailbox";
 
 /** The website's mailbox, read over IMAP and written over SMTP with the same login the site already sends with. */
 export class MailboxError extends Error {}
@@ -284,6 +284,8 @@ export interface SendArgs {
   files?: MailFile[];
   /** First name by (lower-case) address, for {{first_name}}. */
   names?: Record<string, string>;
+  /** Everything a person's own details can fill in ({{first_name}}, {{name}}, {{exam}}, {{exam_link}}), by (lower-case) address. Wins over `names`. */
+  fields?: Record<string, MergeFields>;
 }
 
 export interface SendResult { batchId: string; sent: number; failed: { to: string; error: string }[] }
@@ -309,8 +311,9 @@ export async function sendDirect(a: SendArgs): Promise<SendResult> {
   let sent = 0;
   try {
     for (const to of a.recipients) {
-      const mine = fillMergeFields(body, a.names?.[to]);
-      const subject = fillMergeFields(a.subject, a.names?.[to]);
+      const who = a.fields?.[to] ?? a.names?.[to];
+      const mine = fillMergeFields(body, who);
+      const subject = fillMergeFields(a.subject, who);
       const text = composeText(mine, signature);
       const html = composeHtml(mine, a.signature ? sender : null, logo ? `cid:${LOGO_CID}` : LOGO_URL);
       const logged = text + attachedNote;

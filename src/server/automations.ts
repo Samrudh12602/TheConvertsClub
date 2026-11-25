@@ -154,6 +154,62 @@ export async function trialFollowUps(now = new Date()) {
   return out;
 }
 
+/* ------------------------------------------------- free mock follow-ups */
+
+/**
+ * Three one-time emails for people on the free test mock, so a sign-up is not left to go cold:
+ *   1. signed up 3+ hours ago and has not opened any mock,
+ *   2. started a free mock and never submitted it (its time ran out 2+ hours ago),
+ *   3. finished a free mock a day or more ago and has not bought anything.
+ * Anyone who has already bought is left alone. Each email goes to a person once. Real students only.
+ */
+export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boolean } = {}) {
+  const out = { start: 0, unfinished: 0, pack: 0, would: [] as string[] };
+  // A dry run only lists who would get an email.
+  const send = async (a: Parameters<typeof sendEmail>[0]): Promise<{ status: string }> => { if (!opts.dryRun) return sendEmail(a); out.would.push(`${a.template} -> ${a.to}`); return { status: "SENT" }; };
+  const never = async (template: "free_mock_start" | "free_mock_unfinished" | "free_mock_pack", email: string) =>
+    !(await db.emailLog.findFirst({ where: { template, recipient: { equals: email, mode: "insensitive" } }, select: { id: true } }));
+  const hasBought = (userId: string, email: string) => db.order.count({ where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, OR: [{ userId }, { guestEmail: { equals: email, mode: "insensitive" } }] } }).then((n) => n > 0);
+
+  // 1. Signed up, never started.
+  const fresh = await db.user.findMany({ where: { role: "STUDENT", status: "ACTIVE", isDemo: false, createdAt: { lt: new Date(now.getTime() - 3 * HOUR), gt: new Date(now.getTime() - 5 * 24 * HOUR) } }, select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" }, take: 60 });
+  for (const u of fresh) {
+    if (!isReal(u.email) || !(await never("free_mock_start", u.email))) continue;
+    if ((await db.mockAttempt.count({ where: { userId: u.id } })) > 0 || (await hasBought(u.id, u.email))) continue;
+    const r = await send({ template: "free_mock_start", to: u.email, url: "/student/mocks", vars: { name: first(u.name) } });
+    if (r.status === "SENT") out.start++;
+  }
+
+  // 2. Started a free mock and left it.
+  const left = await db.mockAttempt.findMany({ where: { status: "IN_PROGRESS", endsAt: { lt: new Date(now.getTime() - 2 * HOUR), gt: new Date(now.getTime() - 7 * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { endsAt: "asc" }, take: 60 });
+  for (const a of left) {
+    const u = a.user;
+    if (!isReal(u.email) || !(await never("free_mock_unfinished", u.email)) || (await hasBought(u.id, u.email))) continue;
+    const r = await send({ template: "free_mock_unfinished", to: u.email, url: "/student/mocks", vars: { name: first(u.name), exam: a.mock.exam } });
+    if (r.status === "SENT") out.unfinished++;
+  }
+
+  // 3. Finished a free mock, has not bought.
+  const done = await db.mockAttempt.findMany({ where: { status: "SUBMITTED", submittedAt: { lt: new Date(now.getTime() - 20 * HOUR), gt: new Date(now.getTime() - 6 * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { submittedAt: "asc" }, take: 60 });
+  if (done.length) {
+    const products = await getProducts();
+    const slugs = ["snap-mocks-10", "cat-mocks-10", "xat-mocks-15", "snap-cat-xat-bundle"];
+    const details = slugs.flatMap((slug) => {
+      const p = products.find((x) => x.slug === slug);
+      if (!p) return [];
+      const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? ` · pre-CAT price, ${p.earlyBird.seatsLeft} seat${p.earlyBird.seatsLeft === 1 ? "" : "s"} left` : "";
+      return [{ k: p.name, v: `${formatPaise(priceView(p).payablePaise)}${seats}` }];
+    });
+    for (const a of done) {
+      const u = a.user;
+      if (!isReal(u.email) || !(await never("free_mock_pack", u.email)) || (await hasBought(u.id, u.email))) continue;
+      const r = await send({ template: "free_mock_pack", to: u.email, url: "/packages", details, vars: { name: first(u.name), exam: a.mock.exam } });
+      if (r.status === "SENT") out.pack++;
+    }
+  }
+  return out;
+}
+
 /* --------------------------------------------------- abandoned checkout */
 
 /** Someone opened payment an hour or more ago and never finished: one friendly email with their cart, once per 3 days. */

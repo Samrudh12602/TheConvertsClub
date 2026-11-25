@@ -139,8 +139,31 @@ export function composeHtml(body: string, sender: Sender | null, logoSrc: string
   return `<div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:${BODY};max-width:600px;margin:0 auto;padding:8px 4px">${header}${blocks}${signature}</div>`;
 }
 
-/** Writes each person's own first name where the message says {{first_name}} ("there" when we do not know it). */
-export const fillMergeFields = (text: string, firstName: string | null | undefined) => text.replace(/\{\{\s*first_name\s*\}\}/gi, firstName?.trim() || "there");
+/** What the message can fill in for each person. Anything missing falls back to something that still reads well. */
+export interface MergeFields { first_name?: string | null; name?: string | null; exam?: string | null; exam_link?: string | null }
+
+const SITE_ROOT = `https://${BUSINESS.domain}`;
+
+/**
+ * Writes each person's own details where the message says {{first_name}}, {{name}} (full name), {{exam}} (the exam they are preparing for,
+ * e.g. "CAT" or "CAT and XAT") or {{exam_link}} (the free-mock page for that exam). A plain string is taken as the first name.
+ */
+export function fillMergeFields(text: string, who: string | null | undefined | MergeFields): string {
+  const f: MergeFields = typeof who === "object" && who !== null ? who : { first_name: who };
+  const first = f.first_name?.trim() || "there";
+  const values: Record<string, string> = { first_name: first, name: f.name?.trim() || first, exam: f.exam?.trim() || "MBA entrance", exam_link: f.exam_link?.trim() || `${SITE_ROOT}/start` };
+  return text.replace(/\{\{\s*(first_name|name|exam|exam_link)\s*\}\}/gi, (_, k: string) => values[k.toLowerCase()]);
+}
+
+const EXAM_ORDER = ["SNAP", "CAT", "XAT"] as const;
+
+/** From a student's profile ("CAT", "xat", "Other"…): the exam words for {{exam}} and the free-mock link for {{exam_link}}. Null when they have not said. */
+export function examFields(examsAppearing: readonly string[] | null | undefined): { exam: string; exam_link: string } | null {
+  const picked = EXAM_ORDER.filter((e) => (examsAppearing ?? []).some((x) => x.trim().toUpperCase() === e));
+  if (!picked.length) return null;
+  const label = picked.length === 1 ? picked[0] : `${picked.slice(0, -1).join(", ")} and ${picked[picked.length - 1]}`;
+  return { exam: label, exam_link: picked.length === 1 ? `${SITE_ROOT}/start?exam=${picked[0].toLowerCase()}` : `${SITE_ROOT}/start` };
+}
 
 /** "Priya Nair (demo)" -> "Priya". */
 export const firstNameOf = (name: string | null | undefined) => (name ?? "").replace(/\s*\(demo.*?\)/i, "").trim().split(/\s+/)[0] ?? "";

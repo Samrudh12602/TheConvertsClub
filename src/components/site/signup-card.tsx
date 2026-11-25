@@ -7,17 +7,19 @@ import { Field } from "@/components/ui/field";
 import { signupAction, type SignupState } from "@/app/(public)/signup/actions";
 import { googleSignIn } from "@/app/(public)/login/actions";
 
-export function SignupCard({ next, googleEnabled = false }: { next?: string; googleEnabled?: boolean }) {
+export function SignupCard({ next, googleEnabled = false, heading = "Create your account", intro }: { next?: string; googleEnabled?: boolean; heading?: string; /** Replaces the line under the heading; pass an empty string to hide it. */ intro?: string }) {
   const [state, action, actionPending] = useActionState<SignupState, FormData>(signupAction, {});
   const [, startTransition] = useTransition();
   const pending = actionPending;
   return (
     <div className="rounded-[14px] border border-line bg-card p-7">
-      <h1 className="font-display text-[21px] font-bold leading-[1.25] text-ink">Create your account</h1>
-      <p className="mt-[7px] text-[13px] leading-[1.6] text-ink-faint">
-        For students. Mentors join by invite or by applying — see{" "}
-        <Link href="/become-a-mentor">Become a mentor</Link>.
-      </p>
+      <h1 className="font-display text-[21px] font-bold leading-[1.25] text-ink">{heading}</h1>
+      {intro === undefined ? (
+        <p className="mt-[7px] text-[13px] leading-[1.6] text-ink-faint">
+          For students. Mentors join by invite or by applying — see{" "}
+          <Link href="/become-a-mentor">Become a mentor</Link>.
+        </p>
+      ) : intro ? <p className="mt-[7px] text-[13px] leading-[1.6] text-ink-faint">{intro}</p> : null}
       {googleEnabled && (
         <>
           <form action={googleSignIn} className="mt-5">

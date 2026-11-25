@@ -12,6 +12,7 @@ import { MailFrame } from "@/components/admin/mail-frame";
 import { formatIstDateTime } from "@/lib/datetime";
 import { getProduct } from "@/lib/catalog";
 import { buildMailTemplates, priceNote, type MailTemplate } from "@/lib/mail-templates";
+import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
 import { SENDERS, formatAddress, quoteForReply, replySubject, type SenderKey } from "@/lib/mailbox";
 import { MailboxError, automaticLog, listMail, mailboxConfigured, openMail, sentLog, type FolderKey, type MailList, type OpenedMail } from "@/server/mailbox";
 import { requireAdmin } from "@/server/session";
@@ -67,8 +68,9 @@ async function MailView({ sp, href }: { sp: Params; href: (p: Params) => string 
 
   let templates: MailTemplate[] = [];
   if (composing) {
-    const [test, five, ten, upgrade] = await Promise.all(["snap-test-mock", "snap-mocks-5", "snap-mocks-10", "snap-upgrade-10"].map(async (slug) => priceNote(await getProduct(slug))));
-    templates = buildMailTemplates({ test, five, ten, upgrade });
+    const slugs = ["snap-test-mock", "snap-mocks-5", "snap-mocks-10", "snap-upgrade-10", CAT_TEN_SLUG, XAT_PACK_SLUG, TRIPLE_SLUG, CAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, CAT_XAT_BUNDLE_SLUG, "guidance-call", "strategy-call"];
+    const [test, five, ten, upgrade, cat, xat, triple, snapCat, snapXat, catXat, call, strategy] = await Promise.all(slugs.map(async (slug) => priceNote(await getProduct(slug))));
+    templates = buildMailTemplates({ test, five, ten, upgrade, cat, xat, triple, snapCat, snapXat, catXat, call, strategy });
   }
 
   let list: MailList | null = null;

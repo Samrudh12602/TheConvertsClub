@@ -11,7 +11,7 @@ import type { MailTemplate } from "@/lib/mail-templates";
 import { ATTACH_MAX_FILES, LOGO_URL, MAX_RECIPIENTS, SENDERS, attachmentProblem, composeHtml, fileSizeLabel, fillMergeFields, signatureText, type SenderKey } from "@/lib/mailbox";
 
 type Audience = "SPECIFIC" | "ALL_STUDENTS" | "ALL_MENTORS";
-type ToolKey = "heading" | "bold" | "list" | "box" | "button" | "link" | "name";
+type ToolKey = "heading" | "bold" | "list" | "box" | "button" | "link" | "name" | "fullname" | "exam" | "examlink";
 const TOOLS: { key: ToolKey; label: string; icon: typeof Bold }[] = [
   { key: "heading", label: "Heading", icon: Heading },
   { key: "bold", label: "Bold", icon: Bold },
@@ -20,6 +20,9 @@ const TOOLS: { key: ToolKey; label: string; icon: typeof Bold }[] = [
   { key: "button", label: "Button", icon: MousePointerClick },
   { key: "link", label: "Link", icon: Link2 },
   { key: "name", label: "First name", icon: UserRound },
+  { key: "fullname", label: "Full name", icon: UserRound },
+  { key: "exam", label: "Their exam", icon: UserRound },
+  { key: "examlink", label: "Free-mock link", icon: Link2 },
 ];
 const input = "min-h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-[13px]";
 
@@ -71,6 +74,9 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
     else if (key === "box") { const t = picked || "Something to stand out"; insert(`> ${t}`, { block: true, select: [2, 2 + t.length] }); }
     else if (key === "button") insert("[button: Button text | https://theconvertsclub.in]", { block: true, select: [9, 22] });
     else if (key === "name") insert("{{first_name}}");
+    else if (key === "fullname") insert("{{name}}");
+    else if (key === "exam") insert("{{exam}}");
+    else if (key === "examlink") insert("{{exam_link}}");
     else { const t = picked || "link text"; insert(`[${t}](https://)`, { select: [t.length + 4, t.length + 8] }); }
   }
 
@@ -114,7 +120,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
             <option value="">Choose a template, or write your own below…</option>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <p className="mt-1.5 text-[11.5px] leading-normal text-ink-faint">It fills in the subject and message, and you can change anything before sending. Prices and seats left come live from your Products page.</p>
+          <p className="mt-1.5 text-[11.5px] leading-normal text-ink-faint">It fills in the subject and message, and you can change anything before sending. Prices and pre-CAT seats left come live from your Products page. {"When it is sent, {{first_name}}, {{name}}, {{exam}} and {{exam_link}} are filled in for each person from their account."}</p>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -154,7 +160,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [] }: { defa
           <button type="button" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className={`ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold ${preview ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:border-ink"}`}><Eye className="size-3.5" aria-hidden /> {preview ? "Back to writing" : "Preview"}</button>
         </div>
         {preview ? (
-          <iframe title="Preview of the email" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#fff">${composeHtml(fillMergeFields(body.trim() || "(Your message appears here.)", "Priya"), signature ? sender : null, LOGO_URL)}</body>`} className="h-[560px] w-full rounded-lg border border-line-strong bg-white" />
+          <iframe title="Preview of the email" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#fff">${composeHtml(fillMergeFields(body.trim() || "(Your message appears here.)", { first_name: "Priya", name: "Priya Nair", exam: "CAT", exam_link: "https://theconvertsclub.in/start?exam=cat" }), signature ? sender : null, LOGO_URL)}</body>`} className="h-[560px] w-full rounded-lg border border-line-strong bg-white" />
         ) : (
           <textarea id="mc-body" ref={bodyRef} required rows={11} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-lg border border-line-strong bg-white p-3 text-[13.5px] leading-[1.6]" />
         )}
