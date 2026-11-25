@@ -4,7 +4,7 @@ import { ArrowRight, BookOpenCheck, Gauge, ListChecks, MonitorPlay } from "lucid
 import { auth, googleEnabled } from "@/auth";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { SiteAnalytics } from "@/components/site/analytics";
-import { StartPicker, type StartExam } from "@/components/site/start-picker";
+import { StartPicker, type BuyOption, type StartExam } from "@/components/site/start-picker";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
 import { getProducts } from "@/lib/catalog";
@@ -34,12 +34,22 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
   const products = await getProducts();
   const find = (slug: string) => products.find((p) => p.slug === slug) ?? null;
-  const tile = (name: string, mocks: string, slug: string) => {
+  const option = (slug: string, label: string, mocks: string, extra?: string): BuyOption | null => {
     const p = find(slug);
     if (!p) return null;
-    return { name, mocks, price: formatPaise(priceView(p).payablePaise), preCat: Boolean(p.earlyBird && p.earlyBird.seatsLeft > 0) };
+    const v = priceView(p);
+    return { slug, label, mocks, price: formatPaise(v.payablePaise), was: v.strikePaise !== null ? formatPaise(v.strikePaise) : null, seatsLeft: p.earlyBird && p.earlyBird.seatsLeft > 0 ? p.earlyBird.seatsLeft : null, extra };
   };
-  const tiles = [tile("SNAP", "5 mocks", "snap-mocks-5"), tile("CAT", `${CAT_SERIES_TOTAL} mocks`, CAT_TEN_SLUG), tile("XAT", `${XAT_SERIES_TOTAL} mocks`, XAT_PACK_SLUG), tile("All three exams", `${TRIPLE_COUNT} mocks`, TRIPLE_SLUG)].filter((t): t is NonNullable<typeof t> => t !== null);
+  const snap = option("snap-mocks-10", "SNAP, 10 full mocks", "10 full SNAP mocks", find("snap-mocks-5") ? `A 5-pack is ${formatPaise(priceView(find("snap-mocks-5")!).payablePaise)}.` : undefined);
+  const catPack = option(CAT_TEN_SLUG, `CAT, ${CAT_SERIES_TOTAL} full mocks`, `${CAT_SERIES_TOTAL} full CAT mocks`);
+  const xatPack = option(XAT_PACK_SLUG, `XAT, ${XAT_SERIES_TOTAL} full mocks`, `${XAT_SERIES_TOTAL} full XAT mocks`);
+  const buy: Partial<Record<StartExam, BuyOption>> = { ...(snap ? { SNAP: snap } : {}), ...(catPack ? { CAT: catPack } : {}), ...(xatPack ? { XAT: xatPack } : {}) };
+  const triple = option(TRIPLE_SLUG, "All three exams", `${TRIPLE_COUNT} full mocks`);
+  const apart = [find("snap-mocks-10"), find(CAT_TEN_SLUG), find(XAT_PACK_SLUG)];
+  const together = find(TRIPLE_SLUG);
+  const saved = together && apart.every(Boolean) ? apart.reduce((n, p) => n + priceView(p!).payablePaise, 0) - priceView(together).payablePaise : 0;
+  const bundle = triple ? { ...triple, saving: saved > 0 ? formatPaise(saved) : null } : null;
+  const tiles = [snap, catPack, xatPack, triple].filter((t): t is BuyOption => t !== null);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -62,6 +72,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
               return <li key={text as string} className="flex items-center gap-2.5"><span className="flex size-8 flex-none items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><I className="size-4" aria-hidden /></span>{text as string}</li>;
             })}
           </ul>
+          <p className="mt-4 text-[13.5px] text-ink-2">Already decided? <a href="#packs" className="font-semibold" data-track="start_jump_packs">Jump to the packs and prices</a>.</p>
         </section>
 
         <section className="mt-9 rounded-3xl border border-line bg-card p-5 shadow-card sm:p-7">
@@ -71,20 +82,21 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
               <p className="mt-1.5 text-[14px] text-ink-muted">Your free test mocks are waiting in your mocks.</p>
               <ButtonLink href="/student/mocks" size="lg" className="mt-4 px-6" data-track="start_open_mocks">Open my free mock <ArrowRight className="size-4" aria-hidden /></ButtonLink>
             </div>
-          ) : <StartPicker initial={initial} googleEnabled={googleEnabled()} />}
+          ) : <StartPicker initial={initial} googleEnabled={googleEnabled()} buy={buy} bundle={bundle} />}
         </section>
 
         {tiles.length > 0 && (
-          <section className="mt-10" aria-labelledby="after">
-            <h2 id="after" className="font-display text-[22px] font-bold text-ink">Want more practice after that?</h2>
-            <p className="mt-1 text-[13.5px] text-ink-muted">Pay once. No subscription. Every mock has the same full analysis.</p>
+          <section id="packs" className="mt-10 scroll-mt-4" aria-labelledby="after">
+            <h2 id="after" className="font-display text-[22px] font-bold text-ink">Or get the full mocks straight away</h2>
+            <p className="mt-1 text-[13.5px] text-ink-muted">Pay once. No subscription. Every mock has the full analysis and worked solutions.</p>
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {tiles.map((t) => (
-                <li key={t.name} className="rounded-2xl border border-line bg-card p-4">
-                  <p className="text-[12.5px] font-semibold text-ink-muted">{t.name}</p>
-                  <p className="mt-1 font-display text-[26px] font-bold leading-none text-ink">{t.price}</p>
-                  <p className="mt-1.5 text-[12px] text-ink-faint">{t.mocks}</p>
-                  {t.preCat && <p className="mt-2 inline-block rounded-full bg-gold-tint px-2 py-0.5 text-[10.5px] font-semibold text-gold-deep">Pre-CAT price</p>}
+                <li key={t.slug} className="flex flex-col rounded-2xl border border-line bg-card p-4">
+                  <p className="text-[12.5px] font-semibold text-ink-muted">{t.label.split(",")[0]}</p>
+                  <p className="mt-1 flex items-baseline gap-2"><span className="font-display text-[26px] font-bold leading-none text-ink">{t.price}</span>{t.was && <span className="text-[12px] text-ink-faint line-through">{t.was}</span>}</p>
+                  <p className="mt-1.5 flex-1 text-[12px] text-ink-faint">{t.mocks}</p>
+                  {t.seatsLeft ? <p className="mt-2 inline-block self-start rounded-full bg-gold-tint px-2 py-0.5 text-[10.5px] font-semibold text-gold-deep">Pre-CAT price</p> : null}
+                  <ButtonLink href={`/checkout?product=${t.slug}`} size="md" variant="secondary" className="mt-3 w-full rounded-lg" data-track={`start_tile_buy_${t.slug}`}>Buy now</ButtonLink>
                 </li>
               ))}
             </ul>
