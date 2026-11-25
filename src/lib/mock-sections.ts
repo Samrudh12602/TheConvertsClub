@@ -5,23 +5,35 @@
  */
 export const sectionMs = (sectionMin: number) => sectionMin * 60_000;
 
+/**
+ * When each section closes. A section runs `sectionMin` minutes from the moment the one before it closed, unless the student submitted it
+ * early: `cuts[k]` is then the moment section k closed, and the next section starts from there with its own full time.
+ */
+export function sectionBoundaries(startedAtMs: number, sectionMin: number, sectionCount: number, cuts: number[] = []): number[] {
+  const out: number[] = [];
+  let start = startedAtMs;
+  for (let k = 0; k < sectionCount; k++) { const end = k < cuts.length ? Math.min(cuts[k], start + sectionMs(sectionMin)) : start + sectionMs(sectionMin); out.push(end); start = end; }
+  return out;
+}
+
 /** Which section (0-based) is open at `now`. The last section stays "current" until the whole paper ends. */
-export function currentSectionIndex(startedAtMs: number, sectionMin: number, sectionCount: number, nowMs: number): number {
-  const elapsed = Math.max(0, nowMs - startedAtMs);
-  return Math.max(0, Math.min(sectionCount - 1, Math.floor(elapsed / sectionMs(sectionMin))));
+export function currentSectionIndex(startedAtMs: number, sectionMin: number, sectionCount: number, nowMs: number, cuts: number[] = []): number {
+  const ends = sectionBoundaries(startedAtMs, sectionMin, sectionCount, cuts);
+  for (let k = 0; k < sectionCount - 1; k++) if (nowMs < ends[k]) return k;
+  return Math.max(0, sectionCount - 1);
 }
 
 /** When section `index` closes. */
-export const sectionEndMs = (startedAtMs: number, sectionMin: number, index: number) => startedAtMs + (index + 1) * sectionMs(sectionMin);
+export const sectionEndMs = (startedAtMs: number, sectionMin: number, index: number, cuts: number[] = []) => sectionBoundaries(startedAtMs, sectionMin, index + 1, cuts)[index];
 
 /**
  * May an answer for a question in section `qSection` still be saved? Only in the open section. A save that was already on its way
  * when a section closed gets a few seconds of grace, so the last answer of a section isn't lost.
  */
-export function canSaveInSection(qSection: number, startedAtMs: number, sectionMin: number, sectionCount: number, nowMs: number, graceMs: number): boolean {
-  const cur = currentSectionIndex(startedAtMs, sectionMin, sectionCount, nowMs);
+export function canSaveInSection(qSection: number, startedAtMs: number, sectionMin: number, sectionCount: number, nowMs: number, graceMs: number, cuts: number[] = []): boolean {
+  const cur = currentSectionIndex(startedAtMs, sectionMin, sectionCount, nowMs, cuts);
   if (qSection === cur) return true;
-  if (qSection === cur - 1) return nowMs - sectionEndMs(startedAtMs, sectionMin, qSection) <= graceMs;
+  if (qSection === cur - 1) return nowMs - sectionEndMs(startedAtMs, sectionMin, qSection, cuts) <= graceMs;
   return false;
 }
 

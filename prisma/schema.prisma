@@ -1197,6 +1197,8 @@ model MockAttempt {
   endsAt       DateTime
   /// When the student chose to go on to the locked last part (XAT General Knowledge) before the first part ran out. Null: it opens by itself when the first part ends.
   part2At      DateTime?
+  /// Sectional paper (CAT): when each section the student chose to submit early was closed, in order. The sections after it then run from that moment.
+  sectionCuts  DateTime[]
   submittedAt  DateTime?
   tabSwitches  Int            @default(0)
   score        Float?

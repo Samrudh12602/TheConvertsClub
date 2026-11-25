@@ -52,9 +52,9 @@ describe("mail templates", () => {
   });
   it("shows the real seats left in the early-bird mail, with the right plural", () => {
     const body = all.find((t) => t.id === "early-bird")!.body;
-    expect(body).toContain("only 20 early-bird seats left");
-    expect(body).toContain("only 1 early-bird seat left");
-    expect(body).not.toContain("1 early-bird seats");
+    expect(body).toContain("only 20 pre-CAT seats left");
+    expect(body).toContain("only 1 pre-CAT seat left");
+    expect(body).not.toContain("1 pre-CAT seats");
   });
   it("does not invent urgency when no early-bird seats are running", () => {
     const t = buildMailTemplates(noEarlyBird).find((x) => x.id === "early-bird")!;

@@ -81,7 +81,7 @@ export function CatPattern() {
       <ul className="mt-6 grid gap-3 text-[13px] leading-[1.6] text-ink-2 sm:grid-cols-3">
         <li className="flex gap-2.5"><Check className="mt-0.5 size-4 flex-none text-teal" aria-hidden /><span><b>MCQ:</b> +3 for right, −1 for wrong, 0 if left blank.</span></li>
         <li className="flex gap-2.5"><Check className="mt-0.5 size-4 flex-none text-teal" aria-hidden /><span><b>TITA</b> (type in the answer): +3 for right and <b>no negative marking</b>.</span></li>
-        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 flex-none text-teal" aria-hidden /><span><b>Auto switch:</b> a closed section can&apos;t be reopened and the next can&apos;t start early.</span></li>
+        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 flex-none text-teal" aria-hidden /><span><b>Move on early:</b> done with a section? Submit it and the next one starts at once. A closed section can&apos;t be reopened.</span></li>
       </ul>
     </section>
   );

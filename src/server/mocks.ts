@@ -1,7 +1,7 @@
 import type { CreditKind, Mock } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { analyse, percentile, scoringRules, titaCorrect, MIN_COHORT_FOR_QUESTION_STATS, type Analysis, type QInfo, type RInfo, type ScoringRules } from "@/lib/mock-analysis";
-import { canSaveInParts, canSaveInSection, part1Ms } from "@/lib/mock-sections";
+import { canSaveInParts, canSaveInSection, currentSectionIndex, part1Ms, sectionBoundaries } from "@/lib/mock-sections";
 import { consumeCredit, getBalances, lockUser, reserveCredit } from "@/server/credits";
 import { alertOwner, who } from "@/server/owner-alerts";
 
@@ -166,16 +166,16 @@ export function cleanTita(raw: string | null | undefined): string | null {
 }
 
 /** Which section of a sectional paper is open for this attempt, and is this question allowed to be answered now? */
-function sectionAllows(att: { startedAt: Date; part2At?: Date | null; mock: { sectionMin: number | null; durationMin: number; lastPartMin: number | null; sections: { id: string }[] } }, sectionId: string, now = Date.now()): boolean {
+function sectionAllows(att: { startedAt: Date; part2At?: Date | null; sectionCuts?: Date[]; mock: { sectionMin: number | null; durationMin: number; lastPartMin: number | null; sections: { id: string }[] } }, sectionId: string, now = Date.now()): boolean {
   const idx = att.mock.sections.findIndex((x) => x.id === sectionId);
   if (att.mock.lastPartMin) return idx >= 0 && canSaveInParts(idx, att.mock.sections.length, att.startedAt.getTime(), att.mock.durationMin, att.mock.lastPartMin, att.part2At?.getTime() ?? null, now, GRACE_MS);
   if (!att.mock.sectionMin) return true;
-  return idx >= 0 && canSaveInSection(idx, att.startedAt.getTime(), att.mock.sectionMin, att.mock.sections.length, now, GRACE_MS);
+  return idx >= 0 && canSaveInSection(idx, att.startedAt.getTime(), att.mock.sectionMin, att.mock.sections.length, now, GRACE_MS, (att.sectionCuts ?? []).map((d) => d.getTime()));
 }
 
 /** Saves one question's state. Refused once the deadline (plus a few seconds' grace) has passed, and, in a sectional paper, outside the open section. */
 export async function saveResponse(userId: string, attemptId: string, input: SaveInput) {
-  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { id: true, userId: true, status: true, startedAt: true, part2At: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, durationMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
+  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { id: true, userId: true, status: true, startedAt: true, part2At: true, sectionCuts: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, durationMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
   if (!att || att.userId !== userId) throw new MockError("Attempt not found.");
   if (att.status !== "IN_PROGRESS" || att.endsAt.getTime() + GRACE_MS < Date.now()) throw new MockError("Time is up. The attempt has closed.");
   const q = await db.mockQuestion.findFirst({ where: { id: input.questionId, mockId: att.mockId }, select: { id: true, options: true, kind: true, sectionId: true } });
@@ -199,7 +199,7 @@ export async function saveResponse(userId: string, attemptId: string, input: Sav
 
 /** Adds time spent on a question without touching the answer (used when the student moves away without saving). */
 export async function addTime(userId: string, attemptId: string, questionId: string, timeSecDelta: number) {
-  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { userId: true, status: true, startedAt: true, part2At: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, durationMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
+  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { userId: true, status: true, startedAt: true, part2At: true, sectionCuts: true, endsAt: true, mockId: true, mock: { select: { sectionMin: true, durationMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
   if (!att || att.userId !== userId || att.status !== "IN_PROGRESS" || att.endsAt.getTime() + GRACE_MS < Date.now()) return;
   const q = await db.mockQuestion.findFirst({ where: { id: questionId, mockId: att.mockId }, select: { id: true, sectionId: true } });
   if (!q || !sectionAllows(att, q.sectionId)) return;
@@ -223,6 +223,32 @@ export async function startLastPart(userId: string, attemptId: string): Promise<
   const endsAt = new Date(now + last * 60_000);
   await db.mockAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", part2At: null }, data: { part2At: new Date(now), endsAt } });
   return { remainingMs: last * 60_000 };
+}
+
+/**
+ * CAT: the student submits the open section before its time is up. It closes for good now, the next section opens now with its own
+ * full time, and the paper ends that much earlier. Refused in the last section (that one is closed by submitting the exam) and in papers
+ * without sections. Asked twice in a row, the second request is ignored so a double click can't skip a section the student never saw.
+ */
+export async function advanceSection(userId: string, attemptId: string): Promise<{ remainingMs: number }> {
+  const att = await db.mockAttempt.findUnique({ where: { id: attemptId }, include: { mock: { select: { sectionMin: true, lastPartMin: true, sections: { select: { id: true }, orderBy: { sortOrder: "asc" } } } } } });
+  if (!att || att.userId !== userId) throw new MockError("Attempt not found.");
+  const secMin = att.mock.sectionMin;
+  if (!secMin || att.mock.lastPartMin) throw new MockError("This paper has no sections to move through.");
+  const now = Date.now();
+  if (att.status !== "IN_PROGRESS" || att.endsAt.getTime() + GRACE_MS < now) throw new MockError("Time is up. The attempt has closed.");
+  const n = att.mock.sections.length;
+  const start = att.startedAt.getTime();
+  const cuts = att.sectionCuts.map((d) => d.getTime());
+  const cur = currentSectionIndex(start, secMin, n, now, cuts);
+  if (cur >= n - 1) throw new MockError("This is the last section. Submit the exam when you are done.");
+  const ends = sectionBoundaries(start, secMin, n, cuts);
+  if (cur > 0 && now - ends[cur - 1] < 2_000) return { remainingMs: Math.max(0, att.endsAt.getTime() - now) }; // a section just opened: ignore a repeat click
+  const full = [...ends.slice(0, cur), now];
+  const endsAt = new Date(sectionBoundaries(start, secMin, n, full)[n - 1]);
+  const moved = await db.mockAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", sectionCuts: { equals: att.sectionCuts } }, data: { sectionCuts: full.map((ms) => new Date(ms)), endsAt } });
+  if (moved.count === 0) { const again = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { endsAt: true } }); return { remainingMs: Math.max(0, (again?.endsAt ?? endsAt).getTime() - now) }; }
+  return { remainingMs: endsAt.getTime() - now };
 }
 
 export async function recordTabSwitch(userId: string, attemptId: string) {

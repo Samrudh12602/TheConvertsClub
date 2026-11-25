@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { Accessibility, Calculator as CalcIcon, ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, Maximize2, UserRound, ZoomIn } from "lucide-react";
 import { nowMs } from "@/lib/datetime";
-import { addTimeAction, saveAnswerAction, startLastPartAction, submitExamAction, tabSwitchAction } from "@/app/exam/actions";
+import { addTimeAction, advanceSectionAction, saveAnswerAction, startLastPartAction, submitExamAction, tabSwitchAction } from "@/app/exam/actions";
 import { Calculator, Legend, PaletteShape, QContext, STATE_WORD, type PaletteState } from "@/components/mocks/exam-parts";
-import { SubmitDialog } from "@/components/mocks/submit-dialog";
+import { SectionDialog, SubmitDialog } from "@/components/mocks/submit-dialog";
 import { RichText } from "@/components/mocks/rich-text";
 import { imageIds } from "@/lib/rich";
 import { useToast } from "@/components/ui/toast";
@@ -168,17 +168,19 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
   const submitRef = useRef(doSubmit);
   useEffect(() => { submitRef.current = doSubmit; }, [doSubmit]);
   // A sectional paper also moves to the next section by itself when the open section's time is over.
-  const advance = useRef<() => void>(() => undefined);
+  const [confirmSection, setConfirmSection] = useState(false);
+  const [movingOn, setMovingOn] = useState(false);
+  const advance = useRef<(msg?: string) => void>(() => undefined);
   useEffect(() => {
-    advance.current = () => {
+    advance.current = (msg?: string) => {
       if (attemptId && !preview) { const d = takeTime(); if (d > 0) report(addTimeAction(attemptId, question.id, d)); } else takeTime();
       const next = open + 1;
-      setNotice(`Time is up for ${sections[open].name}. ${sections[next].name} is now open.`);
+      setNotice(msg ?? `Time is up for ${sections[open].name}. ${sections[next].name} is now open.`);
       setOpen(next); setPos({ s: next, q: 0 });
       const target = sections[next].questions[0];
       setDraft(states[target.id]?.choice ?? null); setTyped(states[target.id]?.answer ?? "");
       markVisited(target.id);
-      setInfo(null); setConfirm(false);
+      setInfo(null); setConfirm(false); setConfirmSection(false);
     };
   });
   // XAT: Part 1 closes (by time, or because the student chose to go on) and General Knowledge opens.
@@ -194,6 +196,17 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
       setInfo(null); setConfirm(false); setConfirmPart1(false);
     };
   });
+  // CAT: submit the open section early. It closes for good and the next one opens now with its own full time.
+  const submitSection = async () => {
+    if (!attemptId || movingOn || open >= sections.length - 1) return;
+    setMovingOn(true);
+    const d = takeTime(); if (d > 0) { try { await addTimeAction(attemptId, question.id, d); } catch { /* best effort */ } }
+    const r = await advanceSectionAction(attemptId);
+    setMovingOn(false);
+    if (!r.ok) { toast.error(r.error); setConfirmSection(false); return; }
+    setEndAt(nowMs() + r.remainingMs);
+    advance.current(`You submitted ${sections[open].name}. ${sections[open + 1].name} is now open for ${sectionMin} minutes.`);
+  };
   const [goingOn, setGoingOn] = useState(false);
   const goToGk = async () => {
     if (!attemptId || goingOn) return;
@@ -344,7 +357,7 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => commit(false)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Save &amp; Next</button>
               {parted && !phase2 && <button type="button" onClick={() => setConfirmPart1(true)} className="rounded border border-[#3a78b8] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#2f6aa6] hover:bg-[#eef4fb]">Submit Part 1</button>}
-              {(!sectional || parted || open === sections.length - 1) ? <button type="button" onClick={() => setConfirm(true)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Submit Exam</button> : <span className="self-center text-[12.5px] text-[#666]">The next section opens when this one&apos;s time is over.</span>}
+              {(!sectional || parted || open === sections.length - 1) ? <button type="button" onClick={() => setConfirm(true)} className="rounded bg-[#3a78b8] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#2f6aa6]">Submit Exam</button> : <button type="button" onClick={() => setConfirmSection(true)} className="rounded border border-[#3a78b8] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#2f6aa6] hover:bg-[#eef4fb]">Submit Section</button>}
             </div>
           </footer>
         </main>
@@ -376,6 +389,11 @@ export function ExamClient({ attemptId, preview = false, title, candidate, secti
       <SubmitDialog open={confirmPart1} onClose={() => setConfirmPart1(false)} busy={closing !== null} onSubmit={() => void doSubmit("manual")} timeLeft={clock(totalLeft)} secondsLeft={totalLeft}
         skipNote={skipNote} gk={parted && !phase2 && lastPartMin ? { name: sections[gk].name, minutes: lastPartMin, busy: goingOn, onGo: () => void goToGk() } : undefined}
         sections={sections.flatMap((s, i) => (parted && !enterable(i) ? [] : [(() => { const c = secCounts(i); return { name: s.name, total: s.questions.length, answered: c.answered + c.answeredMarked, marked: c.marked, notAnswered: c.notAnswered, notVisited: c.notVisited }; })()]))} />
+      {sectional && open < sections.length - 1 && (
+        <SectionDialog open={confirmSection} onClose={() => setConfirmSection(false)} busy={movingOn} onConfirm={() => void submitSection()} minutes={sectionMin ?? 0}
+          section={(() => { const c = secCounts(open); return { name: sections[open].name, total: sections[open].questions.length, answered: c.answered + c.answeredMarked, marked: c.marked, notAnswered: c.notAnswered, notVisited: c.notVisited }; })()}
+          nextName={sections[open + 1].name} timeLeft={clock(left)} />
+      )}
       {closing !== null && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#16222f]/85 text-white backdrop-blur-sm" role="status">
           <div className="text-center"><Loader2 className="mx-auto size-9 animate-spin text-[#8fc1ee]" aria-hidden /><p className="mt-4 text-xl font-bold">{closing === "time" ? "Time's up" : "Submitting your paper"}</p><p className="mt-1.5 text-sm text-white/75">{preview ? "Closing the preview…" : "Scoring it and opening your analysis…"}</p></div>

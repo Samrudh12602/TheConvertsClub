@@ -26,7 +26,7 @@ export function GuidanceBand({ p }: { p: GuidanceProducts }) {
             <p className="mt-3 max-w-[54ch] text-[14.5px] leading-[1.7] text-dark-soft">A focused one-to-one call on your exam plan: where you stand, which exams and colleges to aim for, and what to do with the weeks you have left. Honest advice, and you leave with a plan.</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <ButtonLink href="/guidance" size="lg" variant="onDark">See the calls <ArrowRight className="size-4" aria-hidden /></ButtonLink>
-              {seats && <span className="rounded-full bg-gold/20 px-3 py-1.5 text-[11.5px] font-semibold text-gold">Early-bird price · {seats} seat{seats === 1 ? "" : "s"} left</span>}
+              {seats && <span className="rounded-full bg-gold/20 px-3 py-1.5 text-[11.5px] font-semibold text-gold">Pre-CAT price · {seats} seat{seats === 1 ? "" : "s"} left</span>}
             </div>
           </div>
           <div className="grid gap-3">
@@ -113,7 +113,7 @@ export function GuidancePage({ p, refundHours }: { p: GuidanceProducts; refundHo
         <Reveal className="mb-5 max-w-[620px]"><p className="type-eyebrow text-oxblood">Pick a call</p><h2 id="g-calls" className="type-display mt-3 text-ink">Quick guidance, or a detailed plan.</h2></Reveal>
         <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))" }}>
           {p.guide && <Reveal><CallCard product={p.guide} label="30 minutes" tone="light" bullets={p.guide.includes.length ? p.guide.includes : ["30 minutes, one-to-one on a call", "An honest read on where you stand"]} /></Reveal>}
-          {p.strategy && <Reveal delay={80}><CallCard product={p.strategy} label={p.strategy.earlyBird && p.strategy.earlyBird.seatsLeft > 0 ? `Early bird · ${p.strategy.earlyBird.seatsLeft} left` : "45 minutes, detailed"} tone="dark" bullets={p.strategy.includes.length ? p.strategy.includes : ["45 minutes, one-to-one on a call", "A detailed plan for your next steps"]} /></Reveal>}
+          {p.strategy && <Reveal delay={80}><CallCard product={p.strategy} label={p.strategy.earlyBird && p.strategy.earlyBird.seatsLeft > 0 ? `Pre-CAT price · ${p.strategy.earlyBird.seatsLeft} left` : "45 minutes, detailed"} tone="dark" bullets={p.strategy.includes.length ? p.strategy.includes : ["45 minutes, one-to-one on a call", "A detailed plan for your next steps"]} /></Reveal>}
         </div>
       </section>
 

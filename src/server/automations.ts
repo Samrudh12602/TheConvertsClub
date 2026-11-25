@@ -146,7 +146,7 @@ export async function trialFollowUps(now = new Date()) {
     if (bought > 0) continue;
     const details = [
       ...(flagship ? [{ k: flagship.name, v: `${formatPaise(priceView(flagship).payablePaise)} · ${flagship.includes.slice(0, 2).join(", ")}` }] : []),
-      ...early.map((p) => ({ k: `${p.name} (early bird)`, v: `${formatPaise(priceView(p).payablePaise)} · ${p.earlyBird!.seatsLeft} seats left` })),
+      ...early.map((p) => ({ k: `${p.name} (pre-CAT price)`, v: `${formatPaise(priceView(p).payablePaise)} · ${p.earlyBird!.seatsLeft} seats left` })),
     ];
     const r = await sendEmail({ template: "trial_followup", to: o.guestEmail, url: `/checkout?product=${FEATURED_SLUG}`, details, vars: { name: first(o.guestName), trial: o.product.name.toLowerCase() } });
     if (r.status === "SENT") out.sent++;

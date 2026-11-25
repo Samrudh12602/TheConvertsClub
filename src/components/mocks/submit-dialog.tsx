@@ -73,3 +73,31 @@ export function SubmitDialog({ open, onClose, onSubmit, busy, sections, timeLeft
     </Dialog>
   );
 }
+
+/** CAT: confirm submitting one section early. It closes for good; the next section opens at once with its own full time. */
+export function SectionDialog({ open, onClose, onConfirm, busy, section, nextName, minutes, timeLeft }: { open: boolean; onClose: () => void; onConfirm: () => void; busy: boolean; section: SubmitSection; nextName: string; minutes: number; timeLeft: string }) {
+  const left = section.notAnswered + section.notVisited + section.marked;
+  return (
+    <Dialog open={open} onClose={() => { if (!busy) onClose(); }} title={`Submit ${section.name}?`} className="max-w-[520px]">
+      <p className="-mt-1 text-[13.5px] leading-[1.6] text-ink-muted">{section.name} closes for good: you can&apos;t come back to it or change an answer in it. {nextName} opens right away, with its own full {minutes} minutes.</p>
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {TILES.map((t) => (
+          <div key={t.key} className={clsx("rounded-xl px-3 py-2.5", t.tile)}>
+            <p className="tnum font-display text-[24px] font-bold leading-none">{section[t.key]}</p>
+            <p className="mt-1 text-[11.5px] font-semibold">{t.label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-[12.5px] text-ink-2"><Clock className="size-4 flex-none text-ink-faint" aria-hidden /><span><b className="tnum">{timeLeft}</b> left in {section.name}. That time is not carried over.</span></div>
+      {left > 0 ? (
+        <div className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-[#f0d9a8] bg-[#fdf6e3] px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#7a5410]"><AlertTriangle className="mt-0.5 size-4 flex-none" aria-hidden /><p><b>{left} question{left === 1 ? " is" : "s are"} not answered.</b> They score 0 with no penalty.</p></div>
+      ) : (
+        <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#c8e4bf] bg-[#eef8ea] px-3.5 py-3 text-[12.5px] font-medium text-[#2d7a1c]"><CheckCircle2 className="size-4 flex-none" aria-hidden />Every question in this section has an answer.</div>
+      )}
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={onClose} disabled={busy} autoFocus><ArrowLeft className="size-4" aria-hidden />Go back to {section.name}</Button>
+        <button type="button" onClick={onConfirm} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#3f9a2b] to-[#2d7a1c] px-5 text-[13px] font-semibold leading-none text-white shadow-card transition hover:brightness-110 disabled:opacity-60"><Send className="size-4" aria-hidden />{busy ? "Moving on…" : `Submit and open ${nextName}`}</button>
+      </div>
+    </Dialog>
+  );
+}

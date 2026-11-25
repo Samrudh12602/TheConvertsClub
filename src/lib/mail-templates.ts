@@ -31,7 +31,7 @@ const MOCKS = `https://${BUSINESS.domain}/mocks`;
 const MENTOR = `https://${BUSINESS.domain}/become-a-mentor`;
 const PORTAL = `https://${BUSINESS.domain}/student`;
 
-const priceLine = (name: string, n: PriceNote | null) => (n ? `**${name}** ${n.now}${n.was ? ` (was ${n.was})` : ""}${n.seatsLeft ? ` · only ${n.seatsLeft} early-bird seat${n.seatsLeft === 1 ? "" : "s"} left` : ""}` : null);
+const priceLine = (name: string, n: PriceNote | null) => (n ? `**${name}** ${n.now}${n.was ? ` (was ${n.was})` : ""}${n.seatsLeft ? ` · only ${n.seatsLeft} pre-CAT seat${n.seatsLeft === 1 ? "" : "s"} left` : ""}` : null);
 
 export function buildMailTemplates(p: TemplatePrices): MailTemplate[] {
   const five = p.five?.now ?? "₹499";
@@ -79,23 +79,23 @@ Good luck with your preparation,`,
     },
     {
       id: "early-bird",
-      name: "Early-bird offer with seats left",
+      name: "Pre-CAT price offer with seats left",
       blurb: "Creates real urgency from your own numbers. The prices and seats left are filled in live from your Products page.",
       audience: "SPECIFIC",
       from: "admin",
-      subject: seatsOpen ? "Early-bird SNAP mock prices, while the seats last" : "SNAP 2026 mock packs, open now",
+      subject: seatsOpen ? "Pre-CAT SNAP mock prices, while the seats last" : "SNAP 2026 mock packs, open now",
       body: seatsOpen
-        ? `# Early-bird prices, while the seats last
+        ? `# Pre-CAT prices, while the seats last
 
 Hi {{first_name}},
 
-We have opened SNAP 2026 mocks at early-bird prices for the first buyers of each pack. When the seats are gone, the price goes back up.
+We have opened SNAP 2026 mocks at pre-CAT prices for the first buyers of each pack. Buy before CAT to get them. When the seats are gone, the price goes back up.
 
 ${offers}
 
 All of them are full-length SNAP papers on the real exam screen, each with a complete analysis, a solution for every question and a PDF to revise from.
 
-[button: Claim an early-bird seat | ${MOCKS}]
+[button: Get the pre-CAT price | ${MOCKS}]
 
 If you have been thinking about it, these are the lowest prices on the packs right now.
 
