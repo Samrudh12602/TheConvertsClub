@@ -63,7 +63,7 @@ export function QuickStartForm({ exam, googleEnabled }: { exam: string; googleEn
         <button type="submit" disabled={pending} data-track="start_quick_submit"
           className="group mt-3 inline-flex min-h-[68px] w-full flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 py-3 text-center font-display text-[#16130F] shadow-card ring-1 ring-gold-deep/30 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-70">
           <span className="flex items-center gap-2 whitespace-nowrap text-[24px] font-extrabold uppercase leading-none tracking-wide sm:text-[26px]">{pending ? "One moment…" : <>Take it free <ArrowRight className="size-6 transition group-hover:translate-x-1" aria-hidden /></>}</span>
-          <span className="mt-1 text-[12.5px] font-medium normal-case tracking-normal text-[#16130F]/75">Opens your free mock right away</span>
+          <span className="mt-1 text-[12.5px] font-medium normal-case tracking-normal text-[#16130F]/75">We email you a login link</span>
         </button>
       </form>
       <p className="mt-3 text-center text-[11.5px] leading-[1.6] text-ink-faint">By continuing you agree to our <Link href="/terms" target="_blank">Terms of Use</Link>, <Link href="/privacy" target="_blank">Privacy Policy</Link> and <Link href="/refunds" target="_blank">Refund Policy</Link>, and confirm you are 18 or older.</p>
