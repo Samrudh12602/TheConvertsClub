@@ -3,7 +3,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Check, Crown, Flame, Gift, Zap } from "lucide-react";
-import { SignupCard } from "@/components/site/signup-card";
+import { QuickStartForm } from "@/components/site/quick-start-form";
 import { ButtonLink } from "@/components/ui/button";
 
 export type StartExam = "SNAP" | "CAT" | "XAT" | "ALL";
@@ -109,8 +109,9 @@ export function StartPicker({ initial, googleEnabled, buy }: { initial: StartExa
       {exam && free && (
         <div className="mx-auto mt-9 max-w-[460px]" id="signup">
           <p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-oxblood">Your free {name} {exam === "ALL" ? "mocks" : "mock"}</p>
-          <h2 className="mt-1 text-center font-display text-[24px] font-bold leading-[1.15] text-ink">Create your free account</h2>
-          <div className="mt-4"><SignupCard next={exam === "ALL" ? "/student/mocks" : `/student/mocks?exam=${exam.toLowerCase()}`} googleEnabled={googleEnabled} heading="Your details" intro="" /></div>
+          <h2 className="mt-1 text-center font-display text-[24px] font-bold leading-[1.15] text-ink">Where should we send it?</h2>
+          <p className="mt-1.5 text-center text-[13.5px] text-ink-muted">Just your email. No password, no card.</p>
+          <div className="mt-4"><QuickStartForm exam={exam} googleEnabled={googleEnabled} /></div>
         </div>
       )}
 
