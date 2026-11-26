@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const FAQ = [
-  { q: "Is the free mock really free?", a: "Yes. Each exam, SNAP, CAT and XAT, has one free full-length test mock. You only need your email. No card, no payment." },
+  { q: "Is the free mock really free?", a: "Yes. Each exam, SNAP, CAT and XAT, has one free full-length test mock. You only need your email, and a link we send you to log in. No card, no payment." },
   { q: "How long does a mock take?", a: "SNAP is 60 minutes, CAT is 2 hours and XAT is 3 hours, like the real exams. Start whenever you have the time, and sit it in one go on a laptop or desktop." },
   { q: "What do I get after I submit?", a: "Your score, accuracy and attempt rate, section-wise and topic-wise results, what went wrong on each question, and a worked solution for every question." },
   { q: "What is the pre-CAT price?", a: "The first buyers of each pack get it at a lower price. When the seats are gone, the price goes back up. The seats left are shown on each pack." },
@@ -28,9 +28,9 @@ const FAQ = [
 ] as const;
 
 const STEPS = [
-  { icon: Target, title: "Enter your email", text: "No password. No card." },
-  { icon: MonitorPlay, title: "Sit the mock", text: "On the real exam screen, with a real clock." },
-  { icon: ListChecks, title: "See what went wrong", text: "Your score, your mistakes, and a worked solution for every question." },
+  { icon: Target, title: "Enter your email", text: "We send you a login link. No password, no card." },
+  { icon: ListChecks, title: "Set up your profile", text: "Tap the link, tell us a little about you (about a minute), and your dashboard opens." },
+  { icon: MonitorPlay, title: "Take your free mock", text: "On the real exam screen, then see your score and what went wrong." },
 ] as const;
 
 interface Pack { slug: string; label: string; mocks: string; price: string; was: string | null; seatsLeft: number | null }
@@ -70,7 +70,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
         <section className="relative mx-auto max-w-[640px] px-5 pb-12 pt-6 text-center sm:pb-16 sm:pt-10">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#E3B35A]/50 bg-[#E3B35A]/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />SNAP · CAT · XAT</span>
           <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-[64px]">Take a full mock.<br /><span className="text-[#E3B35A]">Free.</span></h1>
-          <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-white/85 sm:text-[18px]">Enter your email and start. Real exam screen, your score, and a worked solution for every question.</p>
+          <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-white/85 sm:text-[18px]">Enter your email and we send you a login link. Real exam screen, your score, and a worked solution for every question.</p>
 
           <div className="mx-auto mt-7 max-w-[480px] text-left text-ink" id="start">
             {student ? (
@@ -82,7 +82,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
             ) : <QuickStartForm exam={exam} googleEnabled={googleEnabled()} />}
           </div>
           <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] font-medium text-white/80">
-            {["No password", "No card", "Takes 10 seconds"].map((t) => <li key={t} className="flex items-center gap-2"><ShieldCheck className="size-4 text-[#E3B35A]" aria-hidden />{t}</li>)}
+            {["No password", "No card", "Link arrives in seconds"].map((t) => <li key={t} className="flex items-center gap-2"><ShieldCheck className="size-4 text-[#E3B35A]" aria-hidden />{t}</li>)}
           </ul>
         </section>
       </div>

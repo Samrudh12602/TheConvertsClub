@@ -7,6 +7,7 @@ import { sessionTitle } from "@/lib/labels";
 import { formatPaise } from "@/lib/money";
 import { FEATURED_SLUG, priceView } from "@/lib/pricing";
 import { adminInbox, sendEmail } from "@/server/email";
+import { createLoginLink } from "@/server/magic-link";
 import { ensureMeetingUrl } from "@/server/meeting";
 import { notify } from "@/server/notify";
 import { HOUR } from "@/server/scheduling";
@@ -176,7 +177,9 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
   for (const u of fresh) {
     if (!isReal(u.email) || !(await never("free_mock_start", u.email))) continue;
     if ((await db.mockAttempt.count({ where: { userId: u.id } })) > 0 || (await hasBought(u.id, u.email))) continue;
-    const r = await send({ template: "free_mock_start", to: u.email, url: "/student/mocks", vars: { name: first(u.name) } });
+    // They may never have opened their first login link, so this one carries a fresh link of its own.
+    const url = opts.dryRun ? "/student" : await createLoginLink(u.email, "/student");
+    const r = await send({ template: "free_mock_start", to: u.email, url, vars: { name: first(u.name) } });
     if (r.status === "SENT") out.start++;
   }
 
