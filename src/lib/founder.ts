@@ -1,25 +1,44 @@
 import { BUSINESS } from "@/lib/business";
 
 /**
- * Who is behind the site, shown on the home page, /about and /start. Only things that are true and already on the site are written here.
- * To make it stronger, fill in the optional fields below and redeploy: they show up on their own when they are set.
- *  - photo:        a file in /public, e.g. "/founder.jpg" (a plain portrait, square or close to it)
- *  - credentials:  short facts, e.g. ["MBA, <college>", "SNAP 99.x percentile"]; shown as chips under the name
- *  - story:        extra paragraphs in your own words (why you started, what you went through)
+ * Who is behind the site, shown on the home page, /start and /about. Everything here comes from Samrudh's own public LinkedIn profile
+ * (linkedin.com/in/samrudh-dhaimodkar-a7947617a) or is already on the site. To change a line, edit it here and redeploy.
+ * No scores, percentiles or admission claims are made on purpose.
  */
 export const FOUNDER = {
   name: "Samrudh Dhaimodkar",
   initials: "SD",
   role: `Founder, ${BUSINESS.brand}`,
-  photo: null as string | null,
-  credentials: [] as string[],
-  story: [] as string[],
+  /** A file in /public. */
+  photo: "/founder.webp" as string | null,
+  linkedin: "https://www.linkedin.com/in/samrudh-dhaimodkar-a7947617a/",
   headline: "Hi, I'm Samrudh. I built The Converts Club.",
+  /** The short chips under the name. The first four show on the home page. */
+  credentials: [
+    "MBA, SIBM Pune (batch of 2027)",
+    "Student mentor: 50+ mock PIs",
+    "Summer intern, Reliance Industries",
+    "BE, Goa Engineering College",
+    "AI at IIT Ropar",
+    "National winner, The Big Brand Theory",
+  ] as string[],
+  /** The first two paragraphs are the short version, used on the home page and /start. The rest are on /about. */
   letter: [
-    "A mock should tell you why you lost marks, not only what you scored. That one idea is behind everything on this site: the exam screen that behaves like the real one, the analysis you get the moment you submit, and a worked solution for every question.",
-    "The Converts Club is new, and I run it myself. The mocks and the exam screen are built by us, the prices are on the page, and I would rather tell you a number is a practice number than invent a percentile.",
-    "The one-to-one strategy calls and mock interviews are the part I take personally. If you write to us, the message reaches me.",
+    "I'm an MBA student at SIBM Pune from Goa, and an engineer by training: a BE in IT from Goa Engineering College, and a minor in Artificial Intelligence from IIT Ropar. That is why I could build the exam screen, the analysis and this whole site myself.",
+    "A mock should tell you why you lost marks, not only what you scored. That one idea is behind everything here: a screen that behaves like the real exam, the analysis you get the moment you submit, and a worked solution for every question.",
+    "Before this, I spent a season as a student mentor at CATKing Educare: more than 50 mock personal interviews, group discussions, SOP reviews, and live SNAP mock papers worked through with aspirants, one to one. The strategy calls and mock interviews here come from that experience, and they are the part I take personally.",
+    "The Converts Club is new, and I run it myself. The prices are on the page, and I would rather tell you a number is a practice number than invent a percentile. If you write to us, the message reaches me.",
+    "One thing to be clear about: I study at SIBM Pune, but The Converts Club is my own independent project. It is not run by, or affiliated with, SIBM, Symbiosis or any exam body.",
   ],
+  /** The /about page: where I have been, newest first. */
+  timeline: [
+    { when: "2025 to 2027", what: "MBA, Symbiosis Institute of Business Management, Pune", more: "Currently in the second year." },
+    { when: "Dec 2025 to Mar 2026", what: "Student mentor, CATKing Educare", more: "50+ mock personal interviews, group discussions, SOP reviews and daily live GDPI sessions, plus 1:1 mentorship and live SNAP mock papers solved with aspirants." },
+    { when: "Apr to May 2026", what: "Summer intern, Reliance Industries (Jio Institute)", more: "Web and content operations: a CMS knowledge repository, SEO blogs, video editing and analytics dashboards. Received a pre-placement offer." },
+    { when: "2020 to 2024", what: "BE, Goa Engineering College", more: "General Secretary of the IT department, organising Techfluence 2023 (14 competitions, 1,000+ participants), and President of the Debate Club." },
+    { when: "2024 to 2026", what: "Artificial Intelligence, IIT Ropar", more: "A minor in AI alongside the MBA preparation years." },
+    { when: "Also", what: "National winner, The Big Brand Theory. Lean Six Sigma Green Belt.", more: "" },
+  ] as { when: string; what: string; more: string }[],
   promises: [
     "Prices in the open, no subscriptions, no auto-renewal",
     "Original practice papers, never leaked or copied",
