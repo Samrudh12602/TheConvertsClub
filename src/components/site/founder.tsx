@@ -7,12 +7,11 @@ import { Reveal } from "@/components/ui/motion";
 import { FOUNDER } from "@/lib/founder";
 
 function Portrait({ w, h }: { w: number; h: number }) {
-  const frame = "relative flex-none overflow-hidden rounded-3xl bg-gradient-to-b from-[#7A1F2B] via-[#5E1620] to-[#3b0e15] shadow-lift ring-1 ring-black/10";
+  const frame = "relative flex-none overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-line";
   if (FOUNDER.photo) {
     return (
       <span className={frame} style={{ width: w, height: h }}>
-        <span aria-hidden className="absolute -right-6 -top-6 size-28 rounded-full bg-gold/35 blur-2xl" />
-        <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, founder of ${BUSINESS.brand}`} width={720} height={840} sizes={`${w}px`} priority className="relative size-full object-cover object-top" />
+        <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, founder of ${BUSINESS.brand}`} width={413} height={531} sizes={`${w}px`} priority className="relative size-full object-cover object-top" />
       </span>
     );
   }
@@ -37,10 +36,9 @@ export function FounderNote({ id = "founder", linkToAbout = true }: { id?: strin
   return (
     <section aria-labelledby={id} className="overflow-hidden rounded-3xl border border-line bg-card shadow-card">
       <div className="grid items-stretch gap-0 md:grid-cols-[300px_1fr]">
-        <Reveal className="flex items-end justify-center bg-gradient-to-b from-[#7A1F2B] via-[#5E1620] to-[#3b0e15] px-6 pt-8 md:px-0 md:pt-0">
+        <Reveal className="flex items-end justify-center bg-white px-6 pt-6 md:px-0 md:pt-0">
           <span className="relative block w-full max-w-[300px]">
-            <span aria-hidden className="absolute -right-8 top-6 size-40 rounded-full bg-gold/30 blur-3xl" />
-            {FOUNDER.photo ? <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, founder of ${BUSINESS.brand}`} width={720} height={840} sizes="300px" className="relative block h-auto w-full" /> : <span aria-hidden className="flex h-48 items-center justify-center font-display text-6xl font-bold text-gold">{FOUNDER.initials}</span>}
+            {FOUNDER.photo ? <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, founder of ${BUSINESS.brand}`} width={413} height={531} sizes="300px" className="relative block h-auto w-full" /> : <span aria-hidden className="flex h-48 items-center justify-center font-display text-6xl font-bold text-gold">{FOUNDER.initials}</span>}
           </span>
         </Reveal>
         <Reveal delay={80} className="min-w-0 px-6 py-8 sm:px-10 sm:py-10">
@@ -70,7 +68,7 @@ export function FounderPage() {
       <section className="relative overflow-hidden rounded-3xl border border-line bg-hero shadow-lift">
         <span aria-hidden className="absolute -right-20 -top-16 size-72 rounded-full bg-gold/20 blur-3xl" />
         <div className="relative flex flex-col items-center gap-6 px-6 py-10 sm:flex-row sm:items-center sm:gap-10 sm:px-10 sm:py-12">
-          <Portrait w={240} h={280} />
+          <Portrait w={240} h={308} />
           <div className="text-center sm:text-left">
             <p className="type-eyebrow text-oxblood">About</p>
             <h1 className="type-display mt-2 text-ink sm:text-[42px] sm:leading-[1.05]">{FOUNDER.headline}</h1>
