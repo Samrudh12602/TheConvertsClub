@@ -1,22 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, ExternalLink } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, Quote, Sparkles } from "lucide-react";
+import { FxIconView, Marquee, RotatingWords, ScrollProgress, ScrollTimeline, Spot, Stat, TiltCard } from "@/components/site/fx";
 import { BUSINESS } from "@/lib/business";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { FOUNDER } from "@/lib/founder";
-
-function Portrait({ w, h }: { w: number; h: number }) {
-  const frame = "relative flex-none overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-line";
-  if (FOUNDER.photo) {
-    return (
-      <span className={frame} style={{ width: w, height: h }}>
-        <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, founder of ${BUSINESS.brand}`} width={413} height={531} sizes={`${w}px`} priority className="relative size-full object-cover object-top" />
-      </span>
-    );
-  }
-  return <span aria-hidden className={`${frame} flex items-center justify-center font-display font-bold text-gold`} style={{ width: w, height: h, fontSize: w / 3 }}>{FOUNDER.initials}</span>;
-}
 
 function LinkedInLink({ className = "" }: { className?: string }) {
   return (
@@ -60,56 +49,118 @@ export function FounderNote({ id = "founder", linkToAbout = true }: { id?: strin
   );
 }
 
-/** The /about page: the same person in full, where I have been, and what we stand for in four lines. */
+/** The /about page: dark animated hero with the portrait, numbers that count up, the letter, what I do, a timeline that draws itself, and what you can count on. */
 export function FounderPage() {
   return (
-    <div className="mx-auto flex max-w-[900px] flex-col gap-8 px-5 pb-6 pt-5">
+    <div className="mx-auto flex max-w-[1120px] flex-col gap-12 px-5 pb-6 pt-5 sm:gap-16">
+      <ScrollProgress />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Person", name: FOUNDER.name, jobTitle: "Founder", worksFor: { "@type": "Organization", name: BUSINESS.brand, url: `https://${BUSINESS.domain}` }, sameAs: [FOUNDER.linkedin], alumniOf: [{ "@type": "CollegeOrUniversity", name: "Symbiosis Institute of Business Management, Pune" }, { "@type": "CollegeOrUniversity", name: "Goa Engineering College" }] }).replace(/</g, "\\u003c") }} />
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-hero shadow-lift">
-        <span aria-hidden className="absolute -right-20 -top-16 size-72 rounded-full bg-gold/20 blur-3xl" />
-        <div className="relative flex flex-col items-center gap-6 px-6 py-10 sm:flex-row sm:items-center sm:gap-10 sm:px-10 sm:py-12">
-          <Portrait w={240} h={308} />
-          <div className="text-center sm:text-left">
-            <p className="type-eyebrow text-oxblood">About</p>
-            <h1 className="type-display mt-2 text-ink sm:text-[42px] sm:leading-[1.05]">{FOUNDER.headline}</h1>
-            <p className="mt-2 text-[14px] font-semibold text-ink-2">{FOUNDER.name} · {FOUNDER.role}</p>
-            <div className="flex justify-center sm:justify-start"><Chips /></div>
-            <div className="mt-4"><LinkedInLink /></div>
+
+      {/* ───── Hero ───── */}
+      <section className="relative overflow-hidden rounded-[32px] bg-night text-surface shadow-pop ring-1 ring-white/10">
+        <span aria-hidden className="absolute -left-24 -top-24 size-[420px] animate-glow rounded-full bg-oxblood/55 blur-3xl" />
+        <span aria-hidden className="absolute -bottom-32 right-0 size-[380px] animate-glow rounded-full bg-gold/30 blur-3xl [animation-delay:2s]" />
+        <span aria-hidden className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]" />
+        <div className="relative grid items-center gap-10 px-6 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="min-w-0">
+            <span className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />About the founder</span>
+            <h1 className="mt-5 animate-fade-up font-display text-[44px] font-extrabold leading-[1.02] tracking-tight [animation-delay:80ms] sm:text-[64px]">Hi, I&apos;m <span className="bg-gradient-to-r from-[#E3B35A] via-[#f3d28b] to-[#E3B35A] bg-clip-text text-transparent">Samrudh.</span></h1>
+            <p className="mt-3 min-h-[2.4em] animate-fade-up font-display text-[22px] font-bold leading-[1.2] text-white/90 [animation-delay:160ms] sm:text-[30px]">I build <RotatingWords className="text-[#E3B35A]" words={["the exam screen you practise on.", "the analysis behind every mock.", "the calls I take myself."]} /></p>
+            <p className="mt-4 max-w-[52ch] animate-fade-up text-[15.5px] leading-[1.7] text-white/75 [animation-delay:240ms]">MBA student at SIBM Pune, engineer by training, and a former student mentor who has taken 50+ mock interviews. The Converts Club is my own project, and I run it myself.</p>
+            <div className="mt-7 flex animate-fade-up flex-wrap items-center gap-3 [animation-delay:320ms]">
+              <Link href="/start" data-track="about_free_mock" className="group relative inline-flex min-h-12 items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 text-[14px] font-extrabold uppercase tracking-wide text-[#16130F] no-underline shadow-glow transition-transform hover:-translate-y-0.5 hover:no-underline">
+                <span aria-hidden className="absolute inset-y-0 -left-1/3 w-1/3 animate-sheen bg-white/45" />
+                <span className="relative">Take a free mock</span><ArrowRight className="relative size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+              </Link>
+              <Link href="/contact" data-track="about_contact" className="inline-flex min-h-12 items-center rounded-xl border border-white/25 bg-white/5 px-5 text-[14px] font-semibold text-white no-underline backdrop-blur transition-colors hover:bg-white/10 hover:no-underline">Write to me</Link>
+              <a href={FOUNDER.linkedin} target="_blank" rel="noopener noreferrer" data-track="founder_linkedin" className="inline-flex items-center gap-1.5 px-1 text-[13px] font-semibold text-white/80 underline-offset-4 hover:text-white hover:underline"><ExternalLink className="size-4" aria-hidden />LinkedIn</a>
+            </div>
+          </div>
+          <div className="relative mx-auto w-full max-w-[340px] animate-fade-up [animation-delay:200ms]">
+            <TiltCard className="rounded-[28px]">
+              <div className="overflow-hidden rounded-[28px] bg-white p-2 shadow-pop ring-4 ring-gold/40">
+                <Image src={FOUNDER.photo ?? "/founder.webp"} alt={`${FOUNDER.name}, founder of ${BUSINESS.brand}`} width={413} height={531} sizes="340px" priority className="h-auto w-full rounded-[22px]" />
+              </div>
+            </TiltCard>
+            <span className="absolute -left-4 top-8 hidden animate-float rounded-2xl bg-white px-3 py-2 text-[11.5px] font-bold text-ink shadow-lift sm:block sm:-left-10"><span className="block text-[10px] font-semibold uppercase tracking-wide text-oxblood">MBA</span>SIBM Pune &apos;27</span>
+            <span className="absolute -right-3 top-1/2 hidden animate-float-slow rounded-2xl bg-white px-3 py-2 text-[11.5px] font-bold text-ink shadow-lift sm:block sm:-right-9"><span className="block text-[10px] font-semibold uppercase tracking-wide text-oxblood">Engineer</span>BE · AI at IIT Ropar</span>
+            <span className="absolute -bottom-3 left-6 hidden animate-float rounded-2xl bg-night px-3 py-2 text-[11.5px] font-bold text-surface shadow-lift ring-1 ring-gold/50 [animation-delay:1.5s] sm:block"><span className="block text-[10px] font-semibold uppercase tracking-wide text-gold">Mentor</span>50+ mock PIs</span>
           </div>
         </div>
       </section>
-      <section className="rounded-3xl border border-line bg-card px-6 py-8 shadow-card sm:px-10">
-        <div className="flex max-w-[64ch] flex-col gap-4 text-[15.5px] leading-[1.75] text-ink-muted">
-          {FOUNDER.letter.map((t) => <p key={t}>{t}</p>)}
+
+      {/* ───── Numbers ───── */}
+      <section aria-label="In numbers" className="-mt-6 sm:-mt-10">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {FOUNDER.stats.map((s, i) => {
+            const n = parseInt(s.n.replace(/[^\d]/g, ""), 10);
+            const suffix = s.n.includes("+") ? "+" : "";
+            return (
+              <Reveal key={s.t} as="li" delay={i * 90}>
+                <Spot className="h-full rounded-2xl border border-line bg-card p-5 text-ink shadow-card"><Stat value={n} suffix={suffix} label={s.t} /></Spot>
+              </Reveal>
+            );
+          })}
+        </ul>
+        <Marquee className="mt-6" items={[...FOUNDER.credentials]} />
+      </section>
+
+      {/* ───── The letter ───── */}
+      <section aria-labelledby="letter" className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+        <Reveal className="lg:sticky lg:top-24 lg:self-start">
+          <Quote className="size-10 text-gold" aria-hidden />
+          <h2 id="letter" className="mt-3 font-display text-[28px] font-bold leading-[1.15] text-ink sm:text-[36px]">A mock should tell you <span className="bg-gradient-to-r from-oxblood to-gold bg-clip-text text-transparent">why</span> you lost marks, not only what you scored.</h2>
+          <p className="mt-4 text-[13.5px] font-semibold text-ink-2">{FOUNDER.name}</p>
+          <p className="text-[12.5px] text-ink-muted">{FOUNDER.role}</p>
+        </Reveal>
+        <div className="flex flex-col gap-5">
+          {FOUNDER.letter.map((t, i) => <Reveal key={t} delay={i * 70}><p className="text-[16px] leading-[1.8] text-ink-muted first-letter:font-display first-letter:text-[1.15em] first-letter:font-bold first-letter:text-ink">{t}</p></Reveal>)}
         </div>
-        <p className="mt-5 font-display text-[18px] font-bold text-ink">{FOUNDER.name}</p>
       </section>
-      <section aria-labelledby="journey" className="rounded-3xl border border-line bg-card px-6 py-8 shadow-card sm:px-10">
-        <p className="type-eyebrow text-oxblood">Background</p>
-        <h2 id="journey" className="type-display mt-2 text-ink">Where I have been</h2>
-        <ol className="mt-6 flex flex-col gap-5 border-l-2 border-gold/50 pl-5">
-          {FOUNDER.timeline.map((t) => (
-            <li key={t.what} className="relative">
-              <span aria-hidden className="absolute -left-[27px] top-1.5 size-3 rounded-full bg-gold ring-4 ring-card" />
-              <p className="type-label text-ink-faint">{t.when}</p>
-              <p className="mt-0.5 text-[15px] font-bold leading-snug text-ink">{t.what}</p>
-              {t.more && <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[1.65] text-ink-muted">{t.more}</p>}
-            </li>
+
+      {/* ───── What I do here ───── */}
+      <section aria-labelledby="doing">
+        <Reveal className="mb-6 max-w-[620px]"><p className="type-eyebrow text-oxblood">What I do here</p><h2 id="doing" className="type-display mt-3 text-ink">Not a faceless company. One person, on the hook.</h2></Reveal>
+        <div className="grid gap-4 md:grid-cols-3">
+          {FOUNDER.doing.map((d, i) => (
+            <Reveal key={d.t} delay={i * 100} className="h-full">
+              <Spot className="h-full rounded-3xl border border-line bg-card p-6 shadow-card">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-white shadow-glow"><FxIconView name={d.icon} className="size-5" /></span>
+                <h3 className="mt-4 font-display text-[19px] font-bold leading-tight text-ink">{d.t}</h3>
+                <p className="mt-2 text-[13.5px] leading-[1.7] text-ink-muted">{d.b}</p>
+              </Spot>
+            </Reveal>
           ))}
-        </ol>
-        <p className="mt-6 text-[12.5px] text-ink-faint">From my <a href={FOUNDER.linkedin} target="_blank" rel="noopener noreferrer" className="underline">LinkedIn profile</a>.</p>
+        </div>
       </section>
-      <section aria-labelledby="promises" className="rounded-3xl bg-night px-6 py-8 text-surface shadow-pop ring-1 ring-white/10 sm:px-10">
-        <h2 id="promises" className="font-display text-[22px] font-bold">What you can count on</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {FOUNDER.promises.map((t) => <li key={t} className="flex items-start gap-2.5 text-[14px] leading-[1.55] text-dark-text"><Check className="mt-0.5 size-4 flex-none text-gold" aria-hidden />{t}</li>)}
+
+      {/* ───── Where I have been ───── */}
+      <section aria-labelledby="journey" className="rounded-[32px] border border-line bg-card px-6 py-10 shadow-card sm:px-12 sm:py-14">
+        <Reveal className="mb-9 max-w-[620px]"><p className="type-eyebrow text-oxblood">Background</p><h2 id="journey" className="type-display mt-3 text-ink">Where I have been</h2></Reveal>
+        <ScrollTimeline items={FOUNDER.timeline.map((t) => ({ icon: t.icon, label: t.when, title: t.what, body: t.more }))} />
+        <p className="mt-9 text-[12.5px] text-ink-faint">From my <a href={FOUNDER.linkedin} target="_blank" rel="noopener noreferrer" className="underline">LinkedIn profile</a>.</p>
+      </section>
+
+      {/* ───── What you can count on ───── */}
+      <section aria-labelledby="promises" className="relative overflow-hidden rounded-[32px] bg-night px-6 py-10 text-surface shadow-pop ring-1 ring-white/10 sm:px-12 sm:py-12">
+        <span aria-hidden className="absolute -right-16 -top-16 size-64 animate-glow rounded-full bg-gold/25 blur-3xl" />
+        <h2 id="promises" className="relative font-display text-[26px] font-bold sm:text-[32px]">What you can count on</h2>
+        <ul className="relative mt-6 grid gap-3 sm:grid-cols-2">
+          {FOUNDER.promises.map((t, i) => <Reveal key={t} as="li" delay={i * 80} className="flex items-start gap-3 rounded-2xl bg-white/[0.06] p-4 text-[14.5px] leading-[1.55] text-dark-text ring-1 ring-white/10"><span className="mt-0.5 flex size-6 flex-none items-center justify-center rounded-full bg-gold text-night"><Check className="size-3.5" aria-hidden /></span>{t}</Reveal>)}
         </ul>
       </section>
-      <div className="flex flex-wrap justify-center gap-3">
-        <ButtonLink href="/start" size="lg" className="px-6" data-track="about_free_mock">Take a free mock <ArrowRight className="size-4" aria-hidden /></ButtonLink>
-        <ButtonLink href="/guidance" variant="secondary" size="lg" data-track="about_guidance">Book a call with me</ButtonLink>
-        <ButtonLink href="/contact" variant="secondary" size="lg" data-track="about_contact">Write to me</ButtonLink>
-      </div>
+
+      {/* ───── Final call ───── */}
+      <Reveal>
+        <section className="relative overflow-hidden rounded-[32px] border border-gold-line bg-gradient-to-br from-gold-tint via-white to-oxblood-tint px-6 py-12 text-center shadow-lift sm:px-12">
+          <h2 className="mx-auto max-w-[18ch] font-display text-[32px] font-extrabold leading-[1.08] text-ink sm:text-[44px]">Try a full mock. Then tell me what you think.</h2>
+          <p className="mx-auto mt-3 max-w-[48ch] text-[15px] leading-[1.7] text-ink-muted">It is free, it takes one email, and every reply to us reaches me.</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <ButtonLink href="/start" size="lg" className="px-7" data-track="about_cta_free">Take a free mock <ArrowRight className="size-4" aria-hidden /></ButtonLink>
+            <ButtonLink href="/guidance" variant="secondary" size="lg" data-track="about_guidance">Book a call with me</ButtonLink>
+          </div>
+        </section>
+      </Reveal>
     </div>
   );
 }
