@@ -49,7 +49,7 @@ export const FOUNDER = {
     { icon: "mentor", when: "Dec 2025 to Mar 2026", what: "Student mentor, CATKing Educare", more: "50+ mock personal interviews, group discussions, SOP reviews and daily live GDPI sessions, plus 1:1 mentorship and live SNAP mock papers solved with aspirants." },
     { icon: "work", when: "Apr to May 2026", what: "Summer intern, Reliance Industries (Jio Institute)", more: "Web and content operations: a CMS knowledge repository, SEO blogs, video editing and analytics dashboards. Received a pre-placement offer." },
     { icon: "tech", when: "2020 to 2024", what: "BE, Goa Engineering College", more: "General Secretary of the IT department, organising Techfluence 2023 (14 competitions, 1,000+ participants), and President of the Debate Club." },
-    { icon: "tech", when: "2024 to 2026", what: "Artificial Intelligence, IIT Ropar", more: "A minor in AI alongside the MBA preparation years." },
+    { icon: "tech", when: "2024 to 2026", what: "Artificial Intelligence, IIT Ropar", more: "A minor in Artificial Intelligence." },
     { icon: "win", when: "Also", what: "National winner, The Big Brand Theory. Lean Six Sigma Green Belt.", more: "" },
   ] as { icon: "mba" | "mentor" | "work" | "tech" | "win"; when: string; what: string; more: string }[],
   promises: [
