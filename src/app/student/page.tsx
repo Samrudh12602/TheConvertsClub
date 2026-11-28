@@ -22,6 +22,7 @@ import { holdingsFor } from "@/server/snap-offers";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { NOT_MOCK_PRODUCT, studentStage } from "@/server/student-kind";
 import { CatOffers, SnapAddonOffers, XatOffers } from "@/components/student/cat-offers";
+import { CAT_ON } from "@/lib/cat";
 import { FreeTestMocks } from "@/components/student/free-tests";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { GuidanceCard } from "@/components/student/guidance-card";
@@ -76,7 +77,7 @@ export default async function StudentDashboard() {
         <>
           <FreeTestMocks userId={user.id} title="Welcome. Start with a free test mock" />
           <SnapOffers user={user} title="Ready for the full set? Pick a SNAP pack" lead="Sit full-length mocks on the real exam screen, then see exactly where your marks went." />
-          <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes. Or take a bundle and save." />
+          {CAT_ON && <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes. Or take a bundle and save." />}
           <XatOffers user={user} title="Preparing for XAT? Take the XAT mocks" lead="The real XAT shape: 95 questions in 3 hours, with Decision Making. Or take a bundle and save." />
           {!soon && <p className="text-[12.5px] text-ink-muted">Looking for interview prep? <Link href="/packages" className="font-semibold">See the interview-prep plans</Link>.</p>}
         </>
@@ -136,7 +137,7 @@ export default async function StudentDashboard() {
           <FreeTestMocks userId={user.id} title="Your free test mocks" hideDone />
           {!((holdings.cat || holdings.xat) && !holdings.snap) && <SnapOffers user={user} title="Want more mocks?" />}
           <SnapAddonOffers user={user} />
-          <CatOffers user={user} title="Preparing for CAT too?" />
+          {CAT_ON && <CatOffers user={user} title="Preparing for CAT too?" />}
           <XatOffers user={user} title="Preparing for XAT too?" />
         </>
       )}

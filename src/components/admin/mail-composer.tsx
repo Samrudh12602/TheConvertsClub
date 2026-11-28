@@ -142,7 +142,7 @@ export function MailComposer({ defaults = {}, doneHref, templates = [], students
             <option value="">Choose a template, or write your own below…</option>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <p className="mt-1.5 text-[11.5px] leading-normal text-ink-faint">It fills in the subject and message, and you can change anything before sending. Prices and pre-CAT seats left come live from your Products page. {"When it is sent, {{first_name}}, {{name}}, {{exam}} and {{exam_link}} are filled in for each person from their account."}</p>
+          <p className="mt-1.5 text-[11.5px] leading-normal text-ink-faint">It fills in the subject and message, and you can change anything before sending. Prices and launch-price seats left come live from your Products page. {"When it is sent, {{first_name}}, {{name}}, {{exam}} and {{exam_link}} are filled in for each person from their account."}</p>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

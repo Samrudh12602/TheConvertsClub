@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
+// These tests cover the CAT offers, which are dormant while CAT is closed for the season; they run as if CAT were on.
+vi.mock("@/lib/cat", async (orig) => ({ ...(await orig<typeof import("@/lib/cat")>()), CAT_ON: true }));
 vi.mock("@/lib/settings-db", () => ({ getSettings: async () => ({ gdpiComingSoon: true }) }));
 
 import { accessFrom } from "./mocks";

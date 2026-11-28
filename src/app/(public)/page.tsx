@@ -1,6 +1,6 @@
 import { freeTestHref } from "@/components/site/free-test";
 import { currentUser } from "@/server/session";
-import { CatBundleBand } from "@/components/site/cat-sections";
+import { FounderNote } from "@/components/site/founder";
 import { HomeAnalysis, HomeConvert, HomeFinal, HomeHero, HomePath, HomePlan, HomePractice, HomeProof, HomeStart, HomeValues, type HomeData } from "@/components/site/home-v2";
 import { HOME_FAQS } from "@/lib/home-content";
 import { SnapBand } from "@/components/site/snap-sections";
@@ -12,7 +12,7 @@ import { ReferralBanner } from "@/components/site/referral-banner";
 import { Reveal } from "@/components/ui/motion";
 import { getProduct, getProducts } from "@/lib/catalog";
 import { faqs, getPublicMentors, steps } from "@/lib/content";
-import { CAT_BUNDLE_SLUG, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
+import { CAT_BUNDLE_SLUG, CAT_ON, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
 import { FEATURED_SLUG, priceView } from "@/lib/pricing";
 import { getPolicy } from "@/lib/settings-db";
 import { isMockSlug } from "@/server/student-kind";
@@ -21,20 +21,20 @@ import { isMockSlug } from "@/server/student-kind";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [soon, snapFive, snapTen, guideCall, guideStrategy, catPack, catBundle, catTriple, xatPack, snapXat, catXat] = await Promise.all([gdpiComingSoon(), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), getProduct("guidance-call"), getProduct("strategy-call"), getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), getProduct(XAT_PACK_SLUG), getProduct(SNAP_XAT_BUNDLE_SLUG), getProduct(CAT_XAT_BUNDLE_SLUG)]);
+  const [soon, snapFive, snapTen, guideCall, guideStrategy, catPack, catBundle, catTriple, xatPack, snapXat, catXat] = await Promise.all([gdpiComingSoon(), getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), getProduct("guidance-call"), getProduct("strategy-call"), CAT_ON ? getProduct(CAT_TEN_SLUG) : null, CAT_ON ? getProduct(CAT_BUNDLE_SLUG) : null, CAT_ON ? getProduct(TRIPLE_SLUG) : null, getProduct(XAT_PACK_SLUG), getProduct(SNAP_XAT_BUNDLE_SLUG), CAT_ON ? getProduct(CAT_XAT_BUNDLE_SLUG) : null]);
   const snap = { five: snapFive, ten: snapTen };
-  const cat = { pack: catPack, bundle: catBundle, triple: catTriple };
   if (soon) {
-    // The front page while interview prep is "coming soon": mocks (CAT, SNAP and XAT), one-to-one calls, and a coming-soon note.
+    // The front page while interview prep is "coming soon": mocks (SNAP and XAT, plus CAT when CAT_ON), one-to-one calls, and a coming-soon note.
     const { mocks } = await listMocksFor(null);
     const viewer = await currentUser();
-    const d: HomeData = { freeHref: freeTestHref(viewer?.role === "STUDENT"), snapFive, snapTen, catPack, bundle: catBundle, triple: catTriple, xatPack, snapXat, catXat, guidance: guideCall, strategy: guideStrategy, live: { snap: mocks.filter((m) => m.exam === "SNAP" && !m.isTest && m.released).length, cat: mocks.filter((m) => m.exam === "CAT" && m.released).length, xat: mocks.filter((m) => m.exam === "XAT" && m.released).length } };
+    const d: HomeData = { freeHref: freeTestHref(viewer?.role === "STUDENT"), snapFive, snapTen, catPack, bundle: catBundle, triple: catTriple, xatPack, snapXat, catXat, guidance: guideCall, strategy: guideStrategy, live: { snap: mocks.filter((m) => m.exam === "SNAP" && !m.isTest && m.released).length, cat: CAT_ON ? mocks.filter((m) => m.exam === "CAT" && m.released).length : 0, xat: mocks.filter((m) => m.exam === "XAT" && m.released).length } };
     return (
       <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5 sm:gap-12">
         <HomeHero d={d} />
         <HomePath />
         <HomeProof />
         <HomePractice d={d} />
+        <FounderNote />
         <HomeAnalysis />
         <HomePlan d={d} />
         <HomeConvert />
@@ -56,7 +56,7 @@ export default async function HomePage() {
       <ReferralBanner next="/" />
       <Hero featured={featured} seatsLeft={seats.length ? Math.max(...seats) : null} feedbackHours={policy.feedbackDueHours} />
       <SnapBand p={snap} />
-      <CatBundleBand p={cat} />
+      <FounderNote />
       <TrialStrip trials={trials} />
       <StatsStrip feedbackHours={policy.feedbackDueHours} fromPaise={Number.isFinite(cheapest) ? cheapest : 9900} />
       <HowItWorks steps={how} />

@@ -7,14 +7,18 @@ import clsx from "clsx";
 import { ButtonLink } from "@/components/ui/button";
 import { PORTAL_LABEL, type RoleName } from "@/lib/roles";
 import { LogoMark } from "@/components/brand/logo-mark";
+import { CAT_ON } from "@/lib/cat";
+
+const CAT_LINK = CAT_ON ? [{ href: "/cat-mocks", label: "CAT Mocks" }] : [];
 
 const NAV_SOON = [
   { href: "/", label: "Home" },
   { href: "/mocks", label: "SNAP Mocks" },
-  { href: "/cat-mocks", label: "CAT Mocks" },
+  ...CAT_LINK,
   { href: "/xat-mocks", label: "XAT Mocks" },
   { href: "/guidance", label: "1:1 Guidance" },
   { href: "/packages", label: "GDPI prep · soon" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/become-a-mentor", label: "Become a mentor" },
 ];
@@ -22,12 +26,13 @@ const NAV_SOON = [
 const NAV = [
   { href: "/", label: "Home" },
   { href: "/mocks", label: "SNAP Mocks" },
-  { href: "/cat-mocks", label: "CAT Mocks" },
+  ...CAT_LINK,
   { href: "/xat-mocks", label: "XAT Mocks" },
   { href: "/guidance", label: "1:1 Guidance" },
   { href: "/packages", label: "Packages" },
   { href: "/services", label: "Services" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/about", label: "About" },
   { href: "/mentors", label: "Mentors" },
   { href: "/results", label: "Results" },
   { href: "/faq", label: "FAQ" },

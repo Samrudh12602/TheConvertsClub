@@ -56,7 +56,7 @@ export function CheckoutView({ summary }: { summary: CheckoutSummary }) {
   const lines: { label: string; value: string; strong?: boolean; tone?: "discount" }[] = [];
   if (summary.listPricePaise !== null) {
     lines.push({ label: summary.name, value: formatPaise(summary.listPricePaise) });
-    lines.push({ label: summary.earlyBirdSeatsLeft ? `Pre-CAT price (${summary.earlyBirdSeatsLeft} seats left)` : "Discount", value: formatPaise(-summary.discountPaise), tone: "discount" });
+    lines.push({ label: summary.earlyBirdSeatsLeft ? `Launch price (${summary.earlyBirdSeatsLeft} seats left)` : "Discount", value: formatPaise(-summary.discountPaise), tone: "discount" });
   }
   if (couponOff > 0) lines.push({ label: "Coupon", value: formatPaise(-couponOff), tone: "discount" });
   lines.push({ label: "Total", value: formatPaise(total), strong: true });

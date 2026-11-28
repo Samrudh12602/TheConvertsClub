@@ -7,7 +7,7 @@ export const XAT_FAQS = [
   { q: "What is the Decision Making section?", a: "A set of cases (a manager, a bank branch, a plant) with several questions each, where you pick the best course of action. There is no formula to apply, so the practice is in the reasoning. Every solution explains why the best option wins and why each of the others falls short." },
   { q: "What do I get after the mock?", a: "Straight away: your Part 1 score out of 75, accuracy, section-wise and topic-wise results, a breakdown of what went wrong (careless, concept gap, time lost, never reached), time per question, how many blanks cost you marks, your General Knowledge score, and a worked solution for all 95 questions. A detailed PDF too." },
   { q: "How many mocks are there?", a: "Fifteen full-length XAT mocks. They open one after another, and your credits work on any live mock. The page shows what is live and what opens next." },
-  { q: "Which pack should I pick?", a: "Only XAT: the XAT pack. XAT with SNAP, or XAT with CAT: the two-exam bundles. Sitting all three: the SNAP + CAT + XAT pack is the cheapest per mock. Already have SNAP or CAT mocks? Log in and you will see a lower returning-student price for XAT in your account." },
+  { q: "Which pack should I pick?", a: "Only XAT: the XAT pack. Sitting SNAP as well: the SNAP + XAT bundle costs less than buying them one by one. Already have SNAP mocks? Log in and you will see a lower returning-student price for XAT in your account." },
   { q: "Are the questions original?", a: "Yes. Every paper is written by The Converts Club in the XAT pattern. They are practice papers, not leaked or copied papers, and not a prediction of the real exam. General Knowledge questions are based on recent events and can go out of date, so treat them as practice." },
   { q: "Can I retake a mock?", a: "Each mock can be taken once, in one sitting, like the real exam. Your solutions and analysis stay in your account to revisit." },
   { q: "Will I get a percentile?", a: "Only when enough students have taken that mock for it to mean something. Until then you see your score and where you lost marks, not a made-up percentile." },
@@ -15,7 +15,7 @@ export const XAT_FAQS = [
 ];
 
 export const XAT_STEPS = [
-  { title: "Pick your pack", body: "15 XAT mocks, or bundle them with SNAP, CAT or both." },
+  { title: "Pick your pack", body: "15 XAT mocks, or bundle them with SNAP." },
   { title: "Sit it like the real XAT", body: "170 minutes for Verbal & Logical Reasoning, Decision Making and Quant & DI, then 10 minutes of General Knowledge if you want it." },
   { title: "See what went wrong", body: "Part 1 score out of 75, accuracy, section and topic results, careless vs concept mistakes and time per question, the moment you submit." },
   { title: "Fix it with solutions and the PDF", body: "A worked solution for all 95 questions and a PDF to revise from." },

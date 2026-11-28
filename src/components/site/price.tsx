@@ -54,7 +54,7 @@ export async function Price({
       </div>
       {product.earlyBird && product.earlyBird.seatsLeft > 0 && (
         <p className={clsx("mt-1.5 text-[12px] font-semibold leading-[1.35]", onDark ? "text-blush" : "text-oxblood")}>
-          Pre-CAT price · {product.earlyBird.seatsLeft} of {product.earlyBird.limit} seats left
+          Launch price · {product.earlyBird.seatsLeft} of {product.earlyBird.limit} seats left
         </p>
       )}
       {withCode !== null && ref ? (

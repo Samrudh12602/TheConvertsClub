@@ -1,5 +1,5 @@
 import type { db as Db } from "@/lib/db";
-import { CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_ADDON_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
+import { CAT_ON, CAT_ADDON_SLUG, CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_ADDON_FIVE_SLUG, SNAP_ADDON_TEN_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_ADDON_SLUG, XAT_PACK_SLUG } from "@/lib/cat";
 
 export const SNAP_TEST_SLUG = "snap-test-mock";
 export const SNAP_FIVE_SLUG = "snap-mocks-5";
@@ -54,14 +54,15 @@ export const xatAddonEligible = (h: Holdings) => (h.snap || h.cat) && !h.xat;
 
 /** The CAT products worth showing: the full-price pack and the bundles to someone with no exam yet, the add-on to someone who already holds another exam, nothing to a CAT holder. */
 export function catOfferSlugs(h: Holdings): string[] {
-  if (h.cat) return [];
+  if (h.cat || !CAT_ON) return [];
   return h.snap || h.xat ? [CAT_ADDON_SLUG] : [CAT_TEN_SLUG, CAT_BUNDLE_SLUG, CAT_XAT_BUNDLE_SLUG, TRIPLE_SLUG];
 }
 
 /** The XAT products worth showing: the pack, its two-exam bundles and the triple to someone with no exam yet, the add-on to someone who holds another exam, nothing to an XAT holder. */
 export function xatOfferSlugs(h: Holdings): string[] {
   if (h.xat) return [];
-  return h.snap || h.cat ? [XAT_ADDON_SLUG] : [XAT_PACK_SLUG, SNAP_XAT_BUNDLE_SLUG, CAT_XAT_BUNDLE_SLUG, TRIPLE_SLUG];
+  if (h.snap || h.cat) return [XAT_ADDON_SLUG];
+  return CAT_ON ? [XAT_PACK_SLUG, SNAP_XAT_BUNDLE_SLUG, CAT_XAT_BUNDLE_SLUG, TRIPLE_SLUG] : [XAT_PACK_SLUG, SNAP_XAT_BUNDLE_SLUG];
 }
 
 /** The SNAP add-ons for a CAT-only student (10 mocks, or 5). */

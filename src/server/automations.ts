@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { CAT_ON } from "@/lib/cat";
 import { getSettings } from "@/lib/settings-db";
 import { getProducts } from "@/lib/catalog";
 import { appUrl } from "@/lib/env";
@@ -147,7 +148,7 @@ export async function trialFollowUps(now = new Date()) {
     if (bought > 0) continue;
     const details = [
       ...(flagship ? [{ k: flagship.name, v: `${formatPaise(priceView(flagship).payablePaise)} · ${flagship.includes.slice(0, 2).join(", ")}` }] : []),
-      ...early.map((p) => ({ k: `${p.name} (pre-CAT price)`, v: `${formatPaise(priceView(p).payablePaise)} · ${p.earlyBird!.seatsLeft} seats left` })),
+      ...early.map((p) => ({ k: `${p.name} (launch price)`, v: `${formatPaise(priceView(p).payablePaise)} · ${p.earlyBird!.seatsLeft} seats left` })),
     ];
     const r = await sendEmail({ template: "trial_followup", to: o.guestEmail, url: `/checkout?product=${FEATURED_SLUG}`, details, vars: { name: first(o.guestName), trial: o.product.name.toLowerCase() } });
     if (r.status === "SENT") out.sent++;
@@ -196,11 +197,11 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
   const done = await db.mockAttempt.findMany({ where: { status: "SUBMITTED", submittedAt: { lt: new Date(now.getTime() - 20 * HOUR), gt: new Date(now.getTime() - 6 * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { submittedAt: "asc" }, take: 60 });
   if (done.length) {
     const products = await getProducts();
-    const slugs = ["snap-mocks-10", "cat-mocks-10", "xat-mocks-15", "snap-cat-xat-bundle"];
+    const slugs = CAT_ON ? ["snap-mocks-10", "cat-mocks-10", "xat-mocks-15", "snap-cat-xat-bundle"] : ["snap-mocks-10", "xat-mocks-15", "snap-xat-bundle"];
     const details = slugs.flatMap((slug) => {
       const p = products.find((x) => x.slug === slug);
       if (!p) return [];
-      const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? ` · pre-CAT price, ${p.earlyBird.seatsLeft} seat${p.earlyBird.seatsLeft === 1 ? "" : "s"} left` : "";
+      const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? ` · launch price, ${p.earlyBird.seatsLeft} seat${p.earlyBird.seatsLeft === 1 ? "" : "s"} left` : "";
       return [{ k: p.name, v: `${formatPaise(priceView(p).payablePaise)}${seats}` }];
     });
     for (const a of done) {

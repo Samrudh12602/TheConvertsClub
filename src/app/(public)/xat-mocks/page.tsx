@@ -6,7 +6,7 @@ import { FaqTeaser } from "@/components/site/home-sections";
 import { SnapCatalogue } from "@/components/site/snap-sections";
 import { ButtonLink } from "@/components/ui/button";
 import { getProduct } from "@/lib/catalog";
-import { CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { CAT_ON, CAT_XAT_BUNDLE_SLUG, SNAP_XAT_BUNDLE_SLUG, TRIPLE_SLUG, XAT_PACK_SLUG, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { XAT_FAQS } from "@/lib/xat-content";
 import { listMocksFor } from "@/server/mocks";
 import { currentUser } from "@/server/session";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function XatMocksPage() {
-  const [pack, snapXat, catXat, triple, { mocks }, viewer] = await Promise.all([getProduct(XAT_PACK_SLUG), getProduct(SNAP_XAT_BUNDLE_SLUG), getProduct(CAT_XAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), listMocksFor(null), currentUser()]);
+  const [pack, snapXat, catXat, triple, { mocks }, viewer] = await Promise.all([getProduct(XAT_PACK_SLUG), getProduct(SNAP_XAT_BUNDLE_SLUG), CAT_ON ? getProduct(CAT_XAT_BUNDLE_SLUG) : null, CAT_ON ? getProduct(TRIPLE_SLUG) : null, listMocksFor(null), currentUser()]);
   const p = { pack, snapXat, catXat, triple };
   const student = viewer?.role === "STUDENT";
   const xat = mocks.filter((m) => m.exam === "XAT");
@@ -34,7 +34,7 @@ export default async function XatMocksPage() {
       <XatHow />
       <SnapCatalogue mocks={xat.map((m) => ({ id: m.id, title: m.title, isTest: m.isTest, questions: m.questions, durationMin: m.durationMin, released: m.released, releaseAt: m.releaseAt }))} planned={pack ? XAT_SERIES_TOTAL : 0} />
       <FaqTeaser items={XAT_FAQS} />
-      <p className="text-center text-[11.5px] leading-[1.6] text-ink-faint">XAT is conducted by XLRI, Jamshedpur. The Converts Club is an independent practice provider and is not affiliated with XLRI or XAT. These are practice papers: marks and percentiles are for practice and do not predict the real result. Also sitting CAT or SNAP? See the <Link href="/cat-mocks" className="underline">CAT mocks</Link> and the <Link href="/mocks" className="underline">SNAP mocks</Link>. <Link href="/refunds" className="underline">Refund policy</Link>.</p>
+      <p className="text-center text-[11.5px] leading-[1.6] text-ink-faint">XAT is conducted by XLRI, Jamshedpur. The Converts Club is an independent practice provider and is not affiliated with XLRI or XAT. These are practice papers: marks and percentiles are for practice and do not predict the real result. Also sitting SNAP? See the <Link href="/mocks" className="underline">SNAP mocks</Link>. <Link href="/refunds" className="underline">Refund policy</Link>.</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { BUSINESS } from "@/lib/business";
+import { CAT_ON } from "@/lib/cat";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 import type { SenderKey } from "@/lib/mailbox";
@@ -6,7 +7,7 @@ import type { SenderKey } from "@/lib/mailbox";
 /**
  * Ready-to-send emails for the Mailbox composer. The message uses the composer's formatting (see plainFromMarkup) and these merge fields,
  * which are filled in for each person when it is sent: {{first_name}}, {{name}}, {{exam}} and {{exam_link}}.
- * Prices and the pre-CAT seats left are written in from the Products page when the composer opens, so the numbers are always current.
+ * Prices and the launch-price seats left are written in from the Products page when the composer opens, so the numbers are always current.
  */
 export interface MailTemplate {
   id: string;
@@ -20,7 +21,7 @@ export interface MailTemplate {
   body: string;
 }
 
-/** What the buyer pays now, what it was, and how many pre-CAT seats are left (null when there is no such offer running). `paise` is what they pay now. */
+/** What the buyer pays now, what it was, and how many launch-price seats are left (null when there is no such offer running). `paise` is what they pay now. */
 export interface PriceNote { now: string; was: string | null; seatsLeft: number | null; paise?: number }
 
 export function priceNote(p: CatalogProduct | null): PriceNote | null {
@@ -45,11 +46,11 @@ const MENTOR = `${SITE}/become-a-mentor`;
 const PORTAL = `${SITE}/student`;
 const FREE = "{{exam_link}}";
 
-const seatWord = (n: number) => `${n} pre-CAT seat${n === 1 ? "" : "s"}`;
+const seatWord = (n: number) => `${n} launch-price seat${n === 1 ? "" : "s"}`;
 const priceLine = (name: string, n: PriceNote | null | undefined) => (n ? `**${name}** ${n.now}${n.was ? ` (was ${n.was})` : ""}${n.seatsLeft ? ` · only ${seatWord(n.seatsLeft)} left` : ""}` : null);
 const box = (lines: (string | null)[]) => lines.filter((x): x is string => x !== null).map((l) => `> ${l}`).join("\n");
 
-/** The fewest pre-CAT seats left across these packs (the one that will run out first), or null when none is running. */
+/** The fewest launch-price seats left across these packs (the one that will run out first), or null when none is running. */
 function fewest(notes: (PriceNote | null | undefined)[]): number | null {
   const left = notes.map((n) => n?.seatsLeft ?? null).filter((x): x is number => x !== null);
   return left.length ? Math.min(...left) : null;
@@ -67,19 +68,21 @@ export function buildMailTemplates(p: TemplatePrices): MailTemplate[] {
   const ten = p.ten?.now ?? "₹349";
   const upgrade = p.upgrade?.now ?? "₹199";
   const call = p.call?.now ?? "₹199";
-  const left = fewest([p.five, p.ten, p.cat, p.xat, p.triple, p.snapCat, p.snapXat, p.catXat]);
+  // CAT is closed for the season (CAT_ON in lib/cat.ts): its packs and bundles drop out of every email, even if a price was passed in.
+  const cat = CAT_ON ? p.cat : null, triple = CAT_ON ? p.triple : null, snapCat = CAT_ON ? p.snapCat : null, catXat = CAT_ON ? p.catXat : null;
+  const left = fewest([p.five, p.ten, cat, p.xat, triple, snapCat, p.snapXat, catXat]);
   const seatsOpen = left !== null;
   const lastLine = left !== null ? `**${left === 1 ? "Only 1 seat is" : `Only ${left} seats are`} left on the fastest-selling pack.** When the seats are gone, the price goes back up.` : "";
 
-  const everyPack = box([priceLine("SNAP, 5 mocks", p.five), priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", p.cat), priceLine("XAT, 15 mocks", p.xat), priceLine("SNAP + CAT, 25 mocks", p.snapCat), priceLine("SNAP + XAT, 25 mocks", p.snapXat), priceLine("CAT + XAT, 30 mocks", p.catXat), priceLine("All three exams, 40 mocks", p.triple)]);
+  const everyPack = box([priceLine("SNAP, 5 mocks", p.five), priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", cat), priceLine("XAT, 15 mocks", p.xat), priceLine("SNAP + CAT, 25 mocks", snapCat), priceLine("SNAP + XAT, 25 mocks", p.snapXat), priceLine("CAT + XAT, 30 mocks", catXat), priceLine("All three exams, 40 mocks", triple)]);
   const whatYouGet = `- Your score, accuracy and attempt rate
 - Section-wise and topic-wise results
 - What went wrong on each question: careless, concept gap, time lost, or never reached
 - A worked solution for every question`;
-  const tripleSave = saving([p.ten, p.cat, p.xat], p.triple);
+  const tripleSave = saving([p.ten, cat, p.xat], triple);
   const snapXatSave = saving([p.ten, p.xat], p.snapXat);
 
-  return [
+  const all: MailTemplate[] = [
     /* ───────── Get them started on the free mock ───────── */
     {
       id: "free-mock-invite",
@@ -128,7 +131,7 @@ Stuck on something, or not sure which exam to start with? Just reply to this ema
     {
       id: "free-mock-done",
       name: "After the free mock: turn the analysis into practice",
-      blurb: "Goes to students who finished a free mock and have not bought. Urgency comes from your real pre-CAT seats.",
+      blurb: "Goes to students who finished a free mock and have not bought. Urgency comes from your real launch-price seats.",
       audience: "STUDENTS_FREE_DONE",
       from: "samrudh",
       subject: "{{first_name}}, you have seen the analysis. Now fix it.",
@@ -140,7 +143,7 @@ You finished your free {{exam}} mock, which is more than most people do. The sco
 
 A pack gives you more full mocks on the same real screen, each with the same analysis and worked solutions, so you can fix one thing at a time.
 
-${box([priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", p.cat), priceLine("XAT, 15 mocks", p.xat)])}
+${box([priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", cat), priceLine("XAT, 15 mocks", p.xat)])}
 
 ${seatsOpen ? `${lastLine}\n\n` : ""}[button: Choose my pack | ${PACKS}]
 
@@ -149,20 +152,22 @@ Not sure which one? Reply with your exam and what you scored, and I will tell yo
 Keep going,`,
     },
 
-    /* ───────── Urgency: pre-CAT price ───────── */
+    /* ───────── Urgency: the exams are close ───────── */
     {
       id: "early-bird",
-      name: "Urgent: pre-CAT price, seats running out",
-      blurb: "Real urgency from your own numbers. Every pack, its price and the seats left are filled in live from your Products page.",
+      name: "Urgent: SNAP and XAT are close, mocks at launch prices",
+      blurb: "Real urgency from the exam dates and your own numbers. Every pack, its price and any launch-price seats left are filled in live from your Products page. Edit the dates if they change.",
       audience: "SPECIFIC",
       from: "admin",
-      subject: seatsOpen ? "{{first_name}}, pre-CAT prices end when the seats do" : "{{first_name}}, SNAP, CAT and XAT mock packs",
+      subject: seatsOpen ? "{{first_name}}, SNAP is 13 December. Launch prices end when the seats do" : "{{first_name}}, SNAP starts 13 December. XAT is 3 January.",
       body: seatsOpen
-        ? `# Pre-CAT prices: the seats are running out
+        ? `# SNAP is 13 December. XAT is 3 January.
 
 Hi {{first_name}},
 
-The pre-CAT price is on for the first buyers of each pack. Buy before CAT to get it. When the seats are gone, the price goes back up.
+SNAP 2026 starts on 13 December and XAT 2027 is on 3 January. What decides your score now is how many full papers you sit, and how well you study what went wrong in each.
+
+The launch price is on for the first buyers of each pack. When the seats are gone, the price goes back up.
 
 ${everyPack}
 
@@ -170,16 +175,16 @@ ${lastLine}
 
 Every pack is full-length mocks on the real exam screen, each with a complete analysis and a worked solution for every question.
 
-[button: Get the pre-CAT price | ${PACKS}]
+[button: Get my mocks | ${PACKS}]
 
 Not sure which pack? Reply with your exam and I will tell you which one fits.
 
 Good luck with your preparation,`
-        : `# Full mocks for SNAP, CAT and XAT
+        : `# SNAP is 13 December. XAT is 3 January.
 
 Hi {{first_name}},
 
-Full-length mocks on the real exam screen, each with a complete analysis and a worked solution for every question.
+With the exams this close, the best use of your time is full papers on the real exam screen, each followed by a careful look at what went wrong. Every mock here comes with a complete analysis and a worked solution for every question.
 
 ${everyPack}
 
@@ -188,9 +193,32 @@ ${everyPack}
 Good luck with your preparation,`,
     },
     {
+      id: "xat-before",
+      name: "Urgent: full XAT mocks before 3 January",
+      blurb: "For XAT aspirants in the last stretch. Sells the XAT pack, or the SNAP + XAT bundle for anyone sitting both.",
+      audience: "SPECIFIC",
+      from: "samrudh",
+      subject: "{{first_name}}: sit full XAT mocks before 3 January",
+      body: `# Full XAT mocks, before the real thing
+
+Hi {{first_name}},
+
+XAT is on 3 January. In the last stretch, the best use of your time is a full paper under exam conditions, then a careful look at what went wrong.
+
+Our XAT mocks follow the real shape: **95 questions in 3 hours, with Decision Making**. Part 1 runs on one 170-minute clock where you can move between sections, then General Knowledge.
+
+${box([priceLine("XAT, 15 mocks", p.xat), priceLine("SNAP + XAT, 25 mocks", p.snapXat)])}
+
+${snapXatSave ? `Taking SNAP and XAT together **saves you ${snapXatSave}** compared with buying them one by one.\n\n` : ""}${seatsOpen ? `${lastLine}\n\n` : ""}[button: Get my XAT mocks | ${SITE}/xat-mocks]
+
+You can also try one first: the XAT test mock is free with an account.
+
+Good luck, you are closer than you think,`,
+    },
+    {
       id: "cat-before",
       name: "Urgent: one more full CAT mock before the exam",
-      blurb: "For CAT aspirants in the last stretch. Sell one more exam-condition mock, at the pre-CAT price while seats last.",
+      blurb: "For CAT aspirants in the last stretch. Sell one more exam-condition mock, at the launch price while seats last.",
       audience: "SPECIFIC",
       from: "samrudh",
       subject: "{{first_name}}: sit one more full CAT mock before the real thing",
@@ -202,9 +230,9 @@ In the last stretch, the best use of your time is a full paper under exam condit
 
 Our CAT mocks follow the real shape: **68 questions, 120 minutes, three timed sections of 40 minutes**. Finish a section early and you can submit it and move on; a closed section never reopens, just like the real thing.
 
-${box([priceLine("CAT, 15 mocks", p.cat), priceLine("SNAP + CAT, 25 mocks", p.snapCat), priceLine("All three exams, 40 mocks", p.triple)])}
+${box([priceLine("CAT, 15 mocks", cat), priceLine("SNAP + CAT, 25 mocks", snapCat), priceLine("All three exams, 40 mocks", triple)])}
 
-${seatsOpen ? `**Buy before CAT to get the pre-CAT price.** ${lastLine}\n\n` : ""}[button: Get my CAT mocks | ${CAT_PAGE}]
+${seatsOpen ? `**Buy before CAT to get the launch price.** ${lastLine}\n\n` : ""}[button: Get my CAT mocks | ${CAT_PAGE}]
 
 You can also try one first: the CAT test mock is free with an account.
 
@@ -235,7 +263,7 @@ Good luck,`,
     },
     {
       id: "bundle",
-      name: "Upsell: all three exams together",
+      name: "Upsell: more than one exam together",
       blurb: "For people sitting more than one exam. The saving versus buying separately is worked out live from your prices.",
       audience: "SPECIFIC",
       from: "admin",
@@ -244,11 +272,11 @@ Good luck,`,
 
 Hi {{first_name}},
 
-Most students apply to SNAP, CAT and XAT. Buy the mocks together and you pay less than buying them one by one.
+Most students apply to ${CAT_ON ? "SNAP, CAT and XAT" : "both SNAP and XAT"}. Buy the mocks together and you pay less than buying them one by one.
 
-${box([priceLine("All three exams, 40 mocks", p.triple), priceLine("SNAP + CAT, 25 mocks", p.snapCat), priceLine("SNAP + XAT, 25 mocks", p.snapXat), priceLine("CAT + XAT, 30 mocks", p.catXat)])}
+${box([priceLine("All three exams, 40 mocks", triple), priceLine("SNAP + CAT, 25 mocks", snapCat), priceLine("SNAP + XAT, 25 mocks", p.snapXat), priceLine("CAT + XAT, 30 mocks", catXat)])}
 
-${tripleSave ? `All three together **saves you ${tripleSave}** against buying SNAP, CAT and XAT separately.\n\n` : ""}${seatsOpen ? `${lastLine}\n\n` : ""}[button: See the bundles | ${PACKS}]
+${tripleSave ? `All three together **saves you ${tripleSave}** against buying SNAP, CAT and XAT separately.\n\n` : snapXatSave ? `Taking SNAP and XAT together **saves you ${snapXatSave}** against buying them separately.\n\n` : ""}${seatsOpen ? `${lastLine}\n\n` : ""}[button: See the bundles | ${PACKS}]
 
 Every mock has the same real exam screen, full analysis and worked solutions.
 
@@ -267,7 +295,7 @@ Hi {{first_name}},
 
 No pressure. If it helps, here is the short version: full-length mocks on the real exam screen, and for every one you get your score, what went wrong on each question and a worked solution.
 
-${box([priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", p.cat), priceLine("XAT, 15 mocks", p.xat), priceLine("All three exams, 40 mocks", p.triple)])}
+${box([priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", cat), priceLine("XAT, 15 mocks", p.xat), priceLine("All three exams, 40 mocks", triple)])}
 
 ${seatsOpen ? `${lastLine}\n\n` : ""}[button: Pick up where I left off | ${PACKS}]
 
@@ -346,7 +374,7 @@ ${whatYouGet}
 
 - **5 mocks** for ${five}
 - **10 mocks** for ${ten}: the best price for the full run up to the exam
-${p.snapCat || p.snapXat ? `- Sitting CAT or XAT too? The SNAP + CAT and SNAP + XAT bundles cost less than buying them one by one.\n` : ""}
+${p.snapXat ? `- Sitting XAT too? The SNAP + XAT bundle costs less than buying them one by one.\n` : ""}
 Built by people who converted.
 
 Good luck with your preparation,`,
@@ -392,7 +420,7 @@ Thank you for practising with The Converts Club. The way to get the most out of 
 
 **Took a free test mock?** A pack costs far less per mock, and every mock comes with the same full analysis and worked solutions:
 
-${box([priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", p.cat), priceLine("XAT, 15 mocks", p.xat)])}
+${box([priceLine("SNAP, 10 mocks", p.ten), priceLine("CAT, 15 mocks", cat), priceLine("XAT, 15 mocks", p.xat)])}
 
 **Already have a pack?** You can add the other exams at a returning-student price, and the SNAP 5-pack grows to 10 for ${upgrade}. They are in your dashboard.
 
@@ -403,4 +431,6 @@ Questions about a mock or your analysis? Reply to this email and our team will h
 Keep going,`,
     },
   ];
+  // The CAT-only template waits until CAT is back (CAT_ON in lib/cat.ts).
+  return all.filter((t) => CAT_ON || t.id !== "cat-before");
 }

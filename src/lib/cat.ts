@@ -1,3 +1,12 @@
+/**
+ * CAT is closed for this season (the 2026 exam is done), so it is not offered anywhere public. Nothing is deleted: the CAT mocks, products and pages
+ * are all still here. Next season: set this to true, deploy, and switch the CAT products back on in Admin > Products (cat-mocks-10, snap-cat-bundle,
+ * cat-addon-10, cat-xat-bundle, snap-cat-xat-bundle). Students who already hold CAT mocks keep them either way.
+ */
+export const CAT_ON = false as boolean;
+/** The exams currently on sale, in words: "SNAP and XAT" now, "CAT, SNAP and XAT" when CAT is back. */
+export const EXAMS_LABEL = CAT_ON ? "CAT, SNAP and XAT" : "SNAP and XAT";
+
 /** The CAT mock range, the XAT range and the bundles. Prices live in the product table (Admin > Products); these are only the slugs and the exam's facts. */
 export const CAT_TEN_SLUG = "cat-mocks-10";
 /** SNAP and CAT mocks together. Starts with "snap-" so it counts as a SNAP purchase too. */

@@ -2,16 +2,17 @@ import Link from "next/link";
 import { PORTAL_LABEL, type RoleName } from "@/lib/roles";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { BUSINESS } from "@/lib/business";
+import { CAT_ON, EXAMS_LABEL } from "@/lib/cat";
 
 const GROUPS = [
   { title: "Prepare", links: [{ href: "/guidance", label: "1:1 guidance" }, { href: "/packages", label: "Packages" }, { href: "/how-it-works", label: "How it works" }, { href: "/mentors", label: "Mentors" }, { href: "/faq", label: "FAQ" }] },
-  { title: "Company", links: [{ href: "/become-a-mentor", label: "Become a mentor" }, { href: "/contact", label: "Contact" }] },
+  { title: "Company", links: [{ href: "/about", label: "About the founder" }, { href: "/become-a-mentor", label: "Become a mentor" }, { href: "/contact", label: "Contact" }] },
   { title: "Legal", links: [{ href: "/terms", label: "Terms" }, { href: "/privacy", label: "Privacy" }, { href: "/refunds", label: "Refunds" }, { href: "/mentor-agreement", label: "Mentor Agreement" }] },
 ];
 
 export function SiteFooter({ account, comingSoon = false }: { account: { role: RoleName; home: string } | null; comingSoon?: boolean }) {
   const last = account ? { href: account.home, label: PORTAL_LABEL[account.role] } : { href: "/login", label: "Log in" };
-  const groups = comingSoon ? [{ title: "Prepare", links: [{ href: "/cat-mocks", label: "CAT 2026 mocks" }, { href: "/xat-mocks", label: "XAT 2027 mocks" }, { href: "/mocks", label: "SNAP 2026 mocks" }, { href: "/guidance", label: "1:1 guidance calls" }, { href: "/packages", label: "Interview prep (coming soon)" }] }, ...GROUPS.slice(1)] : [{ title: "Prepare", links: [{ href: "/mocks", label: "SNAP 2026 mocks" }, ...GROUPS[0].links] }, ...GROUPS.slice(1)];
+  const groups = comingSoon ? [{ title: "Prepare", links: [...(CAT_ON ? [{ href: "/cat-mocks", label: "CAT 2026 mocks" }] : []), { href: "/xat-mocks", label: "XAT 2027 mocks" }, { href: "/mocks", label: "SNAP 2026 mocks" }, { href: "/guidance", label: "1:1 guidance calls" }, { href: "/packages", label: "Interview prep (coming soon)" }] }, ...GROUPS.slice(1)] : [{ title: "Prepare", links: [{ href: "/mocks", label: "SNAP 2026 mocks" }, ...GROUPS[0].links] }, ...GROUPS.slice(1)];
   const link = "block py-1.5 text-[13px] leading-none text-dark-soft no-underline transition-colors hover:text-surface hover:no-underline";
   return (
     <footer className="relative mt-12 overflow-hidden bg-night px-5 pb-8 pt-12">
@@ -23,7 +24,7 @@ export function SiteFooter({ account, comingSoon = false }: { account: { role: R
             <span className="font-display text-base font-bold leading-tight text-surface">The Converts Club</span>
           </div>
           <p className="mt-3.5 max-w-[34ch] text-[13px] leading-[1.7] text-dark-muted">
-            {comingSoon ? "CAT, SNAP and XAT mocks on the real exam screen, with an analysis of what went wrong, and one-to-one guidance calls. Interview preparation is coming soon." : "GDPI prep run by people who converted last season. Real mocks, honest feedback, prices in the open."}
+            {comingSoon ? `${EXAMS_LABEL} mocks on the real exam screen, with an analysis of what went wrong, and one-to-one guidance calls. Interview preparation is coming soon.` : "GDPI prep run by people who converted last season. Real mocks, honest feedback, prices in the open."}
           </p>
           <p className="mt-3.5 text-[13px] leading-[1.9] text-dark-muted">
             <a href={`mailto:${BUSINESS.supportEmail}`} className="text-dark-soft no-underline hover:text-surface hover:no-underline">{BUSINESS.supportEmail}</a>

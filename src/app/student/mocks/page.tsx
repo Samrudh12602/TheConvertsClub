@@ -5,6 +5,7 @@ import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, Kpi, KpiGrid, Panel, StatusPill } from "@/components/portal/ui";
 import { FreeTestMocks } from "@/components/student/free-tests";
 import { CatOffers, SnapAddonOffers, XatOffers } from "@/components/student/cat-offers";
+import { CAT_ON } from "@/lib/cat";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { ButtonLink } from "@/components/ui/button";
 import { fmtWhen } from "@/lib/format";
@@ -29,7 +30,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
       <PortalPage width="max-w-[980px]">
         <FreeTestMocks userId={user.id} />
         <SnapOffers user={user} title="Pick a plan and take your first mock" lead="A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went." />
-        <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Or take a bundle and save." />
+        {CAT_ON && <CatOffers user={user} title="Preparing for CAT? Take the CAT mocks" lead="The real CAT shape: 68 questions in three timed sections of 40 minutes, with MCQ and type-in answers. Or take a bundle and save." />}
         <XatOffers user={user} title="Preparing for XAT? Take the XAT mocks" lead="The real XAT shape: 95 questions in 3 hours, with Decision Making and General Knowledge. Or take a bundle and save." />
       </PortalPage>
     );
@@ -91,7 +92,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
       {xat ? (
         <>
           <SnapAddonOffers user={user} />
-          <CatOffers user={user} title="Preparing for CAT too?" />
+          {CAT_ON && <CatOffers user={user} title="Preparing for CAT too?" />}
         </>
       ) : cat ? (
         <>
@@ -101,7 +102,7 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
       ) : (
         <>
           {!((holdings.cat || holdings.xat) && !holdings.snap) && <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />}
-          <CatOffers user={user} title="Preparing for CAT too?" />
+          {CAT_ON && <CatOffers user={user} title="Preparing for CAT too?" />}
           <XatOffers user={user} title="Preparing for XAT too?" />
         </>
       )}

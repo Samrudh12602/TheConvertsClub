@@ -5,7 +5,7 @@ import { getPolicy } from "@/lib/settings-db";
 
 export const metadata: Metadata = {
   title: "One-to-one guidance calls",
-  description: "A focused one-to-one video call on your exam plan: SNAP, CAT, XAT and the colleges that fit your profile. From ₹199.",
+  description: "A focused one-to-one video call on your exam plan: SNAP, XAT and the colleges that fit your profile. From ₹199.",
 };
 export const dynamic = "force-dynamic";
 

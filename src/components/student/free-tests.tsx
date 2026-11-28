@@ -1,6 +1,7 @@
 import { ArrowRight, Gift } from "lucide-react";
 import { OpenExamButton } from "@/components/mocks/open-exam";
 import { ButtonLink } from "@/components/ui/button";
+import { CAT_ON } from "@/lib/cat";
 import { listMocksFor } from "@/server/mocks";
 
 const ORDER = ["SNAP", "CAT", "XAT"];
@@ -11,7 +12,7 @@ const ORDER = ["SNAP", "CAT", "XAT"];
  */
 export async function FreeTestMocks({ userId, title = "Try a full mock free", hideDone = false }: { userId: string; title?: string; /** Leave out the ones already finished (for a student who has moved on to paid mocks). */ hideDone?: boolean }) {
   const { mocks } = await listMocksFor(userId, new Date(), { onlyMine: true });
-  const tests = mocks.filter((m) => m.isTest && m.released && !(hideDone && m.attempt?.status === "SUBMITTED")).sort((a, b) => ORDER.indexOf(a.exam) - ORDER.indexOf(b.exam));
+  const tests = mocks.filter((m) => m.isTest && m.released && (CAT_ON || m.exam !== "CAT" || m.attempt) && !(hideDone && m.attempt?.status === "SUBMITTED")).sort((a, b) => ORDER.indexOf(a.exam) - ORDER.indexOf(b.exam));
   if (tests.length === 0) return null;
   return (
     <section aria-label={title} className="overflow-hidden rounded-2xl bg-night p-5 text-surface shadow-lift ring-1 ring-white/5">

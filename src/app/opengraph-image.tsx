@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { MARK_PATHS } from "@/components/brand/mark-geometry";
+import { EXAMS_LABEL } from "@/lib/cat";
 
 export const alt = "The Converts Club";
 export const size = { width: 1200, height: 630 };
@@ -19,12 +20,12 @@ export default async function OpengraphImage() {
           <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: -0.5 }}>The Converts Club</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, maxWidth: 980 }}>{snap ? "CAT, SNAP and XAT mocks, on the real exam screen." : "Mocks with last year's converts."}</div>
+          <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, maxWidth: 980 }}>{snap ? `${EXAMS_LABEL} mocks, on the real exam screen.` : "Mocks with last year's converts."}</div>
           <div style={{ fontSize: 32, color: "#cfc7bb", maxWidth: 900 }}>{snap ? "Real screens, real marking, then an analysis of what went wrong." : "Mock PIs, GD/GE, WAT and SOP reviews — priced in the open, no sales call."}</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#b9afa1" }}>
           <span>The Converts Club</span>
-          <span>{snap ? "CAT, SNAP and XAT mocks, student-led" : "GDPI prep, student-led"}</span>
+          <span>{snap ? `${EXAMS_LABEL} mocks, student-led` : "GDPI prep, student-led"}</span>
         </div>
       </div>
     ),

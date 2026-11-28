@@ -19,7 +19,7 @@ describe("mail templates", () => {
   const all = buildMailTemplates(prices);
   it("has the ready-made emails, each with a unique id", () => {
     const ids = all.map((t) => t.id);
-    expect(ids).toEqual(["free-mock-invite", "free-mock-reminder", "free-mock-done", "early-bird", "cat-before", "after-cat", "bundle", "cart-nudge", "guidance-call", "feedback-ask", "snap-launch", "mentor-invite", "pack-followup"]);
+    expect(ids).toEqual(["free-mock-invite", "free-mock-reminder", "free-mock-done", "early-bird", "xat-before", "after-cat", "bundle", "cart-nudge", "guidance-call", "feedback-ask", "snap-launch", "mentor-invite", "pack-followup"]);
     expect(new Set(ids).size).toBe(ids.length);
   });
   it("only uses senders and audiences the composer offers", () => {
@@ -62,9 +62,9 @@ describe("mail templates", () => {
   });
   it("shows the real seats left in the early-bird mail, with the right plural", () => {
     const body = all.find((t) => t.id === "early-bird")!.body;
-    expect(body).toContain("only 20 pre-CAT seats left");
-    expect(body).toContain("only 1 pre-CAT seat left");
-    expect(body).not.toContain("1 pre-CAT seats");
+    expect(body).toContain("only 20 launch-price seats left");
+    expect(body).toContain("only 1 launch-price seat left");
+    expect(body).not.toContain("1 launch-price seats");
   });
   it("does not invent urgency when no early-bird seats are running", () => {
     const t = buildMailTemplates(noEarlyBird).find((x) => x.id === "early-bird")!;
@@ -75,18 +75,21 @@ describe("mail templates", () => {
   it("builds urgency from the fewest seats left, and never states a seat count when none is running", () => {
     const by = Object.fromEntries(all.map((t) => [t.id, t.body]));
     expect(by["early-bird"]).toContain("Only 1 seat is left");
-    expect(by["cat-before"]).toContain("Buy before CAT");
+    expect(by["xat-before"]).toContain("Only 1 seat is left");
     const calm = Object.fromEntries(buildMailTemplates(noEarlyBird).map((t) => [t.id, t.body]));
-    for (const id of ["early-bird", "cat-before", "after-cat", "bundle", "cart-nudge", "free-mock-done"]) expect(calm[id]).not.toMatch(/seats? (is|are|left)|pre-CAT seat/i);
+    for (const id of ["early-bird", "xat-before", "after-cat", "bundle", "cart-nudge", "free-mock-done"]) expect(calm[id]).not.toMatch(/seats? (is|are|left)|launch-price seat/i);
   });
   it("works out the bundle saving from the live prices", () => {
     const by = Object.fromEntries(all.map((t) => [t.id, t.body]));
-    // 749 (SNAP 10) + 499 (CAT) + 499 (XAT) - 999 = 748
-    expect(by["bundle"]).toContain("saves you ₹748");
-    // 749 + 499 - 799 = 449
+    // CAT is closed for the season, so the bundle is SNAP + XAT: 749 (SNAP 10) + 499 (XAT) - 799 = 449
+    expect(by["bundle"]).toContain("saves you ₹449");
     expect(by["after-cat"]).toContain("saves you ₹449");
     const none = buildMailTemplates(noEarlyBird).find((t) => t.id === "bundle")!.body;
     expect(none).not.toContain("saves you");
+  });
+  it("does not sell CAT while CAT is closed for the season", () => {
+    expect(all.some((t) => t.id === "cat-before")).toBe(false);
+    for (const t of all.filter((x) => x.id !== "after-cat")) expect(t.subject + t.body).not.toMatch(/CAT, 15|SNAP \+ CAT|CAT \+ XAT|all three exams|SNAP, CAT/i);
   });
   it("reads as written for each person once the merge fields are filled", () => {
     const invite = all.find((t) => t.id === "free-mock-invite")!;

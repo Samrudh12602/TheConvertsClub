@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { CAT_ON } from "@/lib/cat";
 import { REQUIRED_DOCS } from "@/lib/legal";
 import { audit } from "@/server/audit";
 import { sendEmail } from "@/server/email";
@@ -19,7 +20,7 @@ const schema = z.object({
 
 export type QuickStartResult = { ok: true; created: boolean } | { ok: false; error: string };
 
-const EXAMS: Record<string, string[]> = { SNAP: ["SNAP"], CAT: ["CAT"], XAT: ["XAT"], ALL: ["SNAP", "CAT", "XAT"], "": [] };
+const EXAMS: Record<string, string[]> = { SNAP: ["SNAP"], CAT: ["CAT"], XAT: ["XAT"], ALL: CAT_ON ? ["SNAP", "CAT", "XAT"] : ["SNAP", "XAT"], "": [] };
 
 /**
  * The /start sign-up: an email address and nothing else. We make the student account (if there is none yet) and email a temporary login link,

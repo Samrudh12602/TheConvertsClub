@@ -5,7 +5,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { ExamDemo } from "@/components/site/exam-demo";
 import { buyHref } from "@/components/site/price";
-import { BUNDLE_COUNT, CAT_SERIES_TOTAL, CAT_XAT_COUNT, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, EXAMS_LABEL, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { ExamPreview } from "@/components/site/snap-sections";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 
@@ -35,7 +36,7 @@ export function HomeHero({ d }: { d: HomeData }) {
         <div className="min-w-0 animate-fade-up">
           <span className="inline-flex items-center gap-2 rounded-full border border-oxblood-line bg-white/80 px-3 py-1.5 text-[11.5px] font-semibold leading-none text-oxblood shadow-xs backdrop-blur"><Sparkles className="size-3.5" aria-hidden />MBA admissions, from the first mock to the final call</span>
           <h1 className="type-display mt-5 text-ink sm:text-[54px] sm:leading-[1.03]">Crack the exam. <span className="bg-gradient-to-r from-oxblood via-[#b4414f] to-gold bg-clip-text text-transparent">Plan the route.</span> Convert the call.</h1>
-          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real CAT, SNAP and XAT, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.</p>
+          <p className="mt-5 max-w-[54ch] text-pretty text-[16px] leading-[1.7] text-ink-muted">Mocks that behave like the real {EXAMS_LABEL}, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href={d.freeHref} size="lg" className="px-6" data-track="home_start_mock">Take a free test mock <ArrowRight className="size-4" /></ButtonLink>
             <ButtonLink href="/guidance" variant="secondary" size="lg" className="px-5" data-track="home_start_call">{d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call"}</ButtonLink>
@@ -45,19 +46,19 @@ export function HomeHero({ d }: { d: HomeData }) {
           </ul>
         </div>
         <div className="relative mx-auto w-full max-w-[520px] pb-10 sm:pb-20 sm:pt-6 lg:max-w-none">
-          <div className="sm:rotate-[1.5deg] sm:transition-transform sm:duration-500 sm:hover:rotate-0"><ExamDemo /></div>
+          <div className="sm:rotate-[1.5deg] sm:transition-transform sm:duration-500 sm:hover:rotate-0">{CAT_ON ? <ExamDemo /> : <ExamPreview />}</div>
           <div aria-hidden className="absolute -left-4 top-0 z-10 hidden w-[170px] animate-float-slow rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
             <p className="type-label text-ink-faint">Server-kept clock</p>
-            <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Timer className="size-4" /></span><p className="text-[12px] font-bold leading-[1.3] text-ink">Sections switch when 40:00 runs out</p></div>
+            <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-oxblood-tint text-oxblood"><Timer className="size-4" /></span><p className="text-[12px] font-bold leading-[1.3] text-ink">{CAT_ON ? "Sections switch when 40:00 runs out" : "The clock runs on our server, like the real exam"}</p></div>
           </div>
           <div aria-hidden className="absolute -left-3 bottom-0 z-10 hidden w-[200px] animate-float rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
             <p className="type-label text-ink-faint">After you submit</p>
-            <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-teal-tint text-teal"><Trophy className="size-4" /></span><div><p className="tnum text-[15px] font-bold leading-none text-ink">96 / 204</p><p className="mt-1 text-[11px] text-ink-muted">and where the marks went</p></div></div>
+            <div className="mt-2 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-teal-tint text-teal"><Trophy className="size-4" /></span><div><p className="tnum text-[15px] font-bold leading-none text-ink">{CAT_ON ? "96 / 204" : "38 / 60"}</p><p className="mt-1 text-[11px] text-ink-muted">and where the marks went</p></div></div>
           </div>
           <div aria-hidden className="absolute -right-3 bottom-8 z-10 hidden w-[170px] animate-float rounded-2xl bg-night p-3 text-surface shadow-pop ring-1 ring-white/10 sm:block">
             <p className="type-eyebrow text-gold">Real marking</p>
-            <p className="mt-1 font-display text-[18px] font-bold leading-none">+3 / −1</p>
-            <p className="mt-1 text-[11px] leading-[1.4] text-dark-soft">MCQ and type-in, like CAT</p>
+            <p className="mt-1 font-display text-[18px] font-bold leading-none">{CAT_ON ? "+3 / −1" : "+1 / −0.25"}</p>
+            <p className="mt-1 text-[11px] leading-[1.4] text-dark-soft">{CAT_ON ? "MCQ and type-in, like CAT" : "Negative marking, like the real exam"}</p>
           </div>
         </div>
       </div>
@@ -68,7 +69,7 @@ export function HomeHero({ d }: { d: HomeData }) {
 /** The three stages, as a strip right under the hero. */
 export function HomePath() {
   const steps = [
-    { n: "1", icon: MonitorPlay, title: "Practice", sub: "CAT, SNAP and XAT mocks on the real exam screen.", tag: "Live", live: true },
+    { n: "1", icon: MonitorPlay, title: "Practice", sub: `${EXAMS_LABEL} mocks on the real exam screen.`, tag: "Live", live: true },
     { n: "2", icon: Compass, title: "Plan", sub: "One-to-one guidance and strategy calls on Zoom", tag: "Live", live: true },
     { n: "3", icon: GraduationCap, title: "Convert", sub: "Interview preparation", tag: "Coming soon", live: false },
   ];
@@ -90,7 +91,7 @@ export function HomePath() {
 /** 2. Why it is worth trusting: four things that are true of every mock and call. */
 export function HomeProof() {
   const items = [
-    [MonitorPlay, "The real screen", "Section tabs, palette, review flags and a server-kept clock. CAT even switches sections by itself."],
+    [MonitorPlay, "The real screen", "Section tabs, palette, review flags, negative marking and a server-kept clock, just like the exam."],
     [TrendingDown, "Why you lost marks", "Careless, concept gap, too slow or never reached: sorted for you, not just a score."],
     [FileText, "Every question solved", "A worked solution for every question, with the traps in the wrong options explained."],
     [Users, "Real people", "Guidance from people on our team who have been through admissions."],
@@ -108,13 +109,13 @@ function Row({ children }: { children: React.ReactNode }) {
   return <li className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-ink-2"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal-tint text-teal"><Check className="size-3" aria-hidden /></span><span>{children}</span></li>;
 }
 
-/** 3. Practice: CAT, SNAP and XAT side by side, then the bundles. */
+/** 3. Practice: each exam on sale side by side (CAT only when CAT_ON), then the bundles. */
 export function HomePractice({ d }: { d: HomeData }) {
   return (
     <section id="practice" aria-labelledby="practice-title" className="scroll-mt-24">
       <Reveal className="mb-6 max-w-[640px]"><Eyebrow>Step 1 · Practice</Eyebrow><h2 id="practice-title" className="type-display mt-3 text-ink">Real screens. Real marking. Every exam you&apos;re sitting.</h2><p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">Pick the exam you are sitting. Each mock ends with the analysis that tells you what to fix before the next one.</p></Reveal>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Reveal className="h-full">
+      <div className={clsx("grid gap-4", CAT_ON ? "lg:grid-cols-3" : "md:grid-cols-2")}>
+        {CAT_ON && <Reveal className="h-full">
           <article className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-white/10">
             <span aria-hidden className="absolute -right-12 -top-12 size-48 rounded-full bg-oxblood/45 blur-3xl" />
             <div className="relative flex items-center justify-between"><span className="font-display text-[26px] font-bold">CAT 2026</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-gold">{d.live.cat} of {CAT_SERIES_TOTAL} live</span></div>
@@ -128,7 +129,7 @@ export function HomePractice({ d }: { d: HomeData }) {
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><ButtonLink href="/cat-mocks" variant="onDark" data-track="home_cat_open">See the CAT mocks <ArrowRight className="size-4" /></ButtonLink><Link href={d.freeHref} className="text-[12.5px] font-semibold text-gold underline-offset-2 hover:underline" data-track="home_cat_free">Free test mock</Link></div>
             </div>
           </article>
-        </Reveal>
+        </Reveal>}
         <Reveal delay={80} className="h-full">
           <article className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card p-6 shadow-card">
             <div className="flex items-center justify-between"><span className="font-display text-[26px] font-bold text-ink">SNAP 2026</span><span className="rounded-full bg-teal-tint px-2.5 py-1 text-[11px] font-semibold text-teal">{d.live.snap} of {SNAP_SERIES_COUNT} live</span></div>
@@ -159,7 +160,7 @@ export function HomePractice({ d }: { d: HomeData }) {
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {d.triple && (
+        {CAT_ON && d.triple && (
           <Reveal className="h-full">
             <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-night p-6 text-surface shadow-lift ring-1 ring-gold/40">
               <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
@@ -171,11 +172,11 @@ export function HomePractice({ d }: { d: HomeData }) {
             </div>
           </Reveal>
         )}
-        <Reveal delay={80} className="h-full">
+        <Reveal delay={80} className={clsx("h-full", !(CAT_ON && d.triple) && "md:col-span-2")}>
           <div className="relative h-full overflow-hidden rounded-3xl border border-gold-line bg-gradient-to-r from-gold-tint via-white to-oxblood-tint p-6 shadow-card">
             <div className="flex items-start gap-3"><span className="flex size-11 flex-none items-center justify-center rounded-2xl bg-gold text-white shadow-glow"><Layers className="size-5" aria-hidden /></span><div><h3 className="font-display text-[20px] font-bold leading-tight text-ink">Sitting two exams?</h3><p className="mt-1 text-[12.5px] leading-[1.55] text-ink-muted">Pair them and pay less per mock.</p></div></div>
             <ul className="mt-4 flex flex-col gap-2.5">
-              {([[d.bundle, "SNAP + CAT", BUNDLE_COUNT, "home_bundle"], [d.snapXat, "SNAP + XAT", SNAP_XAT_COUNT, "home_snap_xat"], [d.catXat, "CAT + XAT", CAT_XAT_COUNT, "home_cat_xat"]] as const).filter(([p]) => p).map(([p, name, n, track]) => (
+              {([[CAT_ON ? d.bundle : null, "SNAP + CAT", BUNDLE_COUNT, "home_bundle"], [d.snapXat, "SNAP + XAT", SNAP_XAT_COUNT, "home_snap_xat"], [CAT_ON ? d.catXat : null, "CAT + XAT", CAT_XAT_COUNT, "home_cat_xat"]] as const).filter(([p]) => p).map(([p, name, n, track]) => (
                 <li key={name} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-line">
                   <div><p className="text-[14.5px] font-bold text-ink">{name} · {n} mocks</p><p className="text-[12px] text-ink-muted"><span className="tnum font-semibold text-ink">{rs(p)}</span>{was(p) ? <> <s>{was(p)}</s></> : null} · {formatPaise(Math.round(priceView(p!).payablePaise / n))} a mock</p></div>
                   <ButtonLink href={buyHref(p!)} variant="dark" size="sm" data-track={track}>Buy <ArrowRight className="size-4" /></ButtonLink>
@@ -201,9 +202,9 @@ export function HomeAnalysis() {
           <div className="h-1.5 bg-gradient-to-r from-oxblood via-gold to-teal" />
           <div className="p-5">
             <div className="flex items-center justify-between"><p className="type-eyebrow text-oxblood">Sample analysis</p><span className="rounded-full bg-gold-tint px-2.5 py-1 text-[10px] font-semibold text-gold-deep">Illustration</span></div>
-            <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">{[["Score", "96 / 204"], ["Accuracy", "68%"], ["Attempted", "52 / 68"]].map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><p className="type-label text-ink-faint">{k}</p><p className="tnum mt-1.5 font-display text-[17px] font-bold text-ink">{v}</p></div>)}</div>
+            <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">{[["Score", CAT_ON ? "96 / 204" : "38 / 60"], ["Accuracy", "68%"], ["Attempted", CAT_ON ? "52 / 68" : "46 / 60"]].map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><p className="type-label text-ink-faint">{k}</p><p className="tnum mt-1.5 font-display text-[17px] font-bold text-ink">{v}</p></div>)}</div>
             <p className="mt-4 text-[12.5px] font-semibold text-ink">By section</p>
-            <div className="mt-2 grid grid-cols-3 gap-2.5">{[["VARC", 64, "bg-teal"], ["DILR", 38, "bg-oxblood"], ["QA", 52, "bg-gold"]].map(([k, v, c]) => <div key={k as string} className="rounded-lg bg-surface p-2.5"><p className="text-[11px] text-ink-muted">{k}</p><div className="mt-1.5 h-1.5 rounded-full bg-line-soft"><div className={clsx("h-1.5 rounded-full", c as string)} style={{ width: `${v}%` }} /></div></div>)}</div>
+            <div className="mt-2 grid grid-cols-3 gap-2.5">{(CAT_ON ? [["VARC", 64, "bg-teal"], ["DILR", 38, "bg-oxblood"], ["QA", 52, "bg-gold"]] : [["English", 64, "bg-teal"], ["Reasoning", 38, "bg-oxblood"], ["Quant & DI", 52, "bg-gold"]]).map(([k, v, c]) => <div key={k as string} className="rounded-lg bg-surface p-2.5"><p className="text-[11px] text-ink-muted">{k}</p><div className="mt-1.5 h-1.5 rounded-full bg-line-soft"><div className={clsx("h-1.5 rounded-full", c as string)} style={{ width: `${v}%` }} /></div></div>)}</div>
             <p className="mt-4 text-[12.5px] font-semibold text-ink">What went wrong</p>
             <div className="mt-2 flex flex-col gap-1.5">{[["Rushed and wrong", 5, "w-[40%]"], ["Long time, still wrong", 4, "w-[32%]"], ["Never reached", 8, "w-[64%]"]].map(([k, n, w]) => <div key={k as string}><div className="flex justify-between text-[11.5px] text-ink-2"><span>{k}</span><span className="tnum font-semibold">{n}</span></div><div className="mt-1 h-1.5 rounded-full bg-line-soft"><div className={clsx("h-1.5 rounded-full bg-oxblood/70", w as string)} /></div></div>)}</div>
           </div>
@@ -259,16 +260,18 @@ export function HomeConvert() {
 /** 7. A way in for anyone who is not sure where to start. */
 export function HomeStart({ d }: { d: HomeData }) {
   const options = [
-    { t: "I'm sitting CAT", b: `${CAT_SERIES_TOTAL} full-length mocks in the real pattern.`, href: "/cat-mocks", cta: "CAT mocks" },
+    ...(CAT_ON ? [{ t: "I'm sitting CAT", b: `${CAT_SERIES_TOTAL} full-length mocks in the real pattern.`, href: "/cat-mocks", cta: "CAT mocks" }] : []),
     { t: "I'm sitting SNAP", b: "Start with the free test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" },
     { t: "I'm sitting XAT", b: `${XAT_SERIES_TOTAL} full-length mocks with Decision Making.`, href: "/xat-mocks", cta: "XAT mocks" },
-    { t: "I'm sitting more than one", b: `${TRIPLE_COUNT} mocks across SNAP, CAT and XAT for one price.`, href: d.triple ? buyHref(d.triple) : "/cat-mocks", cta: d.triple ? `Get the full pack · ${rs(d.triple)}` : "See the packs" },
+    CAT_ON
+      ? { t: "I'm sitting more than one", b: `${TRIPLE_COUNT} mocks across SNAP, CAT and XAT for one price.`, href: d.triple ? buyHref(d.triple) : "/cat-mocks", cta: d.triple ? `Get the full pack · ${rs(d.triple)}` : "See the packs" }
+      : { t: "I'm sitting both", b: `${SNAP_XAT_COUNT} mocks across SNAP and XAT for one price.`, href: d.snapXat ? buyHref(d.snapXat) : "/mocks", cta: d.snapXat ? `Get both · ${rs(d.snapXat)}` : "See the packs" },
     { t: "I'm not sure yet", b: "Talk it through on a 30-minute call.", href: "/guidance", cta: "Book a guidance call" },
   ];
   return (
     <section aria-labelledby="start-title">
       <Reveal className="mb-5 max-w-[620px]"><Eyebrow>Where do I start?</Eyebrow><h2 id="start-title" className="type-display mt-3 text-ink">Tell us where you are. We&apos;ll point the way.</h2></Reveal>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={clsx("grid gap-3 sm:grid-cols-2", options.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
         {options.map((o, i) => (
           <Reveal key={o.t} delay={i * 60} className="h-full"><Link href={o.href} className="group flex h-full flex-col rounded-2xl border border-line bg-card p-5 no-underline shadow-xs transition-all hover:-translate-y-1 hover:border-oxblood/40 hover:shadow-card hover:no-underline"><p className="font-display text-[17px] font-bold leading-snug text-ink">{o.t}</p><p className="mt-1.5 flex-1 text-[12.5px] leading-[1.6] text-ink-muted">{o.b}</p><span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-oxblood">{o.cta} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span></Link></Reveal>
         ))}

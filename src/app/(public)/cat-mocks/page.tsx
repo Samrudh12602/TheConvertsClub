@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CatAnalysisShowcase, CatFeatures, CatHero, CatHow, CatPacks, CatPattern } from "@/components/site/cat-sections";
 import { FreeTestBand, freeTestHref } from "@/components/site/free-test";
@@ -6,7 +7,7 @@ import { FaqTeaser } from "@/components/site/home-sections";
 import { SnapCatalogue } from "@/components/site/snap-sections";
 import { ButtonLink } from "@/components/ui/button";
 import { getProduct } from "@/lib/catalog";
-import { CAT_BUNDLE_SLUG, CAT_SERIES_TOTAL, CAT_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
+import { CAT_BUNDLE_SLUG, CAT_ON, CAT_SERIES_TOTAL, CAT_TEN_SLUG, TRIPLE_SLUG } from "@/lib/cat";
 import { CAT_FAQS } from "@/lib/cat-content";
 import { listMocksFor } from "@/server/mocks";
 import { currentUser } from "@/server/session";
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CatMocksPage() {
+  // CAT is closed for the season (see CAT_ON in lib/cat.ts): the page is kept, but sends visitors to the SNAP mocks.
+  if (!CAT_ON) redirect("/mocks");
   const [pack, bundle, triple, { mocks }, viewer] = await Promise.all([getProduct(CAT_TEN_SLUG), getProduct(CAT_BUNDLE_SLUG), getProduct(TRIPLE_SLUG), listMocksFor(null), currentUser()]);
   const p = { pack, bundle, triple };
   const student = viewer?.role === "STUDENT";

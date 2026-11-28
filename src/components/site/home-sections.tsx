@@ -36,7 +36,7 @@ export function Hero({ featured, seatsLeft, feedbackHours }: { featured: Catalog
           </ul>
           {seatsLeft !== null && seatsLeft > 0 && (
             <Link href="/packages" className="mt-6 inline-flex items-center gap-2 rounded-full border border-gold-line bg-gold-tint px-3.5 py-2 text-[12px] font-semibold leading-none text-gold-deep no-underline shadow-xs transition-shadow hover:shadow-card hover:no-underline">
-              <Sparkles className="size-3.5" aria-hidden /> Pre-CAT price, one-to-one · {seatsLeft} seats left <ArrowRight className="size-3.5" aria-hidden />
+              <Sparkles className="size-3.5" aria-hidden /> Launch price, one-to-one · {seatsLeft} seats left <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           )}
         </div>
@@ -208,7 +208,7 @@ export function DirectSpotlight({ items }: { items: CatalogProduct[] }) {
       <Reveal className="relative max-w-[560px]">
         <span className="inline-flex items-center gap-2 rounded-full bg-gold/15 px-3 py-1.5 text-[11.5px] font-semibold leading-none text-[#e8c476] ring-1 ring-gold/30"><Crown className="size-3.5" aria-hidden /> Straight from the founder</span>
         <h2 id="direct" className="type-display mt-4 text-surface">Want it one-to-one?</h2>
-        <p className="mt-3 text-[15px] leading-[1.7] text-dark-soft">A one-hour mock PI or a focused strategy call, one-to-one with the person who built this. Limited pre-CAT seats.</p>
+        <p className="mt-3 text-[15px] leading-[1.7] text-dark-soft">A one-hour mock PI or a focused strategy call, one-to-one with the person who built this. Limited launch-price seats.</p>
       </Reveal>
       <div className="relative mt-7 grid gap-4 md:grid-cols-2">
         {items.map((p, i) => (
