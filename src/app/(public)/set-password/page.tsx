@@ -12,12 +12,18 @@ export default async function SetPasswordPage() {
   const user = await currentUser();
   if (!user) redirect("/login?next=/set-password");
   if (!user.mustChangePassword) redirect(roleHome(user.role));
+  // Someone who signed up with just an email has no temporary password: this is step one of setting up their account, before the profile.
+  const fromEmailLink = !user.passwordHash;
   return (
     <div className="mx-auto max-w-[460px] px-5 py-12">
       <Card className="rounded-[14px] p-7">
-        <p className="type-eyebrow text-oxblood">First sign-in</p>
-        <h1 className="mt-1.5 font-display text-[21px] font-bold leading-[1.25] text-ink">Choose your own password</h1>
-        <p className="mt-2 text-[13px] leading-[1.6] text-ink-muted">You signed in with a temporary password. Set a permanent one now to continue. The temporary one stops working as soon as you do, and you can change your password any time from your profile.</p>
+        <p className="type-eyebrow text-oxblood">{fromEmailLink ? "Step 1 of 2 · Account setup" : "First sign-in"}</p>
+        <h1 className="mt-1.5 font-display text-[21px] font-bold leading-[1.25] text-ink">{fromEmailLink ? "Create your password" : "Choose your own password"}</h1>
+        {fromEmailLink ? (
+          <p className="mt-2 text-[13px] leading-[1.6] text-ink-muted">Your login link has been used, so it will not work again. Choose a password now and you can log in with your email and password any time. Your profile comes next (step 2), then your free mock.</p>
+        ) : (
+          <p className="mt-2 text-[13px] leading-[1.6] text-ink-muted">You signed in with a temporary password. Set a permanent one now to continue. The temporary one stops working as soon as you do, and you can change your password any time from your profile.</p>
+        )}
         <FirstPasswordForm />
       </Card>
     </div>

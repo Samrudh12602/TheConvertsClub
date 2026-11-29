@@ -25,6 +25,7 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
   const [website, setWebsite] = useState(""); // hidden trap field for bots
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [permanent, setPermanent] = useState(false); // the emailed link never expires (a new sign-up), else it lasts 24 hours
   const [wait, setWait] = useState(0); // seconds before "send it again" is offered
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const [pending, start] = useTransition();
@@ -41,6 +42,7 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
       const r = await quickStartAction({ email, exam: pick, website, src });
       if (!r.ok) { setError(r.error); return; }
       if (r.created) { pixel("Lead", { content_name: `Free mock: ${pick}` }); pixel("CompleteRegistration", { content_name: "Student sign-up", status: true }); }
+      setPermanent(r.permanent);
       setWait(30);
       setSent(true);
     });
@@ -51,10 +53,10 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
       <div role="status" className="rounded-3xl bg-card p-6 text-center shadow-pop">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-teal-tint text-teal"><MailCheck className="size-7" aria-hidden /></span>
         <p className="mt-3 font-display text-[24px] font-bold leading-tight text-ink">Check your inbox</p>
-        <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-muted">We sent a login link to <b className="break-all text-ink">{email}</b>. Tap it to open your free mock. You will set up your profile first, then your dashboard opens.</p>
+        <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-muted">We sent a login link to <b className="break-all text-ink">{email}</b>. Tap it to open your free mock. You will choose a password first, then set up your profile, and then your dashboard opens.</p>
         {inbox && <a href={inbox.url} target="_blank" rel="noopener noreferrer" data-track="start_open_inbox" className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-5 font-display text-[16px] font-extrabold uppercase tracking-wide text-[#16130F] no-underline hover:no-underline">Open {inbox.name}</a>}
         <p className="mt-3 rounded-xl bg-gold-tint px-3.5 py-2.5 text-[12.5px] leading-[1.55] text-ink">Tip: the mock runs on a full screen. Open the email on a <b>laptop or desktop</b> when you are ready to sit it. A phone is fine to look around.</p>
-        <p className="mt-3 text-[12.5px] leading-[1.6] text-ink-faint">The link works once and expires in 24 hours. Not there? Look in spam or promotions.</p>
+        <p className="mt-3 text-[12.5px] leading-[1.6] text-ink-faint">{permanent ? "The link works once and does not expire, so you can open it whenever you are ready." : "The link works once and expires in 24 hours."} Not there? Look in spam or promotions.</p>
         <button type="button" disabled={pending || wait > 0} onClick={submit} className="mt-4 min-h-11 rounded-xl border border-line-strong px-5 text-[13px] font-semibold text-ink hover:bg-surface disabled:opacity-50">{pending ? "Sending…" : wait > 0 ? `Send it again in ${wait}s` : "Send it again"}</button>
         {error && <p role="alert" className="mt-2 text-[13px] font-medium text-oxblood">{error}</p>}
         <p className="mt-3"><button type="button" onClick={() => { setSent(false); setError(null); }} className="text-[12.5px] font-semibold text-ink-muted underline">Use a different email</button></p>

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cronGuard } from "@/server/cron-auth";
-import { freeMockFollowUps, trialFollowUps } from "@/server/automations";
+import { freeMockFollowUps, trialFollowUps, xatCrossSell } from "@/server/automations";
 import { runNudges } from "@/server/nudges";
 
 export const runtime = "nodejs";
@@ -10,5 +10,6 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
   const trial = await trialFollowUps().catch((e) => { console.error("trial follow-up failed", e); return { error: true }; });
   const freeMock = await freeMockFollowUps().catch((e) => { console.error("free mock follow-up failed", e); return { error: true }; });
-  return NextResponse.json({ ok: true, ...(await runNudges()), trial, freeMock });
+  const crossSell = await xatCrossSell().catch((e) => { console.error("xat cross-sell failed", e); return { error: true }; });
+  return NextResponse.json({ ok: true, ...(await runNudges()), trial, freeMock, crossSell });
 }
