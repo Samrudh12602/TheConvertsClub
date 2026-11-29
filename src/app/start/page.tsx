@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ListChecks, MonitorPlay, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { auth, googleEnabled } from "@/auth";
@@ -36,9 +38,16 @@ const STEPS = [
 
 interface Pack { slug: string; label: string; mocks: string; price: string; was: string | null; seatsLeft: number | null }
 
-export default async function StartPage({ searchParams }: { searchParams: Promise<{ exam?: string }> }) {
+/** Instagram, Facebook and Messenger open ad links in their own built-in browser, where "Continue with Google" is refused by Google. */
+const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger/i;
+const tag = (v: string | string[] | undefined) => (typeof v === "string" ? v.trim().slice(0, 100) : "") || undefined;
+
+export default async function StartPage({ searchParams }: { searchParams: Promise<{ exam?: string; utm_source?: string; utm_campaign?: string; utm_content?: string; fbclid?: string }> }) {
   const sp = await searchParams;
   const session = await auth();
+  const inApp = IN_APP_BROWSER.test((await headers()).get("user-agent") ?? "");
+  // Which ad this visit came from, so the owner can see which ad brings real students (kept with the sign-up, never shown to anyone else).
+  const src = { source: tag(sp.utm_source), campaign: tag(sp.utm_campaign), content: tag(sp.utm_content), fbclid: sp.fbclid ? true : undefined };
   const student = session?.user?.role === "STUDENT";
   // An ad can say ?exam=cat (or snap, xat, all): it is remembered on their profile, with nothing extra to pick.
   const asked = (sp.exam ?? "").toUpperCase();
@@ -70,8 +79,8 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
         <section className="relative mx-auto max-w-[640px] px-5 pb-12 pt-6 text-center sm:pb-16 sm:pt-10">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#E3B35A]/50 bg-[#E3B35A]/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />{EXAMS_LABEL.replace(" and ", " · ").replace(", ", " · ")}</span>
-          <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-[64px]">Take a full mock.<br /><span className="text-[#E3B35A]">Free.</span></h1>
-          <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-white/85 sm:text-[18px]">Enter your email and we send you a login link. Real exam screen, your score, and a worked solution for every question.</p>
+          {CAT_ON ? <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-[64px]">Take a full mock.<br /><span className="text-[#E3B35A]">Free.</span></h1> : <h1 className="mt-5 font-display text-[42px] font-extrabold leading-[1.02] tracking-tight sm:text-[62px]">CAT is over.<br />SNAP and XAT<br /><span className="text-[#E3B35A]">are not.</span></h1>}
+          <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-white/85 sm:text-[18px]">Take your first full mock <b className="text-white">free</b>, on the real exam screen. You get your score, what went wrong, and a worked solution for every question.</p>
 
           <div className="mx-auto mt-7 max-w-[480px] text-left text-ink" id="start">
             {student ? (
@@ -80,7 +89,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
                 <p className="mt-1 text-[14px] text-ink-muted">Your free test mocks are waiting.</p>
                 <ButtonLink href="/student/mocks" size="lg" className="mt-4 min-h-[64px] w-full rounded-2xl text-[20px] font-extrabold uppercase" data-track="start_open_mocks">Open my free mock <ArrowRight className="size-5" aria-hidden /></ButtonLink>
               </div>
-            ) : <QuickStartForm exam={exam} googleEnabled={googleEnabled()} />}
+            ) : <QuickStartForm exam={exam} googleEnabled={googleEnabled() && !inApp} src={src} />}
           </div>
           <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] font-medium text-white/80">
             {["No password", "No card", "Link arrives in seconds"].map((t) => <li key={t} className="flex items-center gap-2"><ShieldCheck className="size-4 text-[#E3B35A]" aria-hidden />{t}</li>)}
@@ -89,6 +98,22 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       </div>
 
       <main className="mx-auto max-w-[920px] px-5">
+        {/* ───── What you get: the real screens ───── */}
+        <section className="mt-14" aria-labelledby="proof">
+          <h2 id="proof" className="text-center font-display text-[26px] font-bold leading-[1.15] text-ink sm:text-[32px]">This is what you get</h2>
+          <p className="mx-auto mt-2 max-w-[520px] text-center text-[14px] text-ink-muted">The exam window looks and behaves like the real test. After you submit, you see exactly where the marks went.</p>
+          <div className="mt-7 grid gap-5 sm:grid-cols-2">
+            <figure className="overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+              <Image src="/start/exam.webp" alt="The mock exam window: timer, question, option choices and the question palette" width={1200} height={821} className="h-auto w-full" sizes="(min-width: 640px) 440px, 100vw" />
+              <figcaption className="px-4 py-3 text-[13.5px] font-semibold text-ink">The real exam screen<span className="block text-[12.5px] font-normal text-ink-muted">Timer, question palette, mark for review, Save and Next.</span></figcaption>
+            </figure>
+            <figure className="overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+              <Image src="/start/analysis.webp" alt="A sample analysis page: score, accuracy, section-wise bars and what went wrong" width={1200} height={857} className="h-auto w-full" sizes="(min-width: 640px) 440px, 100vw" />
+              <figcaption className="px-4 py-3 text-[13.5px] font-semibold text-ink">A full analysis after every mock<span className="block text-[12.5px] font-normal text-ink-muted">Sample page, shown for illustration. Yours uses your own answers.</span></figcaption>
+            </figure>
+          </div>
+        </section>
+
         {/* ───── How it works ───── */}
         <section className="mt-14" aria-labelledby="how">
           <h2 id="how" className="text-center font-display text-[26px] font-bold leading-[1.15] text-ink sm:text-[32px]">How it works</h2>
