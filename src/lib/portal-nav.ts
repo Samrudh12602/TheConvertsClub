@@ -138,6 +138,7 @@ export const adminPortal: PortalConfig = {
     {
       label: "Ops",
       items: [
+        { href: "/admin/follow-ups", label: "Follow-ups", title: "Follow-up emails", sub: "Every sign-up, what was sent and what goes out next" },
         { href: "/admin/communications", label: "Broadcasts", title: "Broadcasts", sub: "Send one announcement to all students or mentors" },
         { href: "/admin/content", label: "Content", title: "Site content", sub: "Ops" },
         { href: "/admin/settings", label: "Settings", title: "Settings", sub: "Ops" },

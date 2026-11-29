@@ -11,6 +11,7 @@ import { adminInbox, sendEmail } from "@/server/email";
 import { createLoginLink } from "@/server/magic-link";
 import { ensureMeetingUrl } from "@/server/meeting";
 import { notify } from "@/server/notify";
+import { FOLLOW_UP as FU } from "@/server/follow-up-plan";
 import { holdingsFor, xatOfferSlugs } from "@/server/snap-offers";
 import { HOUR } from "@/server/scheduling";
 
@@ -179,11 +180,11 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
   const hasBought = (userId: string, email: string) => db.order.count({ where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, OR: [{ userId }, { guestEmail: { equals: email, mode: "insensitive" } }] } }).then((n) => n > 0);
 
   // 1. Signed up, never started. The first email goes in the first 5 days; a last reminder follows about 2 days after it.
-  const fresh = await db.user.findMany({ where: { role: "STUDENT", status: "ACTIVE", isDemo: false, createdAt: { lt: new Date(now.getTime() - 3 * HOUR), gt: new Date(now.getTime() - 8 * 24 * HOUR) } }, select: { id: true, name: true, email: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: 80 });
+  const fresh = await db.user.findMany({ where: { role: "STUDENT", status: "ACTIVE", isDemo: false, createdAt: { lt: new Date(now.getTime() - FU.startAfterH * HOUR), gt: new Date(now.getTime() - (FU.startWindowDays + 3) * 24 * HOUR) } }, select: { id: true, name: true, email: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: 80 });
   for (const u of fresh) {
     if (!isReal(u.email)) continue;
     const first1 = await sentAt("free_mock_start", u.email);
-    const template = first1 === null ? (ago(u.createdAt) < 5 * 24 * HOUR ? "free_mock_start" : null) : ago(first1) >= 44 * HOUR && (await never("free_mock_start_2", u.email)) ? "free_mock_start_2" : null;
+    const template = first1 === null ? (ago(u.createdAt) < FU.startWindowDays * 24 * HOUR ? "free_mock_start" : null) : ago(first1) >= FU.start2AfterH * HOUR && (await never("free_mock_start_2", u.email)) ? "free_mock_start_2" : null;
     if (!template) continue;
     if ((await db.mockAttempt.count({ where: { userId: u.id } })) > 0 || (await hasBought(u.id, u.email))) continue;
     // They may never have opened their first login link, so this one carries a fresh link of its own (one-use and non-expiring until they have logged in once).
@@ -193,7 +194,7 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
   }
 
   // 2. Started a free mock and left it.
-  const left = await db.mockAttempt.findMany({ where: { status: "IN_PROGRESS", endsAt: { lt: new Date(now.getTime() - 2 * HOUR), gt: new Date(now.getTime() - 7 * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { endsAt: "asc" }, take: 60 });
+  const left = await db.mockAttempt.findMany({ where: { status: "IN_PROGRESS", endsAt: { lt: new Date(now.getTime() - FU.unfinishedAfterH * HOUR), gt: new Date(now.getTime() - FU.unfinishedWindowDays * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { endsAt: "asc" }, take: 60 });
   for (const a of left) {
     const u = a.user;
     if (!isReal(u.email) || !(await never("free_mock_unfinished", u.email)) || (await hasBought(u.id, u.email))) continue;
@@ -202,7 +203,7 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
   }
 
   // 3. Finished a free mock, has not bought. The pack email goes within 6 days of finishing; one more follows about 3.5 days after it.
-  const done = await db.mockAttempt.findMany({ where: { status: "SUBMITTED", submittedAt: { lt: new Date(now.getTime() - 20 * HOUR), gt: new Date(now.getTime() - 10 * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { submittedAt: true, user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { submittedAt: "asc" }, take: 80 });
+  const done = await db.mockAttempt.findMany({ where: { status: "SUBMITTED", submittedAt: { lt: new Date(now.getTime() - FU.packAfterH * HOUR), gt: new Date(now.getTime() - (FU.packWindowDays + 4) * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { submittedAt: true, user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { submittedAt: "asc" }, take: 80 });
   if (done.length) {
     const products = await getProducts();
     const slugs = CAT_ON ? ["snap-mocks-10", "cat-mocks-10", "xat-mocks-15", "snap-cat-xat-bundle"] : ["snap-mocks-10", "xat-mocks-15", "snap-xat-bundle"];
@@ -216,7 +217,7 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
       const u = a.user;
       if (!isReal(u.email)) continue;
       const packSent = await sentAt("free_mock_pack", u.email);
-      const template = packSent === null ? (a.submittedAt && ago(a.submittedAt) < 6 * 24 * HOUR ? "free_mock_pack" : null) : ago(packSent) >= 84 * HOUR && (await never("free_mock_pack_2", u.email)) ? "free_mock_pack_2" : null;
+      const template = packSent === null ? (a.submittedAt && ago(a.submittedAt) < FU.packWindowDays * 24 * HOUR ? "free_mock_pack" : null) : ago(packSent) >= FU.pack2AfterH * HOUR && (await never("free_mock_pack_2", u.email)) ? "free_mock_pack_2" : null;
       if (!template || (await hasBought(u.id, u.email))) continue;
       const r = await send({ template, to: u.email, url: "/packages", details, vars: { name: first(u.name), exam: a.mock.exam } });
       if (r.status === "SENT") out[template === "free_mock_pack" ? "pack" : "pack2"]++;
