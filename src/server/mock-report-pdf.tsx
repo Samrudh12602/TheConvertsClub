@@ -3,7 +3,7 @@ import { MISS_LABEL, mmss, paceSec, type MissKind } from "@/lib/mock-analysis";
 import type { ResultView } from "@/server/mocks";
 import { splitRich, type RichPart } from "@/lib/rich";
 import { topicLabel } from "@/lib/mock-topics";
-import { PdfMark } from "@/server/pdf-mark";
+import { SummaryPages } from "@/server/mock-report-summary";
 
 const C = { ink: "#16130F", body: "#3A332B", muted: "#6F655A", line: "#E4DED4", soft: "#F7F4EE", oxblood: "#7A1F2B", tint: "#F5E9EA", green: "#14664F", greenTint: "#E3F1EE", amber: "#9A6A12", amberTint: "#FAF0D8" };
 
@@ -118,53 +118,7 @@ function Report({ r, student, only, imgs }: { r: ResultView; student: { name: st
   const stamp = `Prepared for ${pdfSafe(student.name)} (${pdfSafe(student.email)}). Personal copy: please don't share.`;
   return (
     <Document title={pdfSafe(`${r.mock.title} - analysis`)} author="The Converts Club">
-      {only !== "solutions" && <Page size="A4" style={s.page}>
-        <View style={s.brandRow}><PdfMark height={24} /><Text style={s.brand}>The Converts Club</Text></View>
-        <Text style={s.h1}>{pdfSafe(r.mock.title)}: your analysis</Text>
-        <Text style={s.sub}>{pdfSafe(student.name)} · {when} · {r.mock.durationMin} minutes · {a.results.length} questions</Text>
-        <View style={s.cards}>
-          <View style={s.card}><Text style={s.cardL}>SCORE</Text><Text style={s.cardV}>{marks(a.score)} / {a.maxScore}</Text></View>
-          <View style={s.card}><Text style={s.cardL}>ACCURACY</Text><Text style={s.cardV}>{a.accuracy}%</Text></View>
-          <View style={s.card}><Text style={s.cardL}>ATTEMPTED</Text><Text style={s.cardV}>{a.attempted} / {a.correct + a.wrong + a.skipped}</Text></View>
-          <View style={s.card}><Text style={s.cardL}>TIME USED</Text><Text style={s.cardV}>{mmss(a.timeUsedSec)}</Text></View>
-        </View>
-        <Text style={s.note}>{a.separate.length > 0 ? "Score and counts are for Part 1. " : ""}{a.correct} right, {a.wrong} wrong, {a.skipped} left blank. Wrong answers cost {marks(a.negativeLost)} marks.{a.freeSkips !== null ? ` Blank answers beyond the first ${a.freeSkips} cost ${marks(a.skipPenalty)} marks in total.` : ""}{a.separate.map((p) => ` ${pdfSafe(p.name)}: ${marks(p.score)} / ${p.maxScore} (scored apart, not in the score above).`).join("")}{r.cohort.percentile !== null ? ` Percentile among ${r.cohort.attempts} students: ${r.cohort.percentile}.` : ` A percentile appears once enough students have taken this mock (${r.cohort.attempts} so far).`}</Text>
-
-        <Text style={s.h2}>Section by section</Text>
-        <View style={s.table}>
-          <View style={s.tr}>{["Section", "Right", "Wrong", "Blank", "Marks", "Time"].map((h, i) => <Text key={h} style={[s.th, { width: i === 0 ? "42%" : "11.6%" }]}>{h}</Text>)}</View>
-          {a.bySection.map((x) => (
-            <View key={x.name} style={s.tr} wrap={false}>
-              <Text style={[s.td, { width: "42%" }]}>{pdfSafe(x.name)}</Text>
-              <Text style={[s.td, { width: "11.6%" }]}>{x.b.correct}</Text><Text style={[s.td, { width: "11.6%" }]}>{x.b.wrong}</Text><Text style={[s.td, { width: "11.6%" }]}>{x.b.skipped}</Text>
-              <Text style={[s.td, { width: "11.6%" }]}>{marks(x.b.score)}/{x.b.maxScore}</Text><Text style={[s.td, { width: "11.6%" }]}>{mmss(x.b.timeSec)}</Text>
-            </View>
-          ))}
-        </View>
-
-        <Text style={s.h2}>What went wrong</Text>
-        {kinds.length === 0 ? <Text>Nothing: every question was answered correctly.</Text> : kinds.map((k) => (
-          <View key={k} style={s.miss} wrap={false}>
-            <Text style={s.missT}>{MISS_LABEL[k].title} ({a.misses[k].length})</Text>
-            <Text style={{ marginTop: 2 }}>{pdfSafe(MISS_LABEL[k].hint)}</Text>
-            <Text style={[s.qMeta, { marginTop: 3 }]}>Questions: {a.misses[k].join(", ")}</Text>
-          </View>
-        ))}
-        {a.avoidableNegative > 0 && <Text style={s.note}>About {marks(a.avoidableNegative)} marks went on answers you rushed or changed your mind about.</Text>}
-        <Text style={s.note}>These labels are inferred from time spent and answer changes. They show where to look; they are not a verdict.</Text>
-
-        <Text style={s.h2}>Skill areas: weakest first</Text>
-        <View style={s.table}>
-          <View style={s.tr}>{["Area", "Right", "Total", "Marks"].map((h, i) => <Text key={h} style={[s.th, { width: i === 0 ? "58%" : "14%" }]}>{h}</Text>)}</View>
-          {a.byArea.map((t) => (
-            <View key={t.name} style={s.tr} wrap={false}><Text style={[s.td, { width: "58%" }]}>{pdfSafe(t.name)}</Text><Text style={[s.td, { width: "14%" }]}>{t.b.correct}</Text><Text style={[s.td, { width: "14%" }]}>{t.b.total}</Text><Text style={[s.td, { width: "14%" }]}>{marks(t.b.score)}</Text></View>
-          ))}
-        </View>
-        <Text style={s.h2}>Topics to revisit</Text>
-        <Text>{pdfSafe(a.byTopic.filter((t) => t.b.correct < t.b.total).slice(0, 12).map((t) => t.name).join(", ")) || "None: every topic was fully right."}</Text>
-        <Text style={s.note}>Even pace for this paper is about {Math.round(pace)} seconds a question. Your average on the questions you opened was {Math.round(a.timeUsedSec / Math.max(1, a.results.filter((x) => x.visited || x.timeSec > 0).length))} seconds.</Text>
-        <View style={s.footer} fixed><Text>{stamp}</Text><Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} /></View>
-      </Page>}
+      {only !== "solutions" && <SummaryPages r={r} student={student} stamp={stamp} />}
 
       {only !== "summary" && <Page size="A4" style={s.page}>
         <Text style={s.h1}>Every question, with the solution</Text>
