@@ -289,7 +289,7 @@
 .spot:hover::before { opacity: 1; }
 
 /* ------------------------------------------------------------------ home page: the 3D stage and its motion
- * Used only by the front page (src/components/site/home-fx). Everything here is transform/opacity so it stays on the
+ * Shared by the redesigned pages (src/components/fx). Everything here is transform/opacity so it stays on the
  * GPU, and the global reduced-motion rule above switches the loops off. */
 .stage-3d { perspective: 1500px; perspective-origin: 50% 38%; }
 .rig-3d { transform-style: preserve-3d; transform: rotateX(var(--rx, 7deg)) rotateY(var(--ry, -14deg)) translateY(calc(var(--sp, 0) * -36px)); will-change: transform; }
@@ -379,3 +379,11 @@
 details[open] > .faq-body { animation: faq-open 0.35s ease both; }
 @keyframes line-run { from { background-position: 0 0; } to { background-position: 200% 0; } }
 .anim-line-run { background-image: linear-gradient(90deg, rgba(227, 179, 90, 0) 0%, rgba(227, 179, 90, 0.9) 50%, rgba(227, 179, 90, 0) 100%); background-size: 50% 100%; background-repeat: repeat-x; animation: line-run 3.4s linear infinite; }
+
+/* ------------------------------------------------------------------ the opening envelope (the "check your inbox" moment) */
+@keyframes env-flap { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(180deg); } }
+@keyframes env-letter { 0% { transform: translateY(0) scale(0.92); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-46px) scale(1); opacity: 1; } }
+@keyframes env-pop { 0% { transform: scale(0.6) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.06) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.env { animation: env-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.env-flap { transform-origin: top center; backface-visibility: visible; animation: env-flap 0.8s 0.5s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.env-letter { animation: env-letter 0.9s 1s cubic-bezier(0.22, 1, 0.36, 1) both; }

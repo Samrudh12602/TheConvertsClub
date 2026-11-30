@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, MailCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Envelope } from "@/components/fx/envelope";
 import { googleSignIn } from "@/app/(public)/login/actions";
 import { quickStartAction } from "@/app/start/actions";
 import { CAT_ON } from "@/lib/cat";
@@ -52,8 +53,8 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
   if (sent) {
     return (
       <div role="status" className="rounded-3xl bg-card p-6 text-center shadow-pop">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-teal-tint text-teal"><MailCheck className="size-7" aria-hidden /></span>
-        <p className="mt-3 font-display text-[24px] font-bold leading-tight text-ink">Check your inbox</p>
+        <Envelope className="pt-6" />
+        <p className="mt-5 font-display text-[24px] font-bold leading-tight text-ink">Check your inbox</p>
         <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-muted">We sent a login link to <b className="break-all text-ink">{email}</b>. Tap it to open your free mock. You will choose a password first, then set up your profile, and then your dashboard opens.</p>
         {inbox && <a href={inbox.url} target="_blank" rel="noopener noreferrer" data-track="start_open_inbox" className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-5 font-display text-[16px] font-extrabold uppercase tracking-wide text-[#16130F] no-underline hover:no-underline">Open {inbox.name}</a>}
         <p className="mt-3 rounded-xl bg-gold-tint px-3.5 py-2.5 text-[12.5px] leading-[1.55] text-ink">Tip: the mock runs on a full screen. Open the email on a <b>laptop or desktop</b> when you are ready to sit it. A phone is fine to look around.</p>

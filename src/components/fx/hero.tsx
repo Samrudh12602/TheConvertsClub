@@ -9,7 +9,7 @@ import { Magnetic } from "./magnetic";
 import { Particles } from "./particles";
 
 /** The headline, one word at a time. Pure CSS, so it plays before any script loads and the words are real text for search and screen readers. */
-function Words({ text, from = 0, className }: { text: string; from?: number; className?: string }) {
+export function Words({ text, from = 0, className }: { text: string; from?: number; className?: string }) {
   return (
     <>
       {text.split(" ").map((w, i) => (

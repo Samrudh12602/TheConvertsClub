@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ListChecks, MonitorPlay, ShieldCheck, Sparkles, Target } from "lucide-react";
+import { ArrowRight, ListChecks, MonitorPlay, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { auth, googleEnabled } from "@/auth";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { SiteAnalytics } from "@/components/site/analytics";
@@ -11,7 +11,15 @@ import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
 import { getProducts } from "@/lib/catalog";
 import { CAT_ON, CAT_SERIES_TOTAL, CAT_TEN_SLUG, EXAMS_LABEL, SNAP_XAT_BUNDLE_SLUG, SNAP_XAT_COUNT, TRIPLE_COUNT, TRIPLE_SLUG, XAT_PACK_SLUG, XAT_SERIES_TOTAL } from "@/lib/cat";
-import { FounderNote } from "@/components/site/founder";
+import { HomeFaq, HomeFounder } from "@/components/site/home-v2";
+import { HeroScene } from "@/components/fx/hero-scene";
+import { HeroStage } from "@/components/fx/hero-stage";
+import { Words } from "@/components/fx/hero";
+import { PageShell } from "@/components/fx/shell";
+import { StartDock } from "@/components/fx/start-dock";
+import { RevealWords } from "@/components/fx/reveal-words";
+import { Tilt3D } from "@/components/fx/tilt3d";
+import { Reveal } from "@/components/ui/motion";
 import { formatPaise } from "@/lib/money";
 import { priceView } from "@/lib/pricing";
 
@@ -64,126 +72,126 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const anySeats = cards.some((c) => c.seatsLeft);
 
   return (
-    <div className="min-h-screen bg-paper pb-24 text-ink sm:pb-0">
-      {/* ───── Hero with the email box right in it ───── */}
-      <div id="top" className="relative overflow-hidden bg-gradient-to-br from-[#5E1620] via-[#7A1F2B] to-[#3b0e15] text-white">
-        <LogoMark tone="paper" className="pointer-events-none absolute -right-24 top-10 h-[420px] w-auto opacity-[0.07]" />
-        <div aria-hidden className="pointer-events-none absolute -left-24 top-1/3 size-72 rounded-full bg-[#C98F2A]/20 blur-3xl" />
-        <header className="relative mx-auto flex max-w-[640px] items-center justify-between px-5 py-4">
-          <Link href="/" className="flex items-center gap-2.5 no-underline hover:no-underline" aria-label={`${BUSINESS.brand}, home`}>
-            <LogoMark tone="paper" className="h-[32px] w-auto flex-none" />
-            <span className="font-display text-[15px] font-bold text-white">{BUSINESS.brand}</span>
-          </Link>
-          {student ? <Link href="/student" className="text-[13px] font-semibold text-white/85 no-underline hover:text-white">My dashboard</Link> : <Link href="/login?next=/student/mocks" className="rounded-full border border-white/30 px-4 py-1.5 text-[13px] font-semibold text-white no-underline hover:bg-white/10 hover:no-underline">Log in</Link>}
-        </header>
+    <PageShell rail={[]}>
+      <div className="pb-24 sm:pb-0">
+        {/* ───── Hero with the email box right in it ───── */}
+        <HeroStage id="top" className="relative isolate overflow-hidden bg-night text-surface">
+          <span aria-hidden className="anim-aurora-a absolute -left-32 top-[-12%] -z-10 size-[520px] rounded-full bg-oxblood/55 blur-[110px] max-sm:size-[300px] max-sm:blur-[60px]" />
+          <span aria-hidden className="anim-aurora-b absolute -right-24 bottom-[-18%] -z-10 size-[480px] rounded-full bg-gold/30 blur-[110px] max-sm:size-[280px] max-sm:blur-[60px]" />
+          <span aria-hidden className="grid-lines absolute inset-0 -z-10" />
+          <span aria-hidden className="grain pointer-events-none absolute inset-0 -z-10" />
+          <header className="relative mx-auto flex max-w-[1120px] items-center justify-between px-5 py-4">
+            <Link href="/" className="flex items-center gap-2.5 no-underline hover:no-underline" aria-label={`${BUSINESS.brand}, home`}>
+              <LogoMark tone="paper" className="h-[32px] w-auto flex-none" />
+              <span className="font-display text-[15px] font-bold text-surface">{BUSINESS.brand}</span>
+            </Link>
+            {student ? <Link href="/student" className="text-[13px] font-semibold text-white/85 no-underline hover:text-white">My dashboard</Link> : <Link href="/login?next=/student/mocks" className="rounded-full border border-white/30 px-4 py-1.5 text-[13px] font-semibold text-white no-underline hover:bg-white/10 hover:no-underline">Log in</Link>}
+          </header>
 
-        <section className="relative mx-auto max-w-[640px] px-5 pb-12 pt-6 text-center sm:pb-16 sm:pt-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#E3B35A]/50 bg-[#E3B35A]/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />{EXAMS_LABEL.replace(" and ", " · ").replace(", ", " · ")}</span>
-          {CAT_ON ? <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-[64px]">Take a full mock.<br /><span className="text-[#E3B35A]">Free.</span></h1> : <h1 className="mt-5 font-display text-[42px] font-extrabold leading-[1.02] tracking-tight sm:text-[62px]">CAT is over.<br />SNAP and XAT<br /><span className="text-[#E3B35A]">are not.</span></h1>}
-          <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-white/85 sm:text-[18px]">Take your first full mock <b className="text-white">free</b>, on the real exam screen. You get your score, what went wrong, and a worked solution for every question.</p>
-
-          <div className="mx-auto mt-7 max-w-[480px] text-left text-ink" id="start">
-            {student ? (
-              <div className="rounded-3xl bg-card p-6 text-center shadow-pop">
-                <p className="font-display text-[22px] font-bold text-ink">You already have an account.</p>
-                <p className="mt-1 text-[14px] text-ink-muted">Your free test mocks are waiting.</p>
-                <ButtonLink href="/student/mocks" size="lg" className="mt-4 min-h-[64px] w-full rounded-2xl text-[20px] font-extrabold uppercase" data-track="start_open_mocks">Open my free mock <ArrowRight className="size-5" aria-hidden /></ButtonLink>
+          <section className="relative mx-auto grid max-w-[1120px] items-center gap-8 px-5 pb-14 pt-4 sm:pt-8 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pb-20">
+            <div className="min-w-0 text-center lg:text-left">
+              <span className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />{EXAMS_LABEL.replace(" and ", " · ").replace(", ", " · ")}</span>
+              {CAT_ON
+                ? <h1 className="mt-5 font-display text-[46px] font-extrabold leading-[1.02] tracking-tight sm:text-[68px]"><Words text="Take a full mock." /><br /><Words text="Free." from={4} className="bg-gradient-to-r from-[#f0c87a] to-[#e3b35a] bg-clip-text text-transparent" /></h1>
+                : <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-[64px]"><Words text="CAT is over." /><br /><Words text="SNAP and XAT" from={3} /><br /><Words text="are not." from={6} className="bg-gradient-to-r from-[#f0c87a] to-[#e3b35a] bg-clip-text text-transparent" /></h1>}
+              <p className="mx-auto mt-4 max-w-[480px] animate-fade-up text-[16px] leading-[1.6] text-white/85 [animation-delay:400ms] sm:text-[18px] lg:mx-0">Take your first full mock <b className="text-white">free</b>, on the real exam screen. You get your score, what went wrong, and a worked solution for every question.</p>
+              <div className="mx-auto mt-7 max-w-[480px] animate-fade-up text-left text-ink [animation-delay:500ms] lg:mx-0" id="start">
+                {student ? (
+                  <div className="rounded-3xl bg-card p-6 text-center shadow-pop">
+                    <p className="font-display text-[22px] font-bold text-ink">You already have an account.</p>
+                    <p className="mt-1 text-[14px] text-ink-muted">Your free test mocks are waiting.</p>
+                    <ButtonLink href="/student/mocks" size="lg" className="mt-4 min-h-[64px] w-full rounded-2xl text-[20px] font-extrabold uppercase" data-track="start_open_mocks">Open my free mock <ArrowRight className="size-5" aria-hidden /></ButtonLink>
+                  </div>
+                ) : <QuickStartForm exam={exam} googleEnabled={googleEnabled() && !inApp} src={src} />}
               </div>
-            ) : <QuickStartForm exam={exam} googleEnabled={googleEnabled() && !inApp} src={src} />}
-          </div>
-          <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] font-medium text-white/80">
-            {["No password", "No card", "Link arrives in seconds"].map((t) => <li key={t} className="flex items-center gap-2"><ShieldCheck className="size-4 text-[#E3B35A]" aria-hidden />{t}</li>)}
-          </ul>
-        </section>
-      </div>
-
-      <main className="mx-auto max-w-[920px] px-5">
-        {/* ───── What you get: the real screens ───── */}
-        <section className="mt-14" aria-labelledby="proof">
-          <h2 id="proof" className="text-center font-display text-[26px] font-bold leading-[1.15] text-ink sm:text-[32px]">This is what you get</h2>
-          <p className="mx-auto mt-2 max-w-[520px] text-center text-[14px] text-ink-muted">The exam window looks and behaves like the real test. After you submit, you see exactly where the marks went.</p>
-          <div className="mt-7 grid gap-5 sm:grid-cols-2">
-            <figure className="overflow-hidden rounded-2xl border border-line bg-card shadow-card">
-              <Image src="/start/exam.webp" alt="The mock exam window: timer, question, option choices and the question palette" width={1200} height={821} className="h-auto w-full" sizes="(min-width: 640px) 440px, 100vw" />
-              <figcaption className="px-4 py-3 text-[13.5px] font-semibold text-ink">The real exam screen<span className="block text-[12.5px] font-normal text-ink-muted">Timer, question palette, mark for review, Save and Next.</span></figcaption>
-            </figure>
-            <figure className="overflow-hidden rounded-2xl border border-line bg-card shadow-card">
-              <Image src="/start/analysis.webp" alt="A sample analysis page: score, accuracy, section-wise bars and what went wrong" width={1200} height={857} className="h-auto w-full" sizes="(min-width: 640px) 440px, 100vw" />
-              <figcaption className="px-4 py-3 text-[13.5px] font-semibold text-ink">A full analysis after every mock<span className="block text-[12.5px] font-normal text-ink-muted">Sample page, shown for illustration. Yours uses your own answers.</span></figcaption>
-            </figure>
-          </div>
-        </section>
-
-        {/* ───── How it works ───── */}
-        <section className="mt-14" aria-labelledby="how">
-          <h2 id="how" className="text-center font-display text-[26px] font-bold leading-[1.15] text-ink sm:text-[32px]">How it works</h2>
-          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="relative rounded-2xl border border-line bg-card p-5 shadow-card">
-                <span className="absolute -top-3 left-5 flex size-7 items-center justify-center rounded-full bg-oxblood font-display text-[13px] font-bold text-white">{i + 1}</span>
-                <span className="mt-1 flex size-11 items-center justify-center rounded-xl bg-oxblood-tint text-oxblood"><s.icon className="size-5" aria-hidden /></span>
-                <p className="mt-3 font-display text-[18px] font-bold leading-tight text-ink">{s.title}</p>
-                <p className="mt-1 text-[13.5px] leading-[1.55] text-ink-muted">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* ───── Buy straight away ───── */}
-        {cards.length > 0 && (
-          <section id="packs" className="mt-16 scroll-mt-4" aria-labelledby="after">
-            <p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-oxblood">{anySeats ? "Launch prices" : "Mock packs"}</p>
-            <h2 id="after" className="mt-1 text-center font-display text-[26px] font-bold leading-[1.15] text-ink sm:text-[32px]">Want the full mocks right now?</h2>
-            <p className="mx-auto mt-2 max-w-[520px] text-center text-[14px] text-ink-muted">Pay once. No subscription. Every mock has the full analysis and worked solutions.</p>
-            <ul className={`mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 ${cards.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
-              {cards.map((t, i) => {
-                const best = i === cards.length - 1 && cards.length >= 4;
-                return (
-                  <li key={t.slug} className={`relative flex flex-col rounded-2xl p-5 ${best ? "border-2 border-gold bg-gradient-to-b from-gold-tint to-white shadow-lift" : "border border-line bg-card shadow-card"}`}>
-                    {best && <span className="absolute -top-3 left-4 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Best value</span>}
-                    <p className="text-[13px] font-semibold text-ink-muted">{t.label}</p>
-                    <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-[34px] font-bold leading-none text-ink">{t.price}</span>{t.was && <span className="text-[14px] text-ink-faint line-through">{t.was}</span>}</p>
-                    <p className="mt-1.5 flex-1 text-[12.5px] text-ink-muted">{t.mocks}</p>
-                    {t.seatsLeft ? <p className="mt-2 text-[11.5px] font-semibold text-oxblood">Only {t.seatsLeft} seat{t.seatsLeft === 1 ? "" : "s"} left</p> : null}
-                    <ButtonLink href={`/checkout?product=${t.slug}`} size="lg" className="mt-4 min-h-[52px] w-full rounded-xl text-[16px] font-extrabold uppercase tracking-wide" data-track={`start_tile_buy_${t.slug}`}>Buy now</ButtonLink>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-4 text-center text-[13px]"><Link href="/packages" className="font-semibold" data-track="start_see_packs">See every pack and add-on</Link></p>
+              <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] font-medium text-white/80 lg:justify-start">
+                {["No password to start", "No card", "Link arrives in seconds"].map((t) => <li key={t} className="flex items-center gap-2"><ShieldCheck className="size-4 text-[#E3B35A]" aria-hidden />{t}</li>)}
+              </ul>
+            </div>
+            <div className="hidden md:block"><HeroScene /></div>
           </section>
-        )}
+        </HeroStage>
 
-        <div className="mt-16"><FounderNote id="start-founder" /></div>
+        <main className="mx-auto max-w-[1000px] px-5">
+          {/* ───── What you get: the real screens ───── */}
+          <section className="mt-20" aria-labelledby="proof">
+            <div className="text-center"><RevealWords id="proof" text="This is *what you get*" className="font-display text-[30px] font-bold leading-[1.1] text-surface sm:text-[42px]" /></div>
+            <Reveal delay={120}><p className="mx-auto mt-3 max-w-[520px] text-center text-[15px] text-dark-body">The exam window looks and behaves like the real test. After you submit, you see exactly where the marks went.</p></Reveal>
+            <div className="mt-9 grid gap-6 sm:grid-cols-2">
+              {([["/start/exam.webp", "The mock exam window: timer, question, option choices and the question palette", 1200, 821, "The real exam screen", "Timer, question palette, mark for review, Save and Next."], ["/start/analysis.webp", "A sample analysis page: score, accuracy, section-wise bars and what went wrong", 1200, 857, "A full analysis after every mock", "Sample page, shown for illustration. Yours uses your own answers."]] as const).map(([src2, alt, w, h, t, sub], i) => (
+                <Reveal key={t} delay={i * 120} className="h-full">
+                  <Tilt3D className="h-full">
+                    <figure className="beam glass-dark relative h-full overflow-hidden rounded-3xl ring-1 ring-white/10">
+                      <Image src={src2} alt={alt} width={w} height={h} className="h-auto w-full" sizes="(min-width: 640px) 440px, 100vw" />
+                      <figcaption className="px-5 py-4 text-[14px] font-semibold text-surface">{t}<span className="mt-0.5 block text-[12.5px] font-normal text-dark-soft">{sub}</span></figcaption>
+                    </figure>
+                  </Tilt3D>
+                </Reveal>
+              ))}
+            </div>
+          </section>
 
-        {/* ───── FAQ ───── */}
-        <section className="mb-14 mt-16" aria-labelledby="faq">
-          <h2 id="faq" className="text-center font-display text-[26px] font-bold text-ink sm:text-[32px]">Quick answers</h2>
-          <div className="mt-6 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-card">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group px-5 py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">{f.q}<ChevronDown className="size-4 flex-none text-ink-faint transition group-open:rotate-180" aria-hidden /></summary>
-                <p className="mt-2 text-[14px] leading-[1.65] text-ink-muted">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </main>
+          {/* ───── How it works ───── */}
+          <section className="mt-24" aria-labelledby="how">
+            <div className="text-center"><RevealWords id="how" text="How it *works*" className="font-display text-[30px] font-bold leading-[1.1] text-surface sm:text-[42px]" /></div>
+            <ol className="relative mt-10 grid gap-5 sm:grid-cols-3">
+              <span aria-hidden className="anim-line-run absolute left-[16%] right-[16%] top-[44px] hidden h-px sm:block" />
+              {STEPS.map((s, i) => (
+                <Reveal key={s.title} as="li" delay={i * 120} className="h-full">
+                  <div className="glass-dark relative h-full rounded-3xl p-6 text-center ring-1 ring-white/10">
+                    <span className="relative mx-auto flex size-[60px] items-center justify-center rounded-full bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] font-display text-[22px] font-extrabold text-[#16130F] shadow-[0_10px_30px_rgba(201,143,42,0.45)]">{i + 1}</span>
+                    <span className="mx-auto mt-4 flex size-11 items-center justify-center rounded-xl bg-gold/15 text-gold ring-1 ring-gold/30"><s.icon className="size-5" aria-hidden /></span>
+                    <p className="mt-3 font-display text-[19px] font-bold leading-tight text-surface">{s.title}</p>
+                    <p className="mt-1.5 text-[13.5px] leading-[1.6] text-dark-soft">{s.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </ol>
+          </section>
 
-      <footer className="border-t border-line px-5 py-6 text-center text-[12px] text-ink-faint">
-        <p>{BUSINESS.brand} · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/refunds">Refunds</Link> · <Link href="/contact">Contact</Link></p>
-      </footer>
+          {/* ───── Buy straight away ───── */}
+          {cards.length > 0 && (
+            <section id="packs" className="mt-24 scroll-mt-4" aria-labelledby="after">
+              <Reveal><p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-gold">{anySeats ? "Launch prices" : "Mock packs"}</p></Reveal>
+              <div className="mt-3 text-center"><RevealWords id="after" text="Want the full mocks *right now?*" className="font-display text-[30px] font-bold leading-[1.1] text-surface sm:text-[42px]" /></div>
+              <Reveal delay={120}><p className="mx-auto mt-3 max-w-[520px] text-center text-[15px] text-dark-body">Pay once. No subscription. Every mock has the full analysis and worked solutions.</p></Reveal>
+              <ul className={`mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 ${cards.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+                {cards.map((t, i) => {
+                  const best = i === cards.length - 1 && cards.length >= 4;
+                  return (
+                    <Reveal key={t.slug} as="li" delay={i * 70} className="h-full">
+                      <Tilt3D className="h-full">
+                        <div className={`glass-dark relative flex h-full flex-col rounded-3xl p-5 ring-1 ${best ? "beam ring-gold/60" : "ring-white/10"}`}>
+                          {best && <span className="absolute -top-3 left-4 rounded-full bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-[#16130F]">Best value</span>}
+                          <p className="text-[13px] font-semibold text-dark-soft">{t.label}</p>
+                          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2"><span className="bg-gradient-to-b from-white to-[#e9d3a6] bg-clip-text font-display text-[34px] font-extrabold leading-none text-transparent">{t.price}</span>{t.was && <span className="text-[14px] text-dark-muted line-through">{t.was}</span>}</p>
+                          <p className="mt-1.5 flex-1 text-[12.5px] text-dark-soft">{t.mocks}</p>
+                          {t.seatsLeft ? <p className="mt-2 text-[11.5px] font-semibold text-gold">Only {t.seatsLeft} seat{t.seatsLeft === 1 ? "" : "s"} left</p> : null}
+                          <ButtonLink href={`/checkout?product=${t.slug}`} variant="onDark" size="lg" className="mt-4 min-h-[52px] w-full rounded-xl text-[15px] font-extrabold uppercase tracking-wide" data-track={`start_tile_buy_${t.slug}`}>Buy now</ButtonLink>
+                        </div>
+                      </Tilt3D>
+                    </Reveal>
+                  );
+                })}
+              </ul>
+              <p className="mt-5 text-center text-[13px]"><Link href="/packages" className="font-semibold text-gold" data-track="start_see_packs">See every pack and add-on</Link></p>
+            </section>
+          )}
 
-      {/* Phones: the two choices stay in reach while scrolling. */}
-      {!student && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lift backdrop-blur sm:hidden">
-          <div className="mx-auto flex max-w-[480px] items-stretch gap-2.5">
-            <a href="#top" data-track="start_sticky_free" className="flex-[1.3] rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-3 py-3 text-center font-display text-[15px] font-extrabold uppercase tracking-wide text-[#16130F] no-underline hover:no-underline">Take it free</a>
-            <a href="#packs" data-track="start_sticky_buy" className="flex-1 rounded-xl bg-gradient-to-b from-oxblood-hover to-oxblood-deep px-3 py-3 text-center font-display text-[15px] font-extrabold uppercase tracking-wide text-white no-underline hover:no-underline">Buy now</a>
-          </div>
-        </div>
-      )}
-      <SiteAnalytics />
-    </div>
+          <div className="mt-24"><HomeFounder /></div>
+
+          {/* ───── FAQ ───── */}
+          <div className="mb-20 mt-24"><HomeFaq items={[...FAQ]} title="Quick *answers*" sub="Short ones, before you start." /></div>
+        </main>
+
+        <footer className="border-t border-white/10 px-5 py-6 text-center text-[12px] text-dark-muted">
+          <p>{BUSINESS.brand} · <Link href="/terms" className="text-dark-soft">Terms</Link> · <Link href="/privacy" className="text-dark-soft">Privacy</Link> · <Link href="/refunds" className="text-dark-soft">Refunds</Link> · <Link href="/contact" className="text-dark-soft">Contact</Link></p>
+        </footer>
+
+        {/* Phones: the two choices stay in reach once the sign-up box has scrolled away. */}
+        {!student && <StartDock />}
+        <SiteAnalytics />
+      </div>
+    </PageShell>
   );
 }

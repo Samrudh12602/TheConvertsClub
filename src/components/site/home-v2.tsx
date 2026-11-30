@@ -8,14 +8,14 @@ import { buyHref } from "@/components/site/price";
 import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, EXAMS_LABEL, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
-import { Journey, type JourneyStep } from "@/components/site/home-fx/journey";
-import { Tilt3D } from "@/components/site/home-fx/tilt3d";
-import { TryMock } from "@/components/site/home-fx/try-mock";
-import { AnalysisDash } from "@/components/site/home-fx/analysis-dash";
-import { Magnetic } from "@/components/site/home-fx/magnetic";
-import { Carousel3D, type Opt } from "@/components/site/home-fx/carousel3d";
-import { Cube, Drift } from "@/components/site/home-fx/bits";
-import { RevealWords } from "@/components/site/home-fx/reveal-words";
+import { Journey, type JourneyStep } from "@/components/fx/journey";
+import { Tilt3D } from "@/components/fx/tilt3d";
+import { TryMock } from "@/components/fx/try-mock";
+import { AnalysisDash } from "@/components/fx/analysis-dash";
+import { Magnetic } from "@/components/fx/magnetic";
+import { Carousel3D, type Opt } from "@/components/fx/carousel3d";
+import { Cube, Drift } from "@/components/fx/bits";
+import { RevealWords } from "@/components/fx/reveal-words";
 import { Spot } from "@/components/site/fx";
 import { FOUNDER } from "@/lib/founder";
 import { BUSINESS } from "@/lib/business";
@@ -302,13 +302,13 @@ export function HomeValues() {
 }
 
 /** Frequently asked questions: a dark accordion. */
-export function HomeFaq({ items }: { items: { q: string; a: string }[] }) {
+export function HomeFaq({ items, title = "Before you *buy*", sub = "The honest answers, in plain words." }: { items: { q: string; a: string }[]; title?: string; sub?: string }) {
   return (
     <section id="faq" aria-labelledby="faq-title" className="relative grid scroll-mt-24 gap-10 lg:grid-cols-[0.8fr_1.2fr]">
       <div>
         <Reveal><p className="type-eyebrow text-gold">Questions</p></Reveal>
-        <RevealWords id="faq-title" text="Before you *buy*" className="mt-4 font-display text-[34px] font-bold leading-[1.06] text-surface sm:text-[48px]" />
-        <Reveal delay={150}><p className="mt-3 max-w-[34ch] text-[15px] leading-[1.7] text-dark-body">The honest answers, in plain words.</p><Link href="/faq" className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold no-underline hover:no-underline">All questions <ArrowRight className="size-4" /></Link></Reveal>
+        <RevealWords id="faq-title" text={title} className="mt-4 font-display text-[34px] font-bold leading-[1.06] text-surface sm:text-[48px]" />
+        <Reveal delay={150}><p className="mt-3 max-w-[34ch] text-[15px] leading-[1.7] text-dark-body">{sub}</p><Link href="/faq" className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold no-underline hover:no-underline">All questions <ArrowRight className="size-4" /></Link></Reveal>
       </div>
       <div className="flex flex-col gap-3">
         {items.map((f, i) => (
