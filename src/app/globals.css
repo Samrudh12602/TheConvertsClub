@@ -287,3 +287,95 @@
 .spot { position: relative; isolation: isolate; }
 .spot::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(201, 143, 42, 0.2), transparent 62%); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
 .spot:hover::before { opacity: 1; }
+
+/* ------------------------------------------------------------------ home page: the 3D stage and its motion
+ * Used only by the front page (src/components/site/home-fx). Everything here is transform/opacity so it stays on the
+ * GPU, and the global reduced-motion rule above switches the loops off. */
+.stage-3d { perspective: 1500px; perspective-origin: 50% 38%; }
+.rig-3d { transform-style: preserve-3d; transform: rotateX(var(--rx, 7deg)) rotateY(var(--ry, -14deg)) translateY(calc(var(--sp, 0) * -36px)); will-change: transform; }
+.layer-3d { transform-style: preserve-3d; transform: translate3d(calc(var(--gx, 0) * var(--dx, 0px)), calc(var(--gy, 0) * var(--dy, 0px)), var(--z, 0px)); }
+.preserve-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
+
+.grid-lines {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, #000 25%, transparent 78%);
+}
+.grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}
+.cursor-glow { background: radial-gradient(520px circle at var(--mx, 70%) var(--my, 30%), rgba(227, 179, 90, 0.16), transparent 62%); }
+
+@keyframes aurora-a { 0%, 100% { transform: translate3d(-8%, -6%, 0) scale(1); } 50% { transform: translate3d(10%, 8%, 0) scale(1.18); } }
+@keyframes aurora-b { 0%, 100% { transform: translate3d(8%, 6%, 0) scale(1.1); } 50% { transform: translate3d(-10%, -8%, 0) scale(0.92); } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes spin-slow-rev { to { transform: rotate(-360deg); } }
+@keyframes cue { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(0.55em) rotateX(-35deg); filter: blur(7px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes ring-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 226; } }
+@keyframes cell-a { 0%, 14% { background: rgba(255, 255, 255, 0.1); } 18%, 100% { background: #17665f; } }
+@keyframes cell-b { 0%, 44% { background: rgba(255, 255, 255, 0.1); } 48%, 100% { background: #b07a1e; } }
+@keyframes cell-c { 0%, 68% { background: rgba(255, 255, 255, 0.1); } 72%, 100% { background: #17665f; } }
+@keyframes opt-pick { 0%, 38% { background: #fff; border-color: #e5dfd7; } 44%, 100% { background: #e3f1ee; border-color: #17665f; } }
+@keyframes opt-dot { 0%, 38% { transform: scale(0); } 46%, 100% { transform: scale(1); } }
+@keyframes plus-one { 0%, 42% { opacity: 0; transform: translateY(10px) scale(0.8); } 52% { opacity: 1; transform: translateY(0) scale(1.08); } 62%, 92% { opacity: 1; transform: translateY(-4px) scale(1); } 100% { opacity: 0; transform: translateY(-14px) scale(1); } }
+@keyframes tick-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes shine-run { 0% { transform: translateX(-130%) skewX(-18deg); } 55%, 100% { transform: translateX(300%) skewX(-18deg); } }
+@keyframes pulse-soft { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.35); } }
+
+.anim-aurora-a { animation: aurora-a 17s ease-in-out infinite; }
+.anim-aurora-b { animation: aurora-b 21s ease-in-out infinite; }
+.anim-spin-slow { animation: spin-slow 38s linear infinite; }
+.anim-spin-slow-rev { animation: spin-slow-rev 52s linear infinite; }
+.anim-cue { animation: cue 1.9s ease-in-out infinite; }
+.anim-rise { animation: rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: 50% 100%; }
+.anim-ring-run { animation: ring-run 60s linear infinite; }
+.anim-cell-a { animation: cell-a 9s linear infinite; }
+.anim-cell-b { animation: cell-b 9s linear infinite; }
+.anim-cell-c { animation: cell-c 9s linear infinite; }
+.anim-opt-pick { animation: opt-pick 9s ease infinite; }
+.anim-opt-dot { animation: opt-dot 9s ease infinite; }
+.anim-plus-one { animation: plus-one 9s ease infinite; }
+.anim-shine { animation: shine-run 3.6s ease-in-out infinite; }
+.anim-pulse-soft { animation: pulse-soft 2.2s ease-in-out infinite; }
+
+/* ------------------------------------------------------------------ home page: whole-page effects */
+@property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+/* A light that runs around a card's edge. The card itself must be positioned (relative or absolute). */
+.beam::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 3;
+  background: conic-gradient(from var(--beam-angle), transparent 0 68%, rgba(227, 179, 90, 0.95) 84%, rgba(255, 244, 214, 1) 90%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  animation: beam-spin 6s linear infinite;
+}
+.beam-teal::before { background: conic-gradient(from var(--beam-angle), transparent 0 68%, rgba(85, 185, 173, 0.95) 84%, rgba(200, 255, 245, 1) 90%, transparent 100%); }
+.beam-rose::before { background: conic-gradient(from var(--beam-angle), transparent 0 68%, rgba(216, 112, 125, 0.95) 84%, rgba(255, 220, 225, 1) 90%, transparent 100%); }
+
+.glass-dark { background: linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.02)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 30px 70px rgba(0, 0, 0, 0.45); }
+.glass-solid { background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)), #15110d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 30px 70px rgba(0, 0, 0, 0.55); }
+.text-outline { color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.28); }
+
+/* A wireframe cube that turns forever. Size it with --s. */
+@keyframes cube-turn { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
+.cube { width: var(--s, 90px); height: var(--s, 90px); transform-style: preserve-3d; animation: cube-turn 22s linear infinite; }
+.cube > i { position: absolute; inset: 0; border: 1.5px solid rgba(227, 179, 90, 0.55); background: linear-gradient(145deg, rgba(227, 179, 90, 0.1), rgba(122, 31, 43, 0.12)); }
+.cube > i:nth-child(1) { transform: translateZ(calc(var(--s, 90px) / 2)); }
+.cube > i:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--s, 90px) / 2)); }
+.cube > i:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--s, 90px) / 2)); }
+.cube > i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s, 90px) / 2)); }
+.cube > i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s, 90px) / 2)); }
+.cube > i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s, 90px) / 2)); }
+
+@keyframes marquee-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.anim-marquee-slow { animation: marquee 60s linear infinite; }
+.anim-marquee-slow-rev { animation: marquee-rev 70s linear infinite; }
+@keyframes faq-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details[open] > .faq-body { animation: faq-open 0.35s ease both; }
+@keyframes line-run { from { background-position: 0 0; } to { background-position: 200% 0; } }
+.anim-line-run { background-image: linear-gradient(90deg, rgba(227, 179, 90, 0) 0%, rgba(227, 179, 90, 0.9) 50%, rgba(227, 179, 90, 0) 100%); background-size: 50% 100%; background-repeat: repeat-x; animation: line-run 3.4s linear infinite; }

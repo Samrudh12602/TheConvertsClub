@@ -44,6 +44,8 @@ export function SiteHeader({ account, comingSoon = false }: { account: { role: R
   // The menu is "open" only for the page it was opened on, so navigating closes it without an effect.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
+  // The front page is a dark, immersive page, so its header is dark glass too.
+  const dark = pathname === "/";
 
   const links = (comingSoon ? NAV_SOON : NAV).map((n) => {
     const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
@@ -53,8 +55,11 @@ export function SiteHeader({ account, comingSoon = false }: { account: { role: R
         href={n.href}
         aria-current={active ? "page" : undefined}
         className={clsx(
-          "relative whitespace-nowrap rounded-[7px] px-[11px] py-2.5 text-[12.5px] leading-none no-underline transition-colors hover:bg-line-soft hover:no-underline lg:min-h-9",
-          active ? "bg-white font-semibold text-ink shadow-card ring-1 ring-line" : "font-normal text-ink-muted hover:text-ink",
+          "relative whitespace-nowrap rounded-[7px] px-[11px] py-2.5 text-[12.5px] leading-none no-underline transition-colors hover:no-underline lg:min-h-9",
+          !dark && "hover:bg-line-soft",
+          dark
+            ? active ? "bg-white/12 font-semibold text-surface ring-1 ring-white/20" : "font-normal text-dark-soft hover:bg-white/10 hover:text-surface"
+            : active ? "bg-white font-semibold text-ink shadow-card ring-1 ring-line" : "font-normal text-ink-muted hover:text-ink",
         )}
       >
         {n.label}
@@ -63,11 +68,11 @@ export function SiteHeader({ account, comingSoon = false }: { account: { role: R
   });
 
   return (
-    <header className="glass sticky top-0 z-20 border-b border-line shadow-xs">
+    <header className={clsx("sticky top-0 z-20 border-b shadow-xs", dark ? "border-white/10 bg-[rgba(11,9,7,0.72)] backdrop-blur-xl" : "glass border-line")}>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-5 py-3">
         <Link href="/" className="mr-1.5 flex items-center gap-[9px] no-underline hover:no-underline" aria-label="The Converts Club, home">
-          <LogoMark className="h-[30px] w-auto flex-none" />
-          <span className="font-display text-sm font-bold leading-tight text-ink">The Converts Club</span>
+          <LogoMark tone={dark ? "paper" : "color"} className="h-[30px] w-auto flex-none" />
+          <span className={clsx("font-display text-sm font-bold leading-tight", dark ? "text-surface" : "text-ink")}>The Converts Club</span>
         </Link>
 
         <nav aria-label="Main" className="hidden flex-1 flex-nowrap gap-0.5 lg:flex">
@@ -94,7 +99,7 @@ export function SiteHeader({ account, comingSoon = false }: { account: { role: R
       </div>
 
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="flex animate-fade-up flex-col gap-0.5 border-t border-line px-5 py-3 lg:hidden">
+        <nav id="mobile-nav" aria-label="Main" className={clsx("flex animate-fade-up flex-col gap-0.5 border-t px-5 py-3 lg:hidden", dark ? "border-white/10" : "border-line")}>
           {links}
           <Link href={account ? account.home : "/login"} className="rounded-[7px] px-[11px] py-2.5 text-[12.5px] leading-none text-ink-muted no-underline sm:hidden">
             {account ? PORTAL_LABEL[account.role] : "Log in"}

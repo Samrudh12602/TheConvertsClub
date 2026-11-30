@@ -1,7 +1,14 @@
 import { freeTestHref } from "@/components/site/free-test";
 import { currentUser } from "@/server/session";
 import { FounderNote } from "@/components/site/founder";
-import { HomeAnalysis, HomeConvert, HomeFinal, HomeHero, HomePath, HomePlan, HomePractice, HomeProof, HomeStart, HomeValues, type HomeData } from "@/components/site/home-v2";
+import { HomeAnalysis, HomeFaq, HomeFinal, HomeFounder, HomeJourney, HomePlan, HomePractice, HomeProof, HomeStart, HomeTry, HomeValues, type HomeData } from "@/components/site/home-v2";
+import { HomeHeroImmersive } from "@/components/site/home-fx/hero";
+import { FactTicker, StatsBand } from "@/components/site/home-fx/strip";
+import { MobileDock } from "@/components/site/home-fx/mobile-dock";
+import { PageShell } from "@/components/site/home-fx/shell";
+import { Kinetic } from "@/components/site/home-fx/bits";
+import { ScrollProgress } from "@/components/site/fx";
+import { formatPaise } from "@/lib/money";
 import { HOME_FAQS } from "@/lib/home-content";
 import { SnapBand } from "@/components/site/snap-sections";
 import { listMocksFor } from "@/server/mocks";
@@ -17,6 +24,8 @@ import { FEATURED_SLUG, priceView } from "@/lib/pricing";
 import { getPolicy } from "@/lib/settings-db";
 import { isMockSlug } from "@/server/student-kind";
 
+const RAIL = [{ id: "top", label: "Start" }, { id: "journey", label: "How it works" }, { id: "try", label: "Try it" }, { id: "practice", label: "Practice" }, { id: "founder", label: "Founder" }, { id: "analysis", label: "Analysis" }, { id: "plan", label: "Plan" }, { id: "start", label: "Where to start" }, { id: "faq", label: "Questions" }, { id: "home-final", label: "Begin" }];
+
 // Reads the visitor's referral cookie to show mentor-code prices, so this page renders per request.
 export const dynamic = "force-dynamic";
 
@@ -28,21 +37,33 @@ export default async function HomePage() {
     const { mocks } = await listMocksFor(null);
     const viewer = await currentUser();
     const d: HomeData = { freeHref: freeTestHref(viewer?.role === "STUDENT"), snapFive, snapTen, catPack, bundle: catBundle, triple: catTriple, xatPack, snapXat, catXat, guidance: guideCall, strategy: guideStrategy, live: { snap: mocks.filter((m) => m.exam === "SNAP" && !m.isTest && m.released).length, cat: CAT_ON ? mocks.filter((m) => m.exam === "CAT" && m.released).length : 0, xat: mocks.filter((m) => m.exam === "XAT" && m.released).length } };
+    const liveMocks = d.live.snap + d.live.xat + (CAT_ON ? d.live.cat : 0);
     return (
-      <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-6 pt-5 sm:gap-12">
-        <HomeHero d={d} />
-        <HomePath />
-        <HomeProof />
-        <HomePractice d={d} />
-        <FounderNote />
-        <HomeAnalysis />
-        <HomePlan d={d} />
-        <HomeConvert />
-        <HomeStart d={d} />
-        <HomeValues />
-        <FaqTeaser items={HOME_FAQS} />
-        <HomeFinal d={d} />
-      </div>
+      <PageShell rail={RAIL}>
+        <ScrollProgress />
+        <HomeHeroImmersive freeHref={d.freeHref} guidancePrice={guideCall ? formatPaise(priceView(guideCall).payablePaise) : ""} />
+        <FactTicker />
+        <HomeJourney d={d} />
+        <HomeTry d={d} />
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-20 px-5 pb-6 pt-16 sm:gap-28 sm:pt-24">
+          <StatsBand live={liveMocks} />
+          <HomeProof />
+        </div>
+        <Kinetic />
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-24 px-5 pb-6 pt-14 sm:gap-32 sm:pt-20">
+          <HomePractice d={d} />
+          <HomeFounder />
+          <HomeAnalysis />
+          <HomePlan d={d} />
+        </div>
+        <div className="py-24 sm:py-32"><HomeStart d={d} /></div>
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-24 px-5 pb-16 sm:gap-32 sm:pb-24">
+          <HomeValues />
+          <HomeFaq items={HOME_FAQS} />
+          <HomeFinal d={d} />
+        </div>
+        <MobileDock href={d.freeHref} label="Take a free test mock" />
+      </PageShell>
     );
   }
   const [products, featured, policy, how, questions, mentors] = await Promise.all([getProducts(), getProduct(FEATURED_SLUG), getPolicy(), steps(), faqs(), getPublicMentors()]);
