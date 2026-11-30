@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { MAX_MESSAGE_LENGTH } from "@/lib/message-limits";
 import { sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
+import { alertOwner } from "@/server/owner-alerts";
 import type { Role } from "@/generated/prisma/client";
 
 export class MessageError extends Error {}
@@ -45,8 +46,15 @@ export async function sendMessage(sender: Sender, input: { body: string; toUserI
   const admins = await adminsFor(sender.isDemo);
   if (admins.length === 0) throw new MessageError("No one is available to receive messages right now. Please email us instead.");
   await db.message.create({ data: { fromUserId: sender.id, toUserId: admins[0].id, body } });
-  const who = sender.name?.replace(/\s*\(demo.*?\)/i, "") || "Someone";
-  await Promise.all(admins.map((a) => notify(a.id, { title: `New message from ${who}`, body: body.slice(0, 140), href: homeFor("ADMIN", sender.id) })));
+  const [person, recipient] = await Promise.all([db.user.findUnique({ where: { id: sender.id }, select: { email: true, phone: true, createdAt: true } }), db.user.findUnique({ where: { id: admins[0].id }, select: { isDemo: true } })]);
+  const who = sender.name?.replace(/\s*\(demo.*?\)/i, "") || person?.email.split("@")[0] || "Someone";
+  const href = homeFor("ADMIN", sender.id);
+  // In the app: a notification for each admin. By email: one message to the owner with the whole text and who it is from, not a 140-character snippet.
+  await Promise.all(admins.map((a) => db.notification.create({ data: { userId: a.id, title: `New message from ${who}`, body: body.slice(0, 140), href } }).catch((e) => console.error("notification failed", e))));
+  await alertOwner({
+    title: `New message from ${who}`, body: body.length > 1500 ? `${body.slice(0, 1500)}…` : body, href, isDemo: recipient?.isDemo, // a demo admin never emails the owner; the test student reaching the real admin does
+    details: [{ k: "From", v: who }, ...(person?.email ? [{ k: "Email", v: person.email }] : []), ...(person?.phone ? [{ k: "Phone", v: person.phone }] : []), ...(person ? [{ k: "Joined", v: person.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) }] : [])],
+  });
 }
 
 /** The whole conversation between one student/mentor and the team (any admin), oldest first. */
@@ -69,13 +77,13 @@ export async function getInbox(isDemo: boolean) {
     where: { OR: [{ from: { role: { not: "ADMIN" }, isDemo: demoFilter }, to: { role: "ADMIN" } }, { to: { role: { not: "ADMIN" }, isDemo: demoFilter }, from: { role: "ADMIN" } }] },
     orderBy: { createdAt: "desc" },
     take: 300,
-    select: { body: true, createdAt: true, from: { select: { id: true, name: true, role: true } }, to: { select: { id: true, name: true, role: true } } },
+    select: { body: true, createdAt: true, from: { select: { id: true, name: true, role: true, email: true } }, to: { select: { id: true, name: true, role: true, email: true } } },
   });
-  const seen = new Map<string, { userId: string; name: string; role: Role; lastBody: string; lastAt: Date; awaitingReply: boolean }>();
+  const seen = new Map<string, { userId: string; name: string; email: string; role: Role; lastBody: string; lastAt: Date; awaitingReply: boolean }>();
   for (const m of rows) {
     const other = m.from.role === "ADMIN" ? m.to : m.from;
     if (seen.has(other.id)) continue;
-    seen.set(other.id, { userId: other.id, name: other.name?.replace(/\s*\(demo.*?\)/i, "") || "Unnamed", role: other.role, lastBody: m.body, lastAt: m.createdAt, awaitingReply: m.from.role !== "ADMIN" });
+    seen.set(other.id, { userId: other.id, name: other.name?.replace(/\s*\(demo.*?\)/i, "") || other.email.split("@")[0], email: other.email, role: other.role, lastBody: m.body, lastAt: m.createdAt, awaitingReply: m.from.role !== "ADMIN" });
   }
   return [...seen.values()];
 }

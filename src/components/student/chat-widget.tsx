@@ -69,7 +69,7 @@ export function ChatWidget() {
           <header className="flex items-center justify-between gap-3 bg-night px-4 py-3 text-dark-text">
             <div>
               <p className="text-[14px] font-bold leading-tight">Chat with us</p>
-              <p className="mt-0.5 text-[11.5px] leading-tight text-dark-muted">Ask anything. We reply here and by email.</p>
+              <p className="mt-0.5 text-[11.5px] leading-tight text-dark-muted">Message us any time. We reply here and by email.</p>
             </div>
             <button type="button" onClick={() => toggle(false)} aria-label="Close chat" className="flex size-9 items-center justify-center rounded-lg hover:bg-white/10"><X className="size-5" aria-hidden /></button>
           </header>

@@ -9,6 +9,8 @@ import { ProfileDocumentsView } from "@/components/admin/profile-documents-view"
 import { RefundButton } from "@/components/admin/refund-form";
 import { CreditManager, ResetAttemptButton, type CreditTile } from "@/components/admin/student/controls";
 import { FeedbackCards, PctTrend, StudentHero, TABS, TabNav, type TabKey } from "@/components/admin/student/parts";
+import { ChatPanel } from "@/components/admin/chat-panel";
+import { JourneyStrip, StudentTimeline } from "@/components/admin/student/timeline";
 import { ActivityFeed } from "@/components/admin/viz/activity-feed";
 import { HBars } from "@/components/admin/viz/hbars";
 import { StatTile } from "@/components/admin/viz/stat-tile";
@@ -20,7 +22,9 @@ import { formatPaise } from "@/lib/money";
 import { studentCompleteness } from "@/lib/profile";
 import { getCreditSummary, getEnrollmentBreakdown } from "@/server/credits";
 import { requireAdmin } from "@/server/session";
+import { getThread } from "@/server/messages";
 import { loadStudentFeedback, loadStudentMocks } from "@/server/student-detail";
+import { KIND_LABEL, loadStudentTimeline, type TimelineKind } from "@/server/student-timeline";
 import type { ActivityItem } from "@/server/admin-metrics";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +44,7 @@ const CREDIT_KINDS = [
   { kind: "STRATEGY", label: "Strategy call (older kind)", tone: "teal" as const }, { kind: "GUIDANCE", label: "Guidance call (older kind)", tone: "teal" as const },
 ];
 
-export default async function StudentDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function StudentDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; kind?: string }> }) {
   await requireAdmin();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const tab: TabKey = TABS.find((t) => t.key === sp.tab)?.key ?? "overview";
@@ -67,6 +71,8 @@ export default async function StudentDetail({ params, searchParams }: { params: 
       <TabNav id={id} current={tab} />
 
       {tab === "overview" && mocks && <Overview />}
+      {tab === "timeline" && <TimelineTab />}
+      {tab === "chat" && <ChatTab />}
       {tab === "mocks" && mocks && <MocksTab />}
       {tab === "credits" && <CreditsTab />}
       {tab === "feedback" && <FeedbackTab />}
@@ -74,6 +80,23 @@ export default async function StudentDetail({ params, searchParams }: { params: 
       {tab === "payments" && <PaymentsTab />}
     </PortalPage>
   );
+
+  // ─────────── Timeline ───────────
+  async function TimelineTab() {
+    const kind = (Object.keys(KIND_LABEL) as TimelineKind[]).find((k) => k === sp.kind);
+    const events = await loadStudentTimeline(id, student!.email);
+    return <Panel title="Everything this student did, and everything we sent them" flush={false}><StudentTimeline id={id} events={events} kind={kind} now={now} /></Panel>;
+  }
+
+  // ─────────── Chat ───────────
+  async function ChatTab() {
+    const thread = await getThread(id);
+    return (
+      <section className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card" aria-label="Chat">
+        <ChatPanel key={id} toUserId={id} firstName={nm(student!.name).split(/\s+/)[0] || "there"} messages={thread.map((m) => ({ id: m.id, body: m.body, createdAt: m.createdAt.toISOString(), fromThem: m.mine }))} />
+      </section>
+    );
+  }
 
   // ─────────── Overview ───────────
   async function Overview() {
@@ -91,8 +114,15 @@ export default async function StudentDetail({ params, searchParams }: { params: 
       ...feedback.slice(0, 3).map((f) => ({ kind: "contact" as const, at: f.at, title: `Feedback from ${f.mentor}`, sub: `${f.kind} · ${f.overall.toFixed(1)}/10`, href: `/admin/students/${id}?tab=feedback` })),
       ...ledger.filter((l) => l.type === "ADJUST").map((l) => ({ kind: "refund" as const, at: l.createdAt.toISOString(), title: `${l.delta > 0 ? "Gave" : "Took"} ${Math.abs(l.delta)} ${CREDIT_LABEL[l.kind]}`, sub: l.reason ?? "Admin change", href: `/admin/students/${id}?tab=credits` })),
     ].filter((e) => e.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
+    const firstStart = m.rows.map((r) => r.startedAt).filter(Boolean).sort()[0];
+    const firstFinish = m.rows.map((r) => r.submittedAt).filter(Boolean).sort()[0];
+    const firstPaid = orders.filter((o) => ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(o.status)).map((o) => o.createdAt).sort((a, b) => a.getTime() - b.getTime())[0];
     return (
       <>
+        <JourneyStrip steps={[
+          { label: "Signed up", at: student!.createdAt }, { label: "Opened link", at: student!.emailVerified },
+          { label: "Started a mock", at: firstStart ? new Date(firstStart) : null }, { label: "Finished a mock", at: firstFinish ? new Date(firstFinish) : null }, { label: "Bought", at: firstPaid ?? null },
+        ]} />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <StatTile tone="indigo" label="Mocks finished" value={`${sm.finished} / ${m.rows.length}`} sub={m.rows.some((r) => r.state === "in-progress") ? "One is running now" : "Of the published mocks"} icon={<FileCheck2 />} />
           <StatTile tone="oxblood" label="Average score" value={sm.avgScore !== null ? `${sm.avgScore} / ${sm.avgMax}` : "—"} sub={sm.avgPct !== null ? `${sm.avgPct}% · best ${sm.bestScore}/${sm.bestMax} · latest ${sm.latestScore}/${sm.latestMax}` : "After the first mock"} icon={<Target />} series={sm.trend.map((t) => t.pct)} />

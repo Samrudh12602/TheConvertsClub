@@ -9,6 +9,8 @@ import type { FeedbackCard } from "@/server/student-detail";
 
 export const TABS = [
   { key: "overview", label: "Overview" },
+  { key: "timeline", label: "Timeline" },
+  { key: "chat", label: "Chat" },
   { key: "mocks", label: "Mocks" },
   { key: "credits", label: "Credits" },
   { key: "feedback", label: "Sessions & feedback" },

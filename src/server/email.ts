@@ -107,7 +107,8 @@ export async function sendEmail(a: SendArgs): Promise<{ status: "SENT" | "FAILED
     const text = await render(createElement(TransactionalEmail, props), { plainText: true });
     const rendered = { subject, html, text };
     const deliver = provider === "smtp" ? deliverSmtp : provider === "gmail" ? deliverGmail : deliverResend;
-    const id = await deliver(a.to, rendered, a.replyTo, a.attachments, a.ical);
+    // One quiet retry: a dropped connection to the mail server must not cost a student their login link.
+    const id = await deliver(a.to, rendered, a.replyTo, a.attachments, a.ical).catch(async () => { await new Promise((r) => setTimeout(r, 1200)); return deliver(a.to, rendered, a.replyTo, a.attachments, a.ical); });
     await log("SENT", { providerId: id });
     return { status: "SENT", id };
   } catch (e) {
