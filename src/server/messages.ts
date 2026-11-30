@@ -38,7 +38,9 @@ export async function sendMessage(sender: Sender, input: { body: string; toUserI
     // A student who has left the site would never see the reply, so email it too: at most one email per 20 minutes of conversation.
     if (to.role === "STUDENT" && !to.isDemo) {
       const emailed = await db.emailLog.findFirst({ where: { template: "team_reply", recipient: { equals: to.email, mode: "insensitive" }, createdAt: { gte: new Date(Date.now() - 20 * 60_000) } }, select: { id: true } });
-      if (!emailed) await sendEmail({ template: "team_reply", to: to.email, url: "/student?chat=1", details: [{ k: "Our reply", v: body.length > 300 ? `${body.slice(0, 300)}…` : body }] });
+      // "We replied to your message" is only true if they wrote first. When the team starts the chat, say so plainly.
+      const theyWroteFirst = (await db.message.count({ where: { fromUserId: to.id, toUserId: { in: (await adminsFor(false)).map((a) => a.id) } } })) > 0;
+      if (!emailed) await sendEmail({ template: theyWroteFirst ? "team_reply" : "team_message", to: to.email, url: "/student?chat=1", details: [{ k: theyWroteFirst ? "Our reply" : "Our message", v: body.length > 300 ? `${body.slice(0, 300)}…` : body }] });
     }
     return;
   }
