@@ -118,14 +118,32 @@ export async function loadAudience(db: Client) {
   };
 }
 
+/** A person's name, or the part of their email before the @ when they have not given one (new sign-ups only have an email). */
+const shortName = (name: string | null | undefined, email: string) => name?.replace(/\s*\(demo.*?\)/i, "").trim() || email.split("@")[0];
+const istClock = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
+
+export interface RunningMock { attemptId: string; userId: string; name: string; email: string; mock: string; startedAt: string; endsAt: string }
+
+/** Who is sitting a mock right now (with when they started and when their clock runs out), and who started one in the last day and let the time run out. */
+export async function loadRunningMocks(db: Client, now: Date): Promise<{ running: RunningMock[]; lapsed: RunningMock[] }> {
+  const pick = { id: true, startedAt: true, endsAt: true, user: { select: { id: true, name: true, email: true } }, mock: { select: { title: true } } } as const;
+  const [running, lapsed] = await Promise.all([
+    db.mockAttempt.findMany({ where: { status: "IN_PROGRESS", endsAt: { gt: now } }, orderBy: { endsAt: "asc" }, take: 40, select: pick }),
+    db.mockAttempt.findMany({ where: { status: "IN_PROGRESS", endsAt: { lte: now, gt: new Date(now.getTime() - 24 * 3_600_000) } }, orderBy: { endsAt: "desc" }, take: 20, select: pick }),
+  ]);
+  const shape = (a: (typeof running)[number]): RunningMock => ({ attemptId: a.id, userId: a.user.id, name: shortName(a.user.name, a.user.email), email: a.user.email, mock: a.mock.title, startedAt: a.startedAt.toISOString(), endsAt: a.endsAt.toISOString() });
+  return { running: running.map(shape), lapsed: lapsed.map(shape) };
+}
+
 export interface ActivityItem { kind: "order" | "signup" | "mock" | "mail" | "refund" | "contact"; at: string; title: string; sub: string; href: string }
 
 /** The newest things that happened on the site, mixed into one timeline. */
 export async function loadActivity(db: Client, take = 12): Promise<ActivityItem[]> {
-  const [orders, users, attempts, mails, refunds, contacts] = await Promise.all([
+  const [orders, users, attempts, started, mails, refunds, contacts] = await Promise.all([
     db.order.findMany({ where: { status: { in: [...REVENUE] } }, orderBy: { createdAt: "desc" }, take: 6, select: { guestName: true, amountPaise: true, createdAt: true, product: { select: { name: true } } } }),
-    db.user.findMany({ where: { role: "STUDENT" }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, createdAt: true } }),
-    db.mockAttempt.findMany({ where: { status: "SUBMITTED" }, orderBy: { submittedAt: "desc" }, take: 6, select: { submittedAt: true, score: true, user: { select: { name: true } }, mock: { select: { title: true } } } }),
+    db.user.findMany({ where: { role: "STUDENT" }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, createdAt: true } }),
+    db.mockAttempt.findMany({ where: { status: "SUBMITTED" }, orderBy: { submittedAt: "desc" }, take: 6, select: { userId: true, submittedAt: true, score: true, user: { select: { name: true, email: true } }, mock: { select: { title: true } } } }),
+    db.mockAttempt.findMany({ orderBy: { startedAt: "desc" }, take: 8, select: { userId: true, status: true, startedAt: true, endsAt: true, user: { select: { name: true, email: true } }, mock: { select: { title: true } } } }),
     db.sentMail.findMany({ where: { status: "SENT" }, orderBy: { createdAt: "desc" }, take: 4, select: { createdAt: true, subject: true, toAddress: true } }),
     db.refund.findMany({ orderBy: { createdAt: "desc" }, take: 3, select: { amountPaise: true, createdAt: true } }),
     db.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, name: true, topic: true } }),
@@ -133,8 +151,13 @@ export async function loadActivity(db: Client, take = 12): Promise<ActivityItem[
   const inr = (p: number) => `₹${Math.round(p / 100).toLocaleString("en-IN")}`;
   const items: ActivityItem[] = [
     ...orders.map((o) => ({ kind: "order" as const, at: o.createdAt.toISOString(), title: `${o.guestName} bought ${o.product.name}`, sub: inr(o.amountPaise), href: "/admin/finance" })),
-    ...users.map((u) => ({ kind: "signup" as const, at: u.createdAt.toISOString(), title: `${u.name ?? "A student"} joined`, sub: "New student", href: `/admin/students/${u.id}` })),
-    ...attempts.filter((a) => a.submittedAt).map((a) => ({ kind: "mock" as const, at: (a.submittedAt as Date).toISOString(), title: `${a.user.name ?? "A student"} finished ${a.mock.title}`, sub: a.score !== null ? `Scored ${a.score.toFixed(1)}` : "Submitted", href: "/admin/mocks" })),
+    ...users.map((u) => ({ kind: "signup" as const, at: u.createdAt.toISOString(), title: `${shortName(u.name, u.email)} joined`, sub: u.name ? u.email : "New student", href: `/admin/students/${u.id}` })),
+    ...attempts.filter((a) => a.submittedAt).map((a) => ({ kind: "mock" as const, at: (a.submittedAt as Date).toISOString(), title: `${shortName(a.user.name, a.user.email)} finished ${a.mock.title}`, sub: a.score !== null ? `Scored ${a.score.toFixed(1)}` : "Submitted", href: `/admin/students/${a.userId}?tab=timeline` })),
+    ...started.map((a) => ({
+      kind: "mock" as const, at: a.startedAt.toISOString(), title: `${shortName(a.user.name, a.user.email)} started ${a.mock.title}`,
+      sub: a.status === "IN_PROGRESS" ? (a.endsAt.getTime() > Date.now() ? `Running now, ends ${istClock(a.endsAt)}` : `Time ran out at ${istClock(a.endsAt)}, not submitted`) : `Ended ${istClock(a.endsAt)}`,
+      href: `/admin/students/${a.userId}?tab=timeline`,
+    })),
     ...mails.map((m) => ({ kind: "mail" as const, at: m.createdAt.toISOString(), title: `Email sent: ${m.subject}`, sub: `to ${m.toAddress}`, href: "/admin/mailbox?tab=log" })),
     ...contacts.map((c) => ({ kind: "contact" as const, at: c.createdAt.toISOString(), title: `Message from ${c.name}`, sub: `Contact page · ${c.topic}`, href: "/admin/inbox" })),
     ...refunds.map((r) => ({ kind: "refund" as const, at: r.createdAt.toISOString(), title: "Refund issued", sub: inr(r.amountPaise), href: "/admin/finance" })),

@@ -6,7 +6,7 @@ import { Avatar, Empty, StatusPill } from "@/components/portal/ui";
 import { ExportLinks } from "@/components/admin/reassign-all";
 import { StatTile } from "@/components/admin/viz/stat-tile";
 import { nowMs } from "@/lib/datetime";
-import { fmtWhen, relative } from "@/lib/format";
+import { fmtTime, fmtWhen, relative } from "@/lib/format";
 import { compactInr } from "@/lib/metrics";
 import { STAGE_LABEL, journeyStage, journeySteps } from "@/lib/student-journey";
 import { adminDb } from "@/server/demo";
@@ -54,18 +54,20 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     db.product.findMany({ where: { enrollments: { some: {} } }, select: { slug: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const ids = students.map((s) => s.id);
-  const [attempts, finished, credits, paid, signups, chat] = await Promise.all([
+  const [attempts, finished, credits, paid, signups, chat, live] = await Promise.all([
     db.mockAttempt.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _count: { _all: true }, _max: { startedAt: true } }),
     db.mockAttempt.groupBy({ by: ["userId"], where: { userId: { in: ids }, status: "SUBMITTED" }, _count: { _all: true }, _avg: { score: true }, _max: { submittedAt: true } }),
     db.creditLedger.groupBy({ by: ["userId"], where: { userId: { in: ids }, kind: { in: ["SNAP_MOCK", "SNAP_TEST_MOCK", "CAT_MOCK", "XAT_MOCK"] } }, _sum: { delta: true } }),
     db.order.groupBy({ by: ["userId"], where: { userId: { in: ids }, status: { in: ["PAID", "PARTIALLY_REFUNDED"] } }, _sum: { amountPaise: true } }),
     db.auditLog.findMany({ where: { action: "auth.signup", entityId: { in: ids } }, select: { entityId: true, after: true } }),
     db.message.findMany({ where: { OR: [{ fromUserId: { in: ids } }, { toUserId: { in: ids } }] }, orderBy: { createdAt: "desc" }, take: 1500, select: { fromUserId: true, toUserId: true, createdAt: true } }),
+    db.mockAttempt.findMany({ where: { userId: { in: ids }, status: "IN_PROGRESS", endsAt: { gt: new Date() } }, orderBy: { endsAt: "asc" }, select: { userId: true, startedAt: true, endsAt: true, mock: { select: { title: true } } } }),
   ]);
   const by = <T extends { userId: string | null }>(rows: T[]) => new Map(rows.map((r) => [r.userId, r]));
   const A = by(attempts), F = by(finished), C = by(credits), P = by(paid);
   const src = new Map(signups.map((a) => [a.entityId, (a.after ?? {}) as { campaign?: string; source?: string; exam?: string | null; fbclid?: boolean }]));
   // Per student: when they last wrote or were written to, and whether the last word was theirs (so it waits for your reply).
+  const liveNow = new Map(live.map((a) => [a.userId, a]));
   const lastChat = new Map<string, { at: Date; theirs: boolean }>();
   const idSet = new Set(ids);
   for (const m of chat) {
@@ -85,7 +87,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     return {
       s, started, finished: finishedN, avg: fin?._avg.score ?? null, credits: C.get(s.id)?._sum.delta ?? 0, paid: paidPaise,
       openedLink, stage, steps: journeySteps({ openedLink, startedMock: started > 0, finishedMock: finishedN > 0, bought: paidPaise > 0 }),
-      lastActive, waiting: Boolean(lastChat.get(s.id)?.theirs), from: src.get(s.id),
+      lastActive, waiting: Boolean(lastChat.get(s.id)?.theirs), from: src.get(s.id), live: liveNow.get(s.id),
     };
   });
   type Row = (typeof rows)[number];
@@ -161,6 +163,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   <span className="min-w-0">
                     <span className="flex gap-1" aria-hidden>{r.steps.map((st) => <span key={st.key} title={st.label} className={clsx("h-1.5 flex-1 rounded-full", st.done ? "bg-teal" : "bg-line")} />)}</span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1"><StatusPill tone={stage.tone}>{stage.label}</StatusPill>{r.waiting && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-oxblood"><MessageCircle className="size-3.5" aria-hidden />Awaiting your reply</span>}</span>
+                    {r.live && <span className="mt-1.5 block rounded-lg bg-gold-tint px-2.5 py-1.5 text-[11.5px] font-semibold leading-[1.4] text-gold-deep">Taking {r.live.mock.title} now · started {fmtTime(r.live.startedAt)} · ends {fmtTime(r.live.endsAt)} IST</span>}
                     <span className="mt-1 block text-[11.5px] leading-[1.45] text-ink-muted">Signed up {fmtWhen(s.createdAt)}{r.lastActive ? ` · active ${relative(r.lastActive)}` : " · no activity yet"}</span>
                   </span>
                   <span className="min-w-0">

@@ -41,7 +41,8 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
     start(async () => {
       const r = await quickStartAction({ email, exam: pick, website, src });
       if (!r.ok) { setError(r.error); return; }
-      if (r.created) { pixel("Lead", { content_name: `Free mock: ${pick}` }); pixel("CompleteRegistration", { content_name: "Student sign-up", status: true }); }
+      // The same event ids the server sends to Meta, so a sign-up the browser and the server both report is counted once.
+      if (r.created) { pixel("Lead", { content_name: `Free mock: ${pick}` }, r.eventId ? `lead_${r.eventId}` : undefined); pixel("CompleteRegistration", { content_name: "Student sign-up", status: true }, r.eventId ? `reg_${r.eventId}` : undefined); }
       setPermanent(r.permanent);
       setWait(30);
       setSent(true);

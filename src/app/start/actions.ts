@@ -1,12 +1,14 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { CAT_ON } from "@/lib/cat";
 import { isDisposableEmail, suggestEmailFix } from "@/lib/email-check";
 import { REQUIRED_DOCS } from "@/lib/legal";
 import { audit } from "@/server/audit";
+import { sendMetaEvent } from "@/server/meta-capi";
 import { sendEmail } from "@/server/email";
 import { createLoginLink, isPendingFirstLogin } from "@/server/magic-link";
 import { recordAcceptance, requestMeta } from "@/server/legal-acceptance";
@@ -22,7 +24,8 @@ const schema = z.object({
 });
 
 /** `permanent`: the emailed link never expires (a first-time sign-up that has not logged in yet). Otherwise it expires in 24 hours. */
-export type QuickStartResult = { ok: true; created: boolean; permanent: boolean } | { ok: false; error: string };
+/** `eventId` (a new sign-up only): the id the browser Pixel must reuse for its Lead and CompleteRegistration events, so Meta counts the browser and server copies once. */
+export type QuickStartResult = { ok: true; created: boolean; permanent: boolean; eventId?: string } | { ok: false; error: string };
 
 const EXAMS: Record<string, string[]> = { SNAP: ["SNAP"], CAT: ["CAT"], XAT: ["XAT"], ALL: CAT_ON ? ["SNAP", "CAT", "XAT"] : ["SNAP", "XAT"], "": [] };
 
@@ -48,6 +51,7 @@ export async function quickStartAction(input: { email: string; exam: string; web
     if (!byIp.ok || !byEmail.ok) return { ok: false, error: "Too many attempts. Wait a little and try again." };
 
     let created = false;
+    let newEventId: string | undefined;
     const existing = await db.user.findUnique({ where: { email }, select: { id: true, mustChangePassword: true, passwordHash: true } });
     if (!existing) {
       // mustChangePassword: after their first login (the link below) they are asked to choose a password before anything else opens.
@@ -59,13 +63,21 @@ export async function quickStartAction(input: { email: string; exam: string; web
       const from = src?.campaign || src?.source || (src?.fbclid ? "a Meta ad" : "");
       await alertOwner({ title: `New student signed up: ${email}`, body: `${email} joined from the /start page${exam ? ` (${exam})` : ""}${from ? `, from ${from}` : ""} with just an email address.`, href: `/admin/students/${user.id}` });
       created = true;
+      // Tell Meta from the server too: the browser Pixel misses people with ad blockers, privacy settings or a closed tab.
+      const [jar, h] = [await cookies(), await headers()];
+      const base = { eventId: user.id, email, externalId: user.id, ip: ip === "unknown" ? undefined : ip, userAgent: h.get("user-agent") ?? undefined, fbp: jar.get("_fbp")?.value, fbc: jar.get("_fbc")?.value, sourceUrl: h.get("referer") ?? undefined };
+      newEventId = user.id;
+      after(async () => {
+        await sendMetaEvent({ ...base, name: "Lead", eventId: `lead_${user.id}`, custom: { content_name: `Free mock: ${exam || "ALL"}` } });
+        await sendMetaEvent({ ...base, name: "CompleteRegistration", eventId: `reg_${user.id}`, custom: { content_name: "Student sign-up", status: true } });
+      });
     }
     // A new sign-up (or one that has not logged in yet) gets the never-expiring link, which asks for a password first. Anyone who already
     // has a login gets the ordinary 24-hour login email. The dashboard sends a first-time student to the profile setup once.
     const permanent = created || isPendingFirstLogin(existing);
     const r = await sendEmail({ template: permanent ? "quickstart_link" : "magic_link", to: email, url: await createLoginLink(email, "/student") });
     if (r.status === "FAILED") return { ok: false, error: "We couldn't send the email just now. Please try again in a minute." };
-    return { ok: true, created, permanent };
+    return { ok: true, created, permanent, eventId: newEventId };
   } catch (e) {
     console.error("quickStart", e);
     return { ok: false, error: "Something went wrong. Please try again." };

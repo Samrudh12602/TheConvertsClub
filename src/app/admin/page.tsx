@@ -20,7 +20,8 @@ import { GATEWAY_EFFECTIVE_PERCENT, gatewayFeeNotice } from "@/lib/gateway-fee";
 import { fmtTime } from "@/lib/format";
 import { SESSION_STATUS, sessionTitle } from "@/lib/labels";
 import { compactInr, greeting } from "@/lib/metrics";
-import { loadActivity, loadEarlyBird, loadContactMessages, loadFunnel, loadGuidanceRequests, loadLaunchChecklist, loadMoney, loadMockBoard, loadTrends } from "@/server/admin-metrics";
+import { RunningMocks } from "@/components/admin/running-mocks";
+import { loadActivity, loadRunningMocks, loadEarlyBird, loadContactMessages, loadFunnel, loadGuidanceRequests, loadLaunchChecklist, loadMoney, loadMockBoard, loadTrends } from "@/server/admin-metrics";
 import { overdueFeedback } from "@/server/reminders";
 import { requireAdmin } from "@/server/session";
 import { nowMs } from "@/lib/datetime";
@@ -47,8 +48,8 @@ export default async function AdminDashboard() {
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
   const weekAhead = new Date(now.getTime() + 7 * 86_400_000);
 
-  const [t, funnel, board, activity, early, money, demoOn, calls, contacts] = await Promise.all([
-    loadTrends(db, DAYS, now), loadFunnel(db), loadMockBoard(db), loadActivity(db, 12), loadEarlyBird(), loadMoney(db, now), demoEnabled(), loadGuidanceRequests(db, rawDb, PERSONA_EMAIL), loadContactMessages(db),
+  const [t, funnel, board, activity, early, money, demoOn, calls, contacts, running] = await Promise.all([
+    loadTrends(db, DAYS, now), loadFunnel(db), loadMockBoard(db), loadActivity(db, 12), loadEarlyBird(), loadMoney(db, now), demoEnabled(), loadGuidanceRequests(db, rawDb, PERSONA_EMAIL), loadContactMessages(db), loadRunningMocks(db, now),
   ]);
   const checklist = await loadLaunchChecklist(db, { googleOn: googleEnabled(), emailOn: emailConfigured(), demoOn });
   const fee = gatewayFeeNotice(now);
@@ -122,6 +123,8 @@ export default async function AdminDashboard() {
           <div className="min-w-0 lg:self-center"><HeroSpark data={t.revenue.series} labels={t.labels} /></div>
         </div>
       </section>
+
+      <RunningMocks running={running.running} lapsed={running.lapsed} now={now} />
 
       <ContactMessages rows={contacts.map((c) => ({ ...c, when: ago(c.createdAt, now) }))} />
       <GuidanceRequests rows={calls.map((c) => ({ key: c.key, userId: c.userId, kind: c.kind, name: c.name, email: c.email, phone: c.phone, product: c.product, schedule: c.schedule, when: ago(c.paidAt, now) }))} />
