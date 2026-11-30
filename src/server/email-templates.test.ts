@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TEMPLATES, fill } from "./email-templates";
 
-const SALES = ["quickstart_link", "free_mock_start", "free_mock_start_2", "free_mock_unfinished", "free_mock_pack", "free_mock_pack_2", "crosssell_xat", "abandoned_checkout"] as const;
+const SALES = ["quickstart_link", "free_mock_start", "free_mock_start_2", "free_mock_unfinished", "free_mock_pack", "free_mock_pack_2", "crosssell_xat", "abandoned_checkout", "team_reply"] as const;
 const VARS = { name: "Asha", exam: "SNAP", product: "SNAP Mocks" };
 
 describe("sales and follow-up emails", () => {

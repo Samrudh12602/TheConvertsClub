@@ -9,6 +9,7 @@ import { studentPortal } from "@/lib/portal-nav";
 import { getCreditSummary } from "@/server/credits";
 import { inStudentMode, requireStudent } from "@/server/session";
 import { StudentModeBar } from "@/components/portal/student-mode-bar";
+import { ChatWidget } from "@/components/student/chat-widget";
 import { NEW_STUDENT_NAV, lockedKeyFor, studentStage } from "@/server/student-kind";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { GUIDANCE_SLUGS } from "@/lib/guidance";
@@ -63,6 +64,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
     >
       {preview && <StudentModeBar stage={stage} />}
       {children}
+      <ChatWidget />
     </PortalFrame>
   );
 }

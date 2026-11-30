@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { MAX_MESSAGE_LENGTH } from "@/lib/message-limits";
+import { sendEmail } from "@/server/email";
 import { notify } from "@/server/notify";
 import type { Role } from "@/generated/prisma/client";
 
@@ -25,10 +26,15 @@ export async function sendMessage(sender: Sender, input: { body: string; toUserI
 
   if (sender.role === "ADMIN") {
     if (!input.toUserId) throw new MessageError("Choose who to message.");
-    const to = await db.user.findUnique({ where: { id: input.toUserId }, select: { id: true, role: true, status: true, deletedAt: true } });
+    const to = await db.user.findUnique({ where: { id: input.toUserId }, select: { id: true, role: true, status: true, deletedAt: true, email: true, isDemo: true } });
     if (!to || to.deletedAt || to.status !== "ACTIVE" || to.role === "ADMIN") throw new MessageError("That person can't be messaged.");
     await db.message.create({ data: { fromUserId: sender.id, toUserId: to.id, body } });
     await notify(to.id, { title: "New message from The Converts Club", body: body.slice(0, 140), href: homeFor(to.role, to.id) });
+    // A student who has left the site would never see the reply, so email it too: at most one email per 20 minutes of conversation.
+    if (to.role === "STUDENT" && !to.isDemo) {
+      const emailed = await db.emailLog.findFirst({ where: { template: "team_reply", recipient: { equals: to.email, mode: "insensitive" }, createdAt: { gte: new Date(Date.now() - 20 * 60_000) } }, select: { id: true } });
+      if (!emailed) await sendEmail({ template: "team_reply", to: to.email, url: "/student?chat=1", details: [{ k: "Our reply", v: body.length > 300 ? `${body.slice(0, 300)}…` : body }] });
+    }
     return;
   }
 
