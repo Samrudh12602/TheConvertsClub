@@ -8,8 +8,8 @@ import { PhoneCall } from "lucide-react";
 export function ReviewCallCard({ price, minutes, mockTitle, open }: { price: string; minutes: number; mockTitle: string; open: boolean }) {
   return (
     <section aria-label="Review this mock on a call" className="relative overflow-hidden rounded-2xl border border-gold-line bg-gradient-to-br from-gold-tint via-white to-white p-5 shadow-card sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3.5 sm:flex-1">
           <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-gold text-white shadow-glow"><PhoneCall className="size-5" aria-hidden /></span>
           <div className="min-w-0">
             <h2 className="font-display text-[18px] font-bold leading-tight text-ink">{open ? "Your review call is paid for. Pick your time" : "Go through this mock on a call"}</h2>
@@ -20,7 +20,7 @@ export function ReviewCallCard({ price, minutes, mockTitle, open }: { price: str
             </p>
           </div>
         </div>
-        <Link href={open ? "/student/guidance" : "/checkout?product=review-call"} data-track="review_call_cta" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-6 text-[14px] font-semibold text-white no-underline shadow-glow hover:brightness-110 hover:no-underline">
+        <Link href={open ? "/student/guidance" : "/checkout?product=review-call"} data-track="review_call_cta" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-6 sm:w-auto sm:flex-none text-[14px] font-semibold text-white no-underline shadow-glow hover:brightness-110 hover:no-underline">
           {open ? "Pick my time" : `Book a ${minutes}-min call · ${price}`}
         </Link>
       </div>
