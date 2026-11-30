@@ -10,7 +10,11 @@ type Sender = { id: string; name: string | null; role: Role; isDemo: boolean };
 
 /** Demo accounts only ever talk to demo admins and real accounts to real admins, so test chatter never reaches the real inbox. */
 export async function adminsFor(isDemo: boolean) {
-  return db.user.findMany({ where: { role: "ADMIN", isDemo, status: "ACTIVE", deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  const find = (demo: boolean) => db.user.findMany({ where: { role: "ADMIN", isDemo: demo, status: "ACTIVE", deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  const own = await find(isDemo);
+  // Only the real admin exists (the usual case) and the owner is trying the portal as the test student (Student mode): the message goes to them
+  // rather than hitting a dead end. A real account is never sent to a demo admin.
+  return own.length === 0 && isDemo ? find(false) : own;
 }
 
 const homeFor = (role: Role, id: string) => (role === "STUDENT" ? "/student/messages" : role === "MENTOR" ? "/mentor/messages" : `/admin/messages?u=${id}`);
@@ -58,8 +62,11 @@ export async function getThread(userId: string) {
 
 /** Admin inbox: one row per student/mentor, newest activity first, flagged when the last word was theirs. */
 export async function getInbox(isDemo: boolean) {
+  // With no demo admin to receive them, the test student's messages come to the real admin (see adminsFor), so the real inbox lists them too.
+  const withTest = !isDemo && (await db.user.count({ where: { role: "ADMIN", isDemo: true, status: "ACTIVE", deletedAt: null } })) === 0;
+  const demoFilter = withTest ? undefined : isDemo; // undefined = real and test accounts alike
   const rows = await db.message.findMany({
-    where: { OR: [{ from: { role: { not: "ADMIN" }, isDemo }, to: { role: "ADMIN" } }, { to: { role: { not: "ADMIN" }, isDemo }, from: { role: "ADMIN" } }] },
+    where: { OR: [{ from: { role: { not: "ADMIN" }, isDemo: demoFilter }, to: { role: "ADMIN" } }, { to: { role: { not: "ADMIN" }, isDemo: demoFilter }, from: { role: "ADMIN" } }] },
     orderBy: { createdAt: "desc" },
     take: 300,
     select: { body: true, createdAt: true, from: { select: { id: true, name: true, role: true } }, to: { select: { id: true, name: true, role: true } } },
