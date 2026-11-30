@@ -61,11 +61,10 @@ export async function faqs() {
 }
 
 export const mentorPerks = async () => {
-  const p = await getPolicy();
   return [
     { title: "Paid per session", body: "Rates are fixed and visible in your portal. Pay accrues the moment you submit feedback, not when the student pays." },
     { title: "Your hours", body: "Publish the hours you're free. Nothing is assigned outside them. Pause any time." },
-    { title: "Referral bonus", body: `Every ${p.referralBonusEvery} students who join with your code earn you ${p.referralBonusPercent}% of the fees they paid, on top of your per-session pay.` },
+    { title: "Referral bonus", body: "Students who join with your code earn you a bonus on top of your per-session pay. The terms are in your Mentor Agreement." },
   ];
 };
 

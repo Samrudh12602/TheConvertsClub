@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { ApplyForm } from "@/components/site/apply-form";
-import { FxIconView, RotatingWords, ScrollProgress, ScrollTimeline, Spot, Stat } from "@/components/site/fx";
+import { FxIconView, RotatingWords, ScrollProgress, ScrollTimeline, Spot } from "@/components/site/fx";
 import { HoursPicker } from "@/components/site/hours-picker";
 import { Reveal } from "@/components/ui/motion";
-import { getPolicy } from "@/lib/settings-db";
 
 export const metadata: Metadata = {
   title: "Become a mentor",
@@ -19,7 +18,6 @@ const STEPS = [
 ] as const;
 
 export default async function BecomeAMentorPage() {
-  const p = await getPolicy();
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-12 px-5 pb-6 pt-5 sm:gap-16">
       <ScrollProgress />
@@ -67,10 +65,7 @@ export default async function BecomeAMentorPage() {
           <Spot className="h-full rounded-3xl border border-gold-line bg-gradient-to-br from-gold-tint via-white to-white p-6 shadow-card">
             <span className="flex size-12 items-center justify-center rounded-2xl bg-gold text-white shadow-glow"><FxIconView name="mentor" className="size-5" /></span>
             <h2 className="mt-4 font-display text-[20px] font-bold leading-tight text-ink">Referral bonus</h2>
-            <div className="mt-2 grid grid-cols-2 gap-3 text-ink">
-              <Stat value={p.referralBonusEvery} label="students who join with your code" />
-              <Stat value={p.referralBonusPercent} suffix="%" label="of the fees they paid, on top of your pay" />
-            </div>
+            <p className="mt-2 text-[13.5px] leading-[1.7] text-ink-muted">Students who join with your code earn you a bonus on top of your per-session pay. The terms are in your Mentor Agreement.</p>
           </Spot>
         </Reveal>
       </section>

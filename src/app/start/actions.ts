@@ -75,7 +75,7 @@ export async function quickStartAction(input: { email: string; exam: string; web
     // A new sign-up (or one that has not logged in yet) gets the never-expiring link, which asks for a password first. Anyone who already
     // has a login gets the ordinary 24-hour login email. The dashboard sends a first-time student to the profile setup once.
     const permanent = created || isPendingFirstLogin(existing);
-    const r = await sendEmail({ template: permanent ? "quickstart_link" : "magic_link", to: email, url: await createLoginLink(email, "/student") });
+    const r = await sendEmail({ template: permanent ? "quickstart_link" : "magic_link", to: email, url: await createLoginLink(email, "/student"), retry: true });
     if (r.status === "FAILED") return { ok: false, error: "We couldn't send the email just now. Please try again in a minute." };
     return { ok: true, created, permanent, eventId: newEventId };
   } catch (e) {

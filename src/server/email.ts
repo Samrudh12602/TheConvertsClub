@@ -39,6 +39,8 @@ export interface SendArgs {
   /** Where replies go. Defaults to the sending mailbox (Gmail) or EMAIL_REPLY_TO / the From address (Resend). */
   replyTo?: string;
   attachments?: EmailAttachment[];
+  /** Try once more if the first send fails. Only for emails a person is waiting on, never for ones sent inside another action. */
+  retry?: boolean;
   /** A calendar invitation, sent as the email's calendar part so the mail app offers (or makes) the event. */
   ical?: { method: "REQUEST" | "CANCEL"; content: string };
 }
@@ -107,8 +109,10 @@ export async function sendEmail(a: SendArgs): Promise<{ status: "SENT" | "FAILED
     const text = await render(createElement(TransactionalEmail, props), { plainText: true });
     const rendered = { subject, html, text };
     const deliver = provider === "smtp" ? deliverSmtp : provider === "gmail" ? deliverGmail : deliverResend;
-    // One quiet retry: a dropped connection to the mail server must not cost a student their login link.
-    const id = await deliver(a.to, rendered, a.replyTo, a.attachments, a.ical).catch(async () => { await new Promise((r) => setTimeout(r, 1200)); return deliver(a.to, rendered, a.replyTo, a.attachments, a.ical); });
+    // Only when the caller asks (the sign-up login link): one quiet retry, so a dropped connection to the mail server cannot cost a student their
+    // link. Everything else sends once, exactly as before, so no other request (a mock being submitted, a payment) is ever made to wait longer.
+    const send = () => deliver(a.to, rendered, a.replyTo, a.attachments, a.ical);
+    const id = a.retry ? await send().catch(async () => { await new Promise((r) => setTimeout(r, 1200)); return send(); }) : await send();
     await log("SENT", { providerId: id });
     return { status: "SENT", id };
   } catch (e) {
