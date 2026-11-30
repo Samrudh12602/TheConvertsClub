@@ -1,17 +1,19 @@
 import type { GuidanceBookingStatus } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { GUIDANCE_SLUGS } from "@/lib/guidance";
+import { GUIDANCE_SLUGS, REVIEW_CALL_SLUG } from "@/lib/guidance";
 import { isValidSlot, slotFull, withinWindow } from "@/lib/guidance-slots";
 import { getSettings } from "@/lib/settings-db";
 import { sendEmail, adminInbox } from "@/server/email";
 import { notify } from "@/server/notify";
 import { addToOwnerCalendar } from "@/server/owner-alerts";
+import { reviewContext } from "@/server/review-call";
 
 export class GuidanceError extends Error {}
 
 const KIND_FOR_SLUG: Record<string, { kind: "TRIAL_GUIDANCE" | "STRATEGY_DIRECT"; minutes: number }> = {
   "guidance-call": { kind: "TRIAL_GUIDANCE", minutes: 30 },
   "strategy-call": { kind: "STRATEGY_DIRECT", minutes: 45 },
+  [REVIEW_CALL_SLUG]: { kind: "TRIAL_GUIDANCE", minutes: 15 },
 };
 
 export interface GuidanceCall {
@@ -51,7 +53,7 @@ export async function listGuidanceCalls(userId: string): Promise<GuidanceCall[]>
 }
 
 async function ownOrder(userId: string, orderId: string) {
-  const order = await db.order.findUnique({ where: { id: orderId }, select: { id: true, userId: true, status: true, guestName: true, product: { select: { name: true, slug: true } } } });
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { id: true, userId: true, status: true, guestName: true, createdAt: true, product: { select: { name: true, slug: true } } } });
   if (!order || order.userId !== userId || !KIND_FOR_SLUG[order.product.slug] || !["PAID", "PARTIALLY_REFUNDED"].includes(order.status)) throw new GuidanceError("We couldn't find that call.");
   const existing = await db.guidanceBooking.findUnique({ where: { orderId } });
   if (existing && (existing.status === "DONE" || existing.status === "CANCELLED")) throw new GuidanceError("That call is already finished.");
@@ -76,18 +78,20 @@ async function tellAdmins(title: string, href: string) {
 
 /** The student chose their two windows. Replaces an earlier choice. */
 export async function submitSlots(userId: string, orderId: string, raw: unknown, now = new Date()) {
-  const { order, meta } = await ownOrder(userId, orderId);
+  const { order, existing, meta } = await ownOrder(userId, orderId);
   const slots = parseSlots(raw, now, 2, 2);
+  // A review call is about one mock: say which, so the owner sees it with the times (the student's own words are never overwritten).
+  const about = order.product.slug === REVIEW_CALL_SLUG && !existing?.studentNote ? await reviewContext(userId, order.createdAt) : null;
   await db.guidanceBooking.upsert({
     where: { orderId },
-    create: { orderId, userId, kind: meta.kind, durationMin: meta.minutes, status: "SLOTS_SENT", proposedSlots: slots.map((s) => s.toISOString()) },
-    update: { status: "SLOTS_SENT", proposedSlots: slots.map((s) => s.toISOString()), scheduledAt: null, confirmedAt: null },
+    create: { orderId, userId, kind: meta.kind, durationMin: meta.minutes, status: "SLOTS_SENT", proposedSlots: slots.map((s) => s.toISOString()), ...(about ? { studentNote: about } : {}) },
+    update: { status: "SLOTS_SENT", proposedSlots: slots.map((s) => s.toISOString()), scheduledAt: null, confirmedAt: null, ...(about ? { studentNote: about } : {}) },
   });
   const list = slots.map(slotFull).join("  and  ");
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, isDemo: true } });
   if (user) await sendEmail({ template: "guidance_slots_received", to: user.email, url: "/student/guidance", vars: { package: order.product.name, slots: list } });
   const inbox = adminInbox();
-  if (inbox && !user?.isDemo) await sendEmail({ template: "guidance_slots_admin", to: inbox, url: "/admin/inbox", vars: { student: names(order), product: order.product.name, slots: list } });
+  if (inbox && !user?.isDemo) await sendEmail({ template: "guidance_slots_admin", to: inbox, url: "/admin/inbox", vars: { student: names(order), product: order.product.name, slots: list }, details: [{ k: "Call", v: `${meta.minutes} minutes` }, ...((about ?? existing?.studentNote) ? [{ k: "About", v: (about ?? existing?.studentNote) as string }] : [])] });
   await tellAdmins(`${names(order)} chose times for their ${order.product.name}`, "/admin/inbox");
 }
 

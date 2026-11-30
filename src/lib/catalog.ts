@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { REVIEW_CALL_SLUG } from "@/lib/guidance";
 import type { CatalogProduct } from "@/lib/pricing";
 import { unstable_cache } from "next/cache";
 
@@ -79,5 +80,6 @@ export async function getSingles(): Promise<CatalogProduct[]> {
   });
   const all = await getProducts();
   // The public Packages page: enrolled-only products (Additional PI, the Panel PI upgrade) are for the student portal only.
-  return rows.map((r) => all.find((p) => p.slug === r.slug)).filter((p): p is CatalogProduct => Boolean(p) && !p!.enrolledOnly);
+  // The review call is offered only on a mock's result page, never listed here.
+  return rows.map((r) => all.find((p) => p.slug === r.slug)).filter((p): p is CatalogProduct => Boolean(p) && !p!.enrolledOnly && p!.slug !== REVIEW_CALL_SLUG);
 }

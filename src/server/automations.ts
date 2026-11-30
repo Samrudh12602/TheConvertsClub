@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { CAT_ON, XAT_ADDON_SLUG } from "@/lib/cat";
+import { CAT_ON, XAT_ADDON_SLUG, isCatProduct } from "@/lib/cat";
 import { getSettings } from "@/lib/settings-db";
 import { getProducts } from "@/lib/catalog";
 import { appUrl } from "@/lib/env";
@@ -12,6 +12,7 @@ import { createLoginLink } from "@/server/magic-link";
 import { ensureMeetingUrl } from "@/server/meeting";
 import { notify } from "@/server/notify";
 import { FOLLOW_UP as FU } from "@/server/follow-up-plan";
+import { followUpsEnabled } from "@/server/follow-up-switch";
 import { holdingsFor, xatOfferSlugs } from "@/server/snap-offers";
 import { HOUR } from "@/server/scheduling";
 
@@ -158,6 +159,56 @@ export async function trialFollowUps(now = new Date()) {
   return out;
 }
 
+/* ------------------------------------------------ free mock pitch */
+
+/** Every mock pack on sale, with the exam they just did listed first. Pure, for tests. */
+export function orderPacks<T extends { slug: string }>(packs: T[], exam: string): T[] {
+  const key = exam.toLowerCase();
+  return [...packs].sort((a, b) => Number(b.slug.includes(key)) - Number(a.slug.includes(key)));
+}
+
+/** The mock packs on sale right now (nothing switched off in Admin > Products), as email rows: name, price and any launch-price seats left. */
+export function packRows(products: Awaited<ReturnType<typeof getProducts>>, exam: string): { k: string; v: string }[] {
+  const live = products.filter((p) => !p.enrolledOnly && /^(snap|xat|cat)-(mocks|.*bundle)/.test(p.slug) && (CAT_ON || !isCatProduct(p.slug)));
+  return orderPacks(live, exam).map((p) => {
+    const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? ` · launch price, ${p.earlyBird.seatsLeft} seat${p.earlyBird.seatsLeft === 1 ? "" : "s"} left` : "";
+    return { k: p.name, v: `${formatPaise(priceView(p).payablePaise)}${seats}` };
+  });
+}
+
+/** Whether this person has already been pitched after their free mock for this exam (an in-app marker, or an earlier pitch email that names the exam). */
+async function pitchedFor(userId: string, email: string, exam: string): Promise<boolean> {
+  if (await marked(userId, "pitch", exam)) return true;
+  return Boolean(await db.emailLog.findFirst({ where: { template: "free_mock_pack", recipient: { equals: email, mode: "insensitive" }, subject: { contains: `free ${exam} mock` } }, select: { id: true } }));
+}
+
+/**
+ * The pitch after a free mock: the moment a student sees the result of their free test mock, they are emailed their score and every pack on
+ * sale, the exam they just did first. Once per person per exam; skipped for anyone who has bought, for demo accounts and while the Follow-ups
+ * switch is off. Safe to call on every view of the result page, and from the daily job for anyone who never opened it. Never throws.
+ */
+export async function sendFreeMockPitch(attemptId: string): Promise<{ sent: boolean; why?: string }> {
+  try {
+    if (!(await followUpsEnabled())) return { sent: false, why: "paused" };
+    const a = await db.mockAttempt.findUnique({ where: { id: attemptId }, select: { status: true, score: true, mock: { select: { exam: true, isTest: true, title: true, questions: { select: { marks: true } } } }, user: { select: { id: true, name: true, email: true, role: true, status: true, isDemo: true } } } });
+    if (!a || a.status !== "SUBMITTED" || !a.mock.isTest) return { sent: false, why: "not a finished free mock" };
+    const u = a.user;
+    if (u.role !== "STUDENT" || u.status !== "ACTIVE" || u.isDemo || !isReal(u.email)) return { sent: false, why: "not a real student" };
+    const exam = a.mock.exam;
+    if (await db.order.count({ where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, OR: [{ userId: u.id }, { guestEmail: { equals: u.email, mode: "insensitive" } }] } })) return { sent: false, why: "already a customer" };
+    if (await pitchedFor(u.id, u.email, exam)) return { sent: false, why: "already pitched" };
+    // Mark first (an in-app note doubles as the marker) so a second view of the page cannot send it again.
+    await notify(u.id, { title: `Your next step after the free ${exam} mock`, body: "See every pack and pick one.", href: `/packages?n=pitch&k=${exam}` });
+    const max = a.mock.questions.reduce((n, q) => n + q.marks, 0);
+    const score = a.score !== null && max > 0 ? [{ k: `Your free ${exam} mock`, v: `${Number(a.score.toFixed(1))} / ${max}` }] : [];
+    const r = await sendEmail({ template: "free_mock_pack", to: u.email, url: "/packages", details: [...score, ...packRows(await getProducts(), exam)], vars: { name: first(u.name), exam } });
+    return { sent: r.status === "SENT" };
+  } catch (e) {
+    console.error("free mock pitch failed", e);
+    return { sent: false, why: "error" };
+  }
+}
+
 /* ------------------------------------------------- free mock follow-ups */
 
 /**
@@ -202,25 +253,25 @@ export async function freeMockFollowUps(now = new Date(), opts: { dryRun?: boole
     if (r.status === "SENT") out.unfinished++;
   }
 
-  // 3. Finished a free mock, has not bought. The pack email goes within 6 days of finishing; one more follows about 3.5 days after it.
-  const done = await db.mockAttempt.findMany({ where: { status: "SUBMITTED", submittedAt: { lt: new Date(now.getTime() - FU.packAfterH * HOUR), gt: new Date(now.getTime() - (FU.packWindowDays + 4) * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { submittedAt: true, user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { submittedAt: "asc" }, take: 80 });
+  // 3. Finished a free mock, has not bought. The pitch normally goes the moment they see their result (see sendFreeMockPitch); this catches anyone who
+  //    never opened it, within 6 days of finishing. One more note follows about 3.5 days after the pitch.
+  const done = await db.mockAttempt.findMany({ where: { status: "SUBMITTED", submittedAt: { lt: new Date(now.getTime() - FU.packAfterH * HOUR), gt: new Date(now.getTime() - (FU.packWindowDays + 4) * 24 * HOUR) }, mock: { isTest: true }, user: { role: "STUDENT", status: "ACTIVE", isDemo: false } }, select: { id: true, submittedAt: true, user: { select: { id: true, name: true, email: true } }, mock: { select: { exam: true } } }, orderBy: { submittedAt: "asc" }, take: 80 });
   if (done.length) {
     const products = await getProducts();
-    const slugs = CAT_ON ? ["snap-mocks-10", "cat-mocks-10", "xat-mocks-15", "snap-cat-xat-bundle"] : ["snap-mocks-10", "xat-mocks-15", "snap-xat-bundle"];
-    const details = slugs.flatMap((slug) => {
-      const p = products.find((x) => x.slug === slug);
-      if (!p) return [];
-      const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? ` · launch price, ${p.earlyBird.seatsLeft} seat${p.earlyBird.seatsLeft === 1 ? "" : "s"} left` : "";
-      return [{ k: p.name, v: `${formatPaise(priceView(p).payablePaise)}${seats}` }];
-    });
     for (const a of done) {
       const u = a.user;
-      if (!isReal(u.email)) continue;
+      if (!isReal(u.email) || (await hasBought(u.id, u.email))) continue;
+      const examPitched = await pitchedFor(u.id, u.email, a.mock.exam);
+      if (!examPitched && a.submittedAt && ago(a.submittedAt) < FU.packWindowDays * 24 * HOUR) {
+        if (opts.dryRun) { out.would.push(`free_mock_pack -> ${u.email}`); out.pack++; continue; }
+        if ((await sendFreeMockPitch(a.id)).sent) out.pack++;
+        continue;
+      }
       const packSent = await sentAt("free_mock_pack", u.email);
-      const template = packSent === null ? (a.submittedAt && ago(a.submittedAt) < FU.packWindowDays * 24 * HOUR ? "free_mock_pack" : null) : ago(packSent) >= FU.pack2AfterH * HOUR && (await never("free_mock_pack_2", u.email)) ? "free_mock_pack_2" : null;
-      if (!template || (await hasBought(u.id, u.email))) continue;
-      const r = await send({ template, to: u.email, url: "/packages", details, vars: { name: first(u.name), exam: a.mock.exam } });
-      if (r.status === "SENT") out[template === "free_mock_pack" ? "pack" : "pack2"]++;
+      if (packSent !== null && ago(packSent) >= FU.pack2AfterH * HOUR && (await never("free_mock_pack_2", u.email))) {
+        const r = await send({ template: "free_mock_pack_2", to: u.email, url: "/packages", details: packRows(products, a.mock.exam), vars: { name: first(u.name), exam: a.mock.exam } });
+        if (r.status === "SENT") out.pack2++;
+      }
     }
   }
   return out;

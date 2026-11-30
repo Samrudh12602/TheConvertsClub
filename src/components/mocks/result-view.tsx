@@ -23,7 +23,7 @@ const INSIGHT: Record<InsightTone, { box: string; icon: React.ReactNode }> = {
 export interface AdminViewing { name: string; backHref: string }
 
 /** The full analysis of one finished mock attempt. Shown to the student, and to the admin who is looking at that student's result. */
-export function MockResultView({ r, adminViewing }: { r: ResultView; adminViewing?: AdminViewing }) {
+export function MockResultView({ r, adminViewing, afterScore }: { r: ResultView; adminViewing?: AdminViewing; afterScore?: React.ReactNode }) {
   const a = r.analysis;
   const pace = paceSec(r.mock.durationMin * 60, a.results.length);
   const review: ReviewItem[] = a.results.map((x) => {
@@ -85,6 +85,8 @@ export function MockResultView({ r, adminViewing }: { r: ResultView; adminViewin
           {r.cohort.avgScore !== null && <p className="mt-3 text-[11.5px] text-dark-muted">Average score of other students on this mock: {r.cohort.avgScore}.</p>}
         </div>
       </section>
+
+      {afterScore}
 
       {/* 2. what to take away */}
       <section aria-labelledby="takeaways">

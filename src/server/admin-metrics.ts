@@ -218,14 +218,15 @@ export async function loadMoney(db: Client, now: Date = new Date()) {
 export interface GuidanceSchedule { status: "NEEDS_SLOTS" | "SLOTS_SENT" | "TIME_SET" | "CONFIRMED" | "CHANGE_ASKED" | "DONE" | "CANCELLED"; slots: string[]; scheduledAt: string | null; studentNote: string | null }
 export interface GuidanceRequest { key: string; userId: string; kind: (typeof GUIDANCE_KINDS)[number]; name: string; email: string; phone: string; product: string; paidAt: string; schedule: GuidanceSchedule }
 
-const SLUG_FOR_KIND = { TRIAL_GUIDANCE: "guidance-call", STRATEGY_DIRECT: "strategy-call" } as const;
+/** The products behind each call kind. The 15-minute review call shares the guidance call's credit kind, so both show up under it. */
+const SLUGS_FOR_KIND = { TRIAL_GUIDANCE: ["guidance-call", "review-call"], STRATEGY_DIRECT: ["strategy-call"] } as const;
 
 async function collectCalls(db: Client, userWhere: { userId?: string }): Promise<GuidanceRequest[]> {
   const rows = await db.creditLedger.groupBy({ by: ["userId", "kind"], _sum: { delta: true }, where: { kind: { in: [...GUIDANCE_KINDS] }, ...userWhere } });
   const pending = rows.filter((r) => (r._sum.delta ?? 0) > 0) as { userId: string; kind: (typeof GUIDANCE_KINDS)[number]; _sum: { delta: number | null } }[];
   const out: GuidanceRequest[] = [];
   for (const r of pending) {
-    const orders = await db.order.findMany({ where: { userId: r.userId, status: { in: [...REVENUE] }, product: { slug: SLUG_FOR_KIND[r.kind] } }, orderBy: { createdAt: "desc" }, take: r._sum.delta ?? 1, select: { id: true, guestName: true, guestEmail: true, guestPhone: true, createdAt: true, product: { select: { name: true } } } });
+    const orders = await db.order.findMany({ where: { userId: r.userId, status: { in: [...REVENUE] }, product: { slug: { in: [...SLUGS_FOR_KIND[r.kind]] } } }, orderBy: { createdAt: "desc" }, take: r._sum.delta ?? 1, select: { id: true, guestName: true, guestEmail: true, guestPhone: true, createdAt: true, product: { select: { name: true } } } });
     const books = await db.guidanceBooking.findMany({ where: { orderId: { in: orders.map((o) => o.id) } } });
     const by = new Map(books.map((b) => [b.orderId, b]));
     for (const o of orders) {

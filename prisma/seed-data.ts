@@ -152,6 +152,21 @@ export const PRODUCTS: CatalogProduct[] = [
     includes: [],
   },
   {
+    // Offered only on a mock's result page (never listed on Packages). Booked like a guidance call; shares its credit kind. Seeded switched off in the live database until the owner turns it on.
+    slug: "review-call",
+    name: "Mock review call",
+    kind: "SINGLE",
+    pricePaise: r(50),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: true,
+    credits: [{ kind: "TRIAL_GUIDANCE", quantity: 1 }],
+    summary: "A 15-minute one-to-one call to go through one of your mocks: where the marks went and what to fix first.",
+    includes: ["15 minutes, one-to-one on Zoom", "We go through your mock and its analysis together", "A clear list of what to fix first"],
+    badge: "One-to-one",
+  },
+  {
     slug: "pi-one-to-one",
     name: "One-to-one mock interview",
     kind: "SINGLE",
