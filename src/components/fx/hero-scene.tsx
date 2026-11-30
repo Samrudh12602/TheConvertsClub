@@ -10,7 +10,7 @@ import { Clock } from "./clock";
 const cells = Array.from({ length: 30 }, (_, i) => i);
 const state = (i: number) => (i === 3 || i === 11 || i === 19 ? "anim-cell-a" : i === 6 || i === 22 ? "anim-cell-b" : i === 14 || i === 27 ? "anim-cell-c" : i < 8 ? "bg-white/25" : "bg-white/10");
 
-export function HeroScene() {
+export function HeroScene({ clockFrom = 3521, clockNote }: { clockFrom?: number; clockNote?: string } = {}) {
   return (
     <div aria-hidden className="relative mx-auto flex h-[300px] w-full max-w-[560px] justify-center sm:h-[400px] lg:h-[470px]">
       <div className="absolute left-1/2 top-0 h-[440px] w-[520px] origin-top -translate-x-1/2 scale-[0.6] sm:scale-[0.84] lg:scale-100">
@@ -61,7 +61,7 @@ export function HeroScene() {
                 <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">Server-kept clock</p>
                 <div className="mt-1.5 flex items-center gap-2.5">
                   <svg viewBox="0 0 80 80" className="size-[52px] flex-none -rotate-90"><circle cx="40" cy="40" r="36" fill="none" stroke="#f0ebe4" strokeWidth="7" /><circle cx="40" cy="40" r="36" fill="none" stroke="#7a1f2b" strokeWidth="7" strokeLinecap="round" strokeDasharray="226" className="anim-ring-run" /></svg>
-                  <div><Clock className="tnum font-display text-[20px] font-bold leading-none" /><p className="mt-1 flex items-center gap-1 text-[9px] font-semibold text-ink-muted"><Timer className="size-3" />{CAT_ON ? "per section" : "60 minutes"}</p></div>
+                  <div><Clock from={clockFrom} className="tnum font-display text-[20px] font-bold leading-none" /><p className="mt-1 flex items-center gap-1 text-[9px] font-semibold text-ink-muted"><Timer className="size-3" />{clockNote ?? (CAT_ON ? "per section" : "60 minutes")}</p></div>
                 </div>
               </div>
             </div>

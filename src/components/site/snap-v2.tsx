@@ -123,17 +123,36 @@ export function SnapPacksV2({ p }: { p: SnapProducts }) {
   );
 }
 
-export function SnapHowV2() {
+/** Four numbered steps in glass cards joined by a running line. */
+export function StepsDark({ id, steps }: { id: string; steps: readonly { title: string; body: string }[] }) {
   const icons = [ListChecks, MonitorPlay, BarChart3, FileText];
   return (
-    <section aria-labelledby="snap-how">
-      <Head eyebrow="How it works" id="snap-how" title="From buying to *knowing what to fix*" center />
+    <section aria-labelledby={id}>
+      <Head eyebrow="How it works" id={id} title="From buying to *knowing what to fix*" center />
       <ol className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <span aria-hidden className="anim-line-run absolute left-[12%] right-[12%] top-[52px] hidden h-px lg:block" />
-        {SNAP_STEPS.map((s, i) => { const Icon = icons[i]; return (
+        {steps.map((s, i) => { const Icon = icons[i % icons.length]; return (
           <Reveal key={s.title} as="li" delay={i * 90} className="h-full"><div className="glass-dark relative h-full rounded-3xl p-6 text-center ring-1 ring-white/10"><span className="relative mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F] shadow-[0_10px_30px_rgba(201,143,42,0.45)]"><Icon className="size-6" aria-hidden /><span className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-[#16130F] text-[11px] font-extrabold text-gold ring-1 ring-gold/50">{i + 1}</span></span><h3 className="mt-5 font-display text-[18px] font-bold text-surface">{s.title}</h3><p className="mx-auto mt-2 max-w-[26ch] text-[13px] leading-[1.6] text-dark-soft">{s.body}</p></div></Reveal>
         ); })}
       </ol>
+    </section>
+  );
+}
+
+export function SnapHowV2() {
+  return <StepsDark id="snap-how" steps={SNAP_STEPS} />;
+}
+
+/** A grid of reasons, as tilting glass cards. */
+export function FeatureGridDark({ id, eyebrow, title, items }: { id: string; eyebrow: string; title: string; items: readonly (readonly [React.ComponentType<{ className?: string }>, string, string])[] }) {
+  return (
+    <section aria-labelledby={id}>
+      <Head eyebrow={eyebrow} id={id} title={title} center />
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(([Icon, t, b], i) => (
+          <Reveal key={t} as="li" delay={i * 70} className="h-full"><Tilt3D className="h-full"><div className="glass-dark h-full rounded-3xl p-6 ring-1 ring-white/10"><span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-gold/30 to-oxblood/40 text-gold ring-1 ring-gold/30"><Icon className="size-6" aria-hidden /></span><h3 className="mt-5 font-display text-[19px] font-bold text-surface">{t}</h3><p className="mt-2 text-[13.5px] leading-[1.65] text-dark-soft">{b}</p></div></Tilt3D></Reveal>
+        ))}
+      </ul>
     </section>
   );
 }
