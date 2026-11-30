@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
 import { useInView } from "./use-in-view";
 import { Count } from "./count";
 
-export interface SectionRow { name: string; score: number; max: number; pct: number; correct: number; wrong: number; skipped: number; total: number; attemptPct: number; accuracy: number | null; secPerQ: number; pace: number }
+export interface SectionTopic { label: string; correct: number; wrong: number; skipped: number; total: number; avgSec: number }
+export interface SectionRow { topics?: SectionTopic[]; name: string; score: number; max: number; pct: number; correct: number; wrong: number; skipped: number; total: number; attemptPct: number; accuracy: number | null; secPerQ: number; pace: number }
 const short = (n: string) => (n.length > 18 ? n.split(/[ ,&]+/).slice(0, 2).join(" ") : n);
 const num = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -31,6 +35,7 @@ function Radar({ rows, seen }: { rows: SectionRow[]; seen: boolean }) {
 /** Each section as a line of the page: the share of its marks you got as a big number, how the questions split, and your pace against an even one. */
 export function SectionsChart({ rows }: { rows: SectionRow[] }) {
   const [ref, seen] = useInView<HTMLDivElement>(0.2);
+  const [openSec, setOpenSec] = useState<string | null>(null);
   return (
     <div ref={ref} className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
       <ul className="flex flex-col">
@@ -61,6 +66,28 @@ export function SectionsChart({ rows }: { rows: SectionRow[] }) {
                 </span>
                 <span className="w-[88px] flex-none text-right">pace {s.pace}s</span>
               </div>
+              {s.topics && s.topics.length > 0 && (
+                <>
+                  <button type="button" onClick={() => setOpenSec(openSec === s.name ? null : s.name)} aria-expanded={openSec === s.name} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-oxblood hover:underline">
+                    {openSec === s.name ? "Hide topics" : `See the ${s.topics.length} topics in this section`}<ChevronDown className={clsx("size-3.5 transition-transform", openSec === s.name && "rotate-180")} aria-hidden />
+                  </button>
+                  <div className={clsx("grid transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none", openSec === s.name ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                    <ul className="min-h-0 overflow-hidden">
+                      {s.topics.map((t) => {
+                        const p = t.total ? Math.round((t.correct / t.total) * 100) : 0;
+                        return (
+                          <li key={t.label} className="flex items-center gap-3 py-1.5 text-[12.5px]">
+                            <span className="w-[42%] min-w-0 flex-none truncate text-ink-2">{t.label}</span>
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-soft"><span className="block h-full rounded-full" style={{ width: `${Math.max(p, 4)}%`, background: p >= 70 ? "var(--color-teal)" : p >= 40 ? "var(--color-gold)" : "var(--color-oxblood)" }} /></span>
+                            <span className="tnum w-[64px] flex-none text-right text-ink-muted"><b className="text-ink">{t.correct}</b> of {t.total}</span>
+                            <span className="tnum hidden w-[44px] flex-none text-right text-ink-faint sm:block">{t.avgSec}s</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </>
+              )}
             </li>
           );
         })}

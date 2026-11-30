@@ -3,6 +3,7 @@ import { MISS_LABEL, mmss, paceSec, type MissKind } from "@/lib/mock-analysis";
 import { takeaways, verdict } from "@/lib/mock-insights";
 import { headline, marksWaterfall, sectionStats } from "@/lib/mock-story";
 import { topicLabel } from "@/lib/mock-topics";
+import { KIND_LABEL, adviceFor, attemptOrder, topicStats, whatIf } from "@/lib/mock-plan";
 import type { ResultView } from "@/server/mocks";
 import { PdfMark } from "@/server/pdf-mark";
 import { pdfSafe } from "@/server/mock-report-pdf";
@@ -144,8 +145,7 @@ function useSummary(r: ResultView) {
 }
 
 export function CoverPage({ r, student, stamp, size = "A4" }: { r: ResultView; student: { name: string; email: string }; stamp: string; size?: PageSize }) {
-  const { a, v, secs, n, when, p, tone, stats, rows } = useSummary(r);
-  void n;
+  const { a, v, secs, when, p, tone, stats, rows } = useSummary(r);
   return (
       <Page size={size} style={{ fontSize: 9.5, color: K.body, fontFamily: "Helvetica", paddingBottom: 46 }}>
         <View style={s.band}>
@@ -203,43 +203,109 @@ export function CoverPage({ r, student, stamp, size = "A4" }: { r: ResultView; s
 }
 
 export function AnalysisPage({ r, stamp, size = "A4" }: { r: ResultView; stamp: string; size?: PageSize }) {
-  const { a, pace, insights, tone, revisit } = useSummary(r);
+  const { a, pace, insights } = useSummary(r);
+  const topics = topicStats(a);
+  const w = whatIf(a);
+  const order = attemptOrder(a);
+  const priority = [...topics].filter((t) => t.kind !== "strong" && t.stake > 0).sort((x, y) => y.stake - x.stake).slice(0, 5);
+  const careless = Math.min(w.careless.marks, w.max - w.current), blanks = Math.min(w.blanks.marks, w.max - w.current - careless);
+  const pc = (n: number) => `${Math.max(0, Math.min(100, (n / w.max) * 100))}%`;
+  const tagColor = { gap: K.oxblood, careless: K.gold, avoided: K.muted, steady: K.muted, strong: K.teal } as const;
+  void pace;
   return (
-      <Page size={size} style={s.page}>
-        <Text style={s.h2n}>03</Text>
-        <Text style={[s.h2, { marginTop: 1 }]}>What to do next</Text>
-        <Text style={s.lead}>The few things that would move your score the most, in order.</Text>
-        {insights.map((x, i) => (
-          <View key={x.title} style={s.step} wrap={false}>
-            <Text style={[s.stepL, { color: x.tone === "good" ? K.teal : x.tone === "bad" ? K.oxblood : K.gold }]}>{"ABCDEFGH"[i]}</Text>
-            <View><Text style={s.stepT}>{pdfSafe(x.title)}</Text><Text style={s.stepB}>{pdfSafe(x.body)}</Text></View>
+    <Page size={size} style={s.page}>
+      <Text style={s.h2n}>03</Text>
+      <Text style={[s.h2, { marginTop: 1 }]}>What to do next</Text>
+      <Text style={s.lead}>The few things that would move your score the most, in order.</Text>
+      {insights.map((x, i) => (
+        <View key={x.title} style={s.step} wrap={false}>
+          <Text style={[s.stepL, { color: x.tone === "good" ? K.teal : x.tone === "bad" ? K.oxblood : K.gold }]}>{"ABCDEFGH"[i]}</Text>
+          <View><Text style={s.stepT}>{pdfSafe(x.title)}</Text><Text style={s.stepB}>{pdfSafe(x.body)}</Text></View>
+        </View>
+      ))}
+
+      <Text style={[s.h2n, { marginTop: 22 }]}>04</Text>
+      <Text style={[s.h2, { marginTop: 1 }]}>Your game plan</Text>
+      <Text style={s.lead}>Worked out from this paper only. An estimate, not a promise.</Text>
+      <View wrap={false}>
+        <Text style={[s.stepT, { marginTop: 10 }]}>Where this paper could have landed: about {marks(w.projected)} of {w.max}, instead of {marks(w.current)}</Text>
+        <View style={{ height: 14, backgroundColor: K.track, borderRadius: 7, marginTop: 6, flexDirection: "row", overflow: "hidden" }}>
+          <View style={{ width: pc(w.current), backgroundColor: K.teal }} />
+          <View style={{ width: pc(careless), backgroundColor: K.gold }} />
+          <View style={{ width: pc(blanks), backgroundColor: "#D9C08A" }} />
+        </View>
+        <Text style={s.note}>Teal: your score {marks(w.current)}.{w.careless.count > 0 ? `  Gold: ${w.careless.count} careless wrong answer${w.careless.count === 1 ? "" : "s"} fixed (+${marks(w.careless.marks)}).` : ""}{w.blanks.count > 0 ? `  Sand: ${w.blanks.count} blank${w.blanks.count === 1 ? "" : "s"} attempted at your own accuracy (+${marks(w.blanks.marks)}).` : ""}</Text>
+      </View>
+      <Text style={[s.stepT, { marginTop: 14 }]}>The topics worth the most marks</Text>
+      {priority.map((t, i) => (
+        <View key={t.key} style={{ flexDirection: "row", marginTop: 8 }} wrap={false}>
+          <Text style={{ width: 22, fontFamily: "Helvetica-Bold", fontSize: 14, color: K.faint }}>{i + 1}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={s.stepT}>{pdfSafe(t.label)}  <Text style={{ fontSize: 8, color: tagColor[t.kind] }}>{KIND_LABEL[t.kind].label.toUpperCase()}</Text>  <Text style={{ fontSize: 8, color: K.faint }}>{marks(t.stake)} marks at stake</Text></Text>
+            <Text style={s.stepB}>{pdfSafe(adviceFor(t))}</Text>
+          </View>
+        </View>
+      ))}
+      <Text style={[s.stepT, { marginTop: 14 }]}>The order to attempt the sections in</Text>
+      <View wrap={false}>
+        {order.map((o, i) => (
+          <View key={o.name} style={{ flexDirection: "row", marginTop: 6 }}>
+            <Text style={{ width: 22, fontFamily: "Helvetica-Bold", fontSize: 12, color: i === 0 ? K.teal : i === order.length - 1 ? K.oxblood : K.muted }}>{i + 1}</Text>
+            <Text style={{ flex: 1, fontSize: 9 }}><Text style={{ fontFamily: "Helvetica-Bold", color: K.ink }}>{pdfSafe(o.name)} ({o.pct}%)</Text>  {pdfSafe(o.why)}</Text>
           </View>
         ))}
+      </View>
+      {FOOT(stamp)}
+    </Page>
+  );
+}
 
-        <Text style={[s.h2n, { marginTop: 22 }]}>04</Text>
-        <Text style={[s.h2, { marginTop: 1 }]}>Where your time went</Text>
-        <Text style={s.lead}>One dot for every question. The dashed line is an even share of the clock: about {Math.round(pace)} seconds a question. Teal is right, red is wrong, hollow is blank.</Text>
-        <View style={{ marginTop: 8 }} wrap={false}><TimeDots points={a.results.map((x) => ({ n: x.number, t: x.timeSec, o: x.outcome }))} pace={pace} /></View>
-        {r.tabSwitches > 0 && <Text style={s.note}>You left the exam tab {r.tabSwitches} time{r.tabSwitches === 1 ? "" : "s"}. On the real exam that is not possible.</Text>}
+export function TimePage({ r, stamp, size = "A4" }: { r: ResultView; stamp: string; size?: PageSize }) {
+  const { a, pace, tone, revisit } = useSummary(r);
+  const topics = topicStats(a);
+  const secNames = [...new Set(topics.map((t) => t.section))];
+  const shade = (p: number) => (p >= 75 ? { bg: "#E3F1EE", bar: K.teal } : p >= 50 ? { bg: "#F8EED8", bar: "#C9A45A" } : p >= 25 ? { bg: "#FBEADD", bar: "#D08A5A" } : { bg: "#F5E9EA", bar: K.oxblood });
+  return (
+    <Page size={size} style={s.page}>
+      <Text style={s.h2n}>05</Text>
+      <Text style={[s.h2, { marginTop: 1 }]}>Where your time went</Text>
+      <Text style={s.lead}>One dot for every question. The dashed line is an even share of the clock: about {Math.round(pace)} seconds a question. Teal is right, red is wrong, hollow is blank.</Text>
+      <View style={{ marginTop: 8 }} wrap={false}><TimeDots points={a.results.map((x) => ({ n: x.number, t: x.timeSec, o: x.outcome }))} pace={pace} /></View>
+      {r.tabSwitches > 0 && <Text style={s.note}>You left the exam tab {r.tabSwitches} time{r.tabSwitches === 1 ? "" : "s"}. On the real exam that is not possible.</Text>}
 
-        <Text style={[s.h2n, { marginTop: 22 }]}>05</Text>
-        <Text style={[s.h2, { marginTop: 1 }]}>Where to work</Text>
-        <View wrap={false}>
-          {a.byArea.slice(0, 7).map((t) => {
-            const pc = t.b.total ? Math.round((t.b.correct / t.b.total) * 100) : 0;
-            return (
-              <View key={t.name} style={s.areaRow}>
-                <Text style={s.areaName}>{pdfSafe(t.name)}</Text>
-                <View style={s.areaTrack}><View style={{ width: `${Math.max(pc, 3)}%`, height: 7, backgroundColor: tone(pc), borderRadius: 4 }} /></View>
-                <Text style={s.areaVal}>{t.b.correct} of {t.b.total}</Text>
+      <Text style={[s.h2n, { marginTop: 22 }]}>06</Text>
+      <Text style={[s.h2, { marginTop: 1 }]}>Strengths and weaknesses</Text>
+      <Text style={s.lead}>Every topic, shaded by how much of it you got right: green 75% or more, sand 50 to 74, orange 25 to 49, red under 25.</Text>
+      {secNames.map((sec) => (
+        <View key={sec} wrap={false}>
+          <Text style={s.secLabel}>{pdfSafe(sec).toUpperCase()}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 5 }}>
+            {topics.filter((t) => t.section === sec).sort((x, y) => y.stake - x.stake).map((t) => (
+              <View key={t.key} style={{ width: "32%", marginRight: "1.3%", marginBottom: 5, paddingVertical: 5, paddingHorizontal: 7, borderLeftWidth: 3, borderLeftColor: shade(t.pctCorrect).bar, backgroundColor: shade(t.pctCorrect).bg, borderRadius: 3 }}>
+                <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 8.2, color: K.ink }}>{pdfSafe(t.label).slice(0, 30)}</Text>
+                <Text style={{ fontSize: 7.5, color: K.muted, marginTop: 1 }}>{t.correct} of {t.total} right  /  {KIND_LABEL[t.kind].label}</Text>
               </View>
-            );
-          })}
+            ))}
+          </View>
         </View>
-        {revisit.length > 0 && <Text style={s.note}>Topics to revisit: {pdfSafe(revisit.map((t) => topicLabel("", t.name) ?? t.name).join(", "))}.</Text>}
+      ))}
 
-        {FOOT(stamp)}
-      </Page>
+      <Text style={[s.stepT, { marginTop: 14 }]}>Skill areas, weakest first</Text>
+      <View wrap={false}>
+        {a.byArea.slice(0, 7).map((t) => {
+          const pcn = t.b.total ? Math.round((t.b.correct / t.b.total) * 100) : 0;
+          return (
+            <View key={t.name} style={s.areaRow}>
+              <Text style={s.areaName}>{pdfSafe(t.name)}</Text>
+              <View style={s.areaTrack}><View style={{ width: `${Math.max(pcn, 3)}%`, height: 7, backgroundColor: tone(pcn), borderRadius: 4 }} /></View>
+              <Text style={s.areaVal}>{t.b.correct} of {t.b.total}</Text>
+            </View>
+          );
+        })}
+      </View>
+      {revisit.length > 0 && <Text style={s.note}>Topics to revisit: {pdfSafe(revisit.map((t) => topicLabel("", t.name) ?? t.name).join(", "))}.</Text>}
+      {FOOT(stamp)}
+    </Page>
   );
 }
 
@@ -247,7 +313,7 @@ export function PaperPage({ r, stamp, size = "A4" }: { r: ResultView; stamp: str
   const { a, kinds, sections } = useSummary(r);
   return (
     <Page size={size} style={s.page}>
-        <Text style={s.h2n}>06</Text>
+        <Text style={s.h2n}>07</Text>
         <Text style={[s.h2, { marginTop: 1 }]}>Your paper at a glance</Text>
         <View wrap={false}>
           {sections.map((sec) => (
@@ -286,7 +352,49 @@ export function SummaryPages({ r, student, stamp }: { r: ResultView; student: { 
     <>
       <CoverPage r={r} student={student} stamp={stamp} />
       <AnalysisPage r={r} stamp={stamp} />
+      <TimePage r={r} stamp={stamp} />
       <PaperPage r={r} stamp={stamp} />
     </>
+  );
+}
+
+const LETTER = ["A", "B", "C", "D", "E"];
+const short = (n: string) => (n.length > 24 ? n.split(/[ ,&]+/).slice(0, 2).join(" ") : n);
+
+/** An answer key and scorecard for every question on one or two pages: the quick look before the full solutions. */
+export function ScorecardPages({ r, stamp }: { r: ResultView; stamp: string }) {
+  const a = r.analysis;
+  const col = { q: 28, sec: 100, topic: 126, you: 54, ans: 54, time: 44, marks: 44 } as const;
+  return (
+    <Page size="A4" style={s.page}>
+      <Text style={s.h2n}>08</Text>
+      <Text style={[s.h2, { marginTop: 1 }]}>Scorecard: every question at a glance</Text>
+      <Text style={s.lead}>Your answer, the right answer, the time you spent and the marks it earned. The full working for each question follows.</Text>
+      <View style={{ flexDirection: "row", marginTop: 10, backgroundColor: K.night, paddingVertical: 5, paddingHorizontal: 6 }}>
+        {([["Q", col.q], ["SECTION", col.sec], ["TOPIC", col.topic], ["YOU", col.you], ["ANSWER", col.ans], ["TIME", col.time], ["MARKS", col.marks]] as const).map(([h, w]) => <Text key={h} style={{ width: w, fontFamily: "Helvetica-Bold", fontSize: 7, color: K.cream, letterSpacing: 0.6 }}>{h}</Text>)}
+      </View>
+      {a.results.map((x, i) => {
+        const q = r.questions.find((y) => y.id === x.id);
+        const mine = q?.kind === "TITA" ? (x.answerText?.trim() || "-") : x.choice === null ? "-" : LETTER[x.choice];
+        const right = q?.kind === "TITA" ? (q.correctText ?? "") : q ? LETTER[q.correct] : "";
+        const color = x.outcome === "correct" ? K.teal : x.outcome === "wrong" ? K.oxblood : K.faint;
+        return (
+          <View key={x.id} wrap={false} style={{ flexDirection: "row", paddingVertical: 3.6, paddingHorizontal: 6, backgroundColor: i % 2 ? "#FFFFFF" : K.soft, borderLeftWidth: 2.5, borderLeftColor: color }}>
+            <Text style={{ width: col.q, fontFamily: "Helvetica-Bold", fontSize: 8, color: K.ink }}>{x.number}</Text>
+            <Text style={{ width: col.sec, fontSize: 7.6 }}>{pdfSafe(short(x.sectionName))}</Text>
+            <Text style={{ width: col.topic, fontSize: 7.6 }}>{pdfSafe(topicLabel(x.sectionName, x.topic) ?? "").slice(0, 34)}</Text>
+            <Text style={{ width: col.you, fontFamily: "Helvetica-Bold", fontSize: 8, color }}>{pdfSafe(mine)}</Text>
+            <Text style={{ width: col.ans, fontSize: 8 }}>{pdfSafe(right)}</Text>
+            <Text style={{ width: col.time, fontSize: 7.6 }}>{mmss(x.timeSec)}</Text>
+            <Text style={{ width: col.marks, fontFamily: "Helvetica-Bold", fontSize: 8, color }}>{x.marksEarned > 0 ? `+${marks(x.marksEarned)}` : x.marksEarned < 0 ? marks(x.marksEarned) : "0"}</Text>
+          </View>
+        );
+      })}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8, paddingHorizontal: 6 }} wrap={false}>
+        <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 8.5, color: K.ink }}>{a.correct} right  /  {a.wrong} wrong  /  {a.skipped} blank</Text>
+        <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 8.5, color: K.ink }}>Score {marks(a.score)} of {a.maxScore}</Text>
+      </View>
+      {FOOT(stamp)}
+    </Page>
   );
 }

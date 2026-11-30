@@ -11,17 +11,20 @@ import { ScoreHero } from "@/components/mocks/analysis/score-hero";
 import { SectionsChart } from "@/components/mocks/analysis/sections-chart";
 import { TimeChart } from "@/components/mocks/analysis/time-chart";
 import { WhereToWork } from "@/components/mocks/analysis/where-to-work";
+import { GamePlan } from "@/components/mocks/analysis/game-plan";
+import { StrengthMap } from "@/components/mocks/analysis/strength-map";
 import { Reveal } from "@/components/ui/motion";
 import { takeaways, verdict } from "@/lib/mock-insights";
 import { MISS_LABEL, MIN_COHORT_FOR_PERCENTILE, mmss, paceSec, type MissKind } from "@/lib/mock-analysis";
 import { headline, marksWaterfall, sectionStats, timeBuckets } from "@/lib/mock-story";
+import { adviceFor, attemptOrder, topicStats, whatIf } from "@/lib/mock-plan";
 import { topicLabel } from "@/lib/mock-topics";
 
 export interface AdminViewing { name: string; backHref: string }
 const num = (n: number) => n.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
 
 const NAV = [
-  { id: "marks", label: "Where marks went" }, { id: "next", label: "What to do next" }, { id: "time", label: "Time" }, { id: "sections", label: "Sections" }, { id: "work", label: "Where to work" }, { id: "paper", label: "Your paper" },
+  { id: "marks", label: "Where marks went" }, { id: "next", label: "What to do next" }, { id: "plan", label: "Game plan" }, { id: "time", label: "Time" }, { id: "sections", label: "Sections" }, { id: "work", label: "Strengths" }, { id: "paper", label: "Your paper" },
 ];
 
 /**
@@ -34,6 +37,10 @@ export function MockResultViewV2({ r, adminViewing, afterScore }: { r: ResultVie
   const v = verdict(a.score, a.maxScore);
   const insights = takeaways(a, pace);
   const water = marksWaterfall(a);
+  const topics = topicStats(a);
+  const plan = whatIf(a);
+  const order = attemptOrder(a);
+  const priority = [...topics].filter((t) => t.kind !== "strong" && t.stake > 0).sort((x, y) => y.stake - x.stake).slice(0, 5);
   const n = a.correct + a.wrong + a.skipped;
 
   const review: ReviewItem[] = a.results.map((x) => {
@@ -98,24 +105,32 @@ export function MockResultViewV2({ r, adminViewing, afterScore }: { r: ResultVie
           </ol>
         </Chapter>
 
-        <Chapter id="time" n="03" title="Where your time went" lead="One dot for every question: how long it took, and how it ended.">
+        <Chapter id="plan" n="03" title="Your game plan" lead="Where this paper could have landed, the topics worth the most marks, and the order to attempt the sections in.">
+          <GamePlan w={plan} order={order} topics={priority.map((t) => ({ name: t.name, label: t.label, section: t.section, stake: t.stake, kind: t.kind, advice: adviceFor(t), hasMissed: t.wrong + t.skipped > 0 }))} />
+        </Chapter>
+
+        <Chapter id="time" n="04" title="Where your time went" lead="One dot for every question: how long it took, and how it ended.">
           <TimeChart points={a.results.map((x) => ({ number: x.number, timeSec: x.timeSec, outcome: x.outcome, section: x.sectionName }))} pace={pace} buckets={timeBuckets(a, pace)} />
           {r.tabSwitches > 0 && <p className="mt-6 flex items-start gap-2 rounded-xl bg-gold-tint p-3.5 text-[12.5px] leading-[1.55] text-gold-deep"><Eye aria-hidden className="mt-0.5 size-4 flex-none" />You left the exam tab {r.tabSwitches} time{r.tabSwitches === 1 ? "" : "s"}. On the real exam that is not possible, so try to stay on the paper.</p>}
         </Chapter>
 
-        <Chapter id="sections" n="04" title="Section by section" lead="How much of each section's marks you kept, and whether you were fast or slow in it.">
-          <SectionsChart rows={sectionStats(a, pace)} />
+        <Chapter id="sections" n="05" title="Section by section" lead="How much of each section's marks you kept, whether you were fast or slow in it, and the topics inside it.">
+          <SectionsChart rows={sectionStats(a, pace).map((row) => ({ ...row, topics: topics.filter((t) => t.section === row.name).sort((x, y) => x.pctCorrect - y.pctCorrect).map((t) => ({ label: t.label, correct: t.correct, wrong: t.wrong, skipped: t.skipped, total: t.total, avgSec: t.avgSec })) }))} />
         </Chapter>
 
-        <Chapter id="work" n="05" title="Where to work" lead="Skill areas, weakest first, and the topics worth another look.">
-          <WhereToWork
+        <Chapter id="work" n="06" title="Strengths and weaknesses" lead="Every topic in the paper, shaded by how much you got right, then your skill areas weakest first.">
+          <div className="mb-12">
+            <StrengthMap sections={[...new Set(topics.map((t) => t.section))].map((name) => ({ name, pct: sectionStats(a, pace).find((x) => x.name === name)?.pct ?? 0, topics: topics.filter((t) => t.section === name).sort((x, y) => y.stake - x.stake || x.pctCorrect - y.pctCorrect).map((t) => ({ name: t.name, label: t.label, correct: t.correct, wrong: t.wrong, skipped: t.skipped, total: t.total, pctCorrect: t.pctCorrect, kind: t.kind })) }))} />
+          </div>
+          <h3 className="font-display text-[17px] font-bold text-ink">Skill areas, weakest first</h3>
+          <div className="mt-4"><WhereToWork
             areas={a.byArea.slice(0, 7).map((t) => ({ name: t.name, correct: t.b.correct, total: t.b.total }))}
             topics={revisit.map((t) => ({ name: t.name, label: topicLabel("", t.name) ?? t.name, right: t.b.correct, total: t.b.total }))}
             strong={strong}
-          />
+          /></div>
         </Chapter>
 
-        <Chapter id="paper" n="06" title="Your paper" lead="Every question, why marks were lost, and the worked solutions.">
+        <Chapter id="paper" n="07" title="Your paper" lead="Every question, why marks were lost, and the worked solutions.">
           <QuestionExplorer items={review} groups={groups} />
         </Chapter>
       </div>
