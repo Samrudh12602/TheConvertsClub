@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { MockResultView } from "@/components/mocks/result-view";
+import { MockResultViewV2 } from "@/components/mocks/result-view-v2";
 import { db } from "@/lib/db";
 import { loadResult } from "@/server/mocks";
 import { requireAdmin } from "@/server/session";
@@ -16,5 +16,5 @@ export default async function AdminMockResult({ params }: { params: Promise<{ id
   const r = await loadResult(id, attemptId);
   if (!r) notFound();
   const name = (att.user.name ?? att.user.email).replace(/\s*\(demo.*?\)/, "");
-  return <MockResultView r={r} adminViewing={{ name, backHref: `/admin/students/${id}?tab=mocks` }} />;
+  return <MockResultViewV2 r={r} adminViewing={{ name, backHref: `/admin/students/${id}?tab=mocks` }} />;
 }

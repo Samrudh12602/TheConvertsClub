@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
-import { MockResultView } from "@/components/mocks/result-view";
+import { MockResultViewV2 } from "@/components/mocks/result-view-v2";
 import { ReviewCallCard } from "@/components/mocks/review-call-card";
 import { getProduct } from "@/lib/catalog";
 import { REVIEW_CALL_SLUG } from "@/lib/guidance";
@@ -30,5 +30,5 @@ export default async function MockResultPage({ params }: { params: Promise<{ att
   const offer = await Promise.all([getProduct(REVIEW_CALL_SLUG), openReviewCall(user.id)]).catch(() => [null, null] as const);
   const [product, open] = offer;
   const card = product || open ? <ReviewCallCard price={product ? formatPaise(priceView(product).payablePaise) : ""} minutes={15} mockTitle={r.mock.title} open={Boolean(open)} /> : null;
-  return <MockResultView r={r} afterScore={card} />;
+  return <MockResultViewV2 r={r} afterScore={card} />;
 }

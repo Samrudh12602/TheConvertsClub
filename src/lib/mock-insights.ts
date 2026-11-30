@@ -33,14 +33,14 @@ export function takeaways(a: Analysis, paceSec: number): Insight[] {
       "second-guess": `${plural(count, "answer")} were changed more than once and ended up wrong. Keep your first answer unless you find a concrete reason to change it.`,
       approach: `${plural(count, "answer")} were wrong at a normal pace. Read the solutions: the method is probably what to fix.`,
     };
-    out.push({ tone: "bad", title: `Wrong answers cost you ${marks(a.negativeLost)} marks`, body: why[top] + (a.avoidableNegative > 0 ? ` Leaving the rushed and flip-flopped ones blank would have saved ${marks(a.avoidableNegative)}.` : "") });
+    out.push({ tone: "bad", title: `Wrong answers cost you ${marks(a.negativeLost)} ${a.negativeLost === 1 ? "mark" : "marks"}`, body: why[top] + (a.avoidableNegative > 0 ? ` Leaving the rushed and flip-flopped ones blank would have saved ${marks(a.avoidableNegative)}.` : "") });
   }
 
   const lost = n("never-reached") + n("long-skip");
   if (lost > 0) {
     const nr = m["never-reached"];
     const body = nr.length > 0
-      ? `Questions ${nr.length > 4 ? `${nr[0]} to ${nr[nr.length - 1]}` : nr.join(", ")} were never opened. Next time give each question a ceiling of about ${Math.round(paceSec * 1.5)} seconds and move on.`
+      ? `${nr.length === 1 ? "Question" : "Questions"} ${nr.length > 4 ? `${nr[0]} to ${nr[nr.length - 1]}` : nr.join(", ")} ${nr.length === 1 ? "was" : "were"} never opened. Next time give each question a ceiling of about ${Math.round(paceSec * 1.5)} seconds and move on.`
       : `${plural(n("long-skip"), "question")} took a long time and were left blank. Set a hard ceiling per question and keep moving.`;
     out.push({ tone: "warn", title: nr.length > 0 ? `You ran out of time on ${plural(nr.length, "question")}` : `Time lost on ${plural(n("long-skip"), "question")} with no answer`, body });
   }
