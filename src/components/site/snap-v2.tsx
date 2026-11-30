@@ -124,11 +124,11 @@ export function SnapPacksV2({ p }: { p: SnapProducts }) {
 }
 
 /** Four numbered steps in glass cards joined by a running line. */
-export function StepsDark({ id, steps }: { id: string; steps: readonly { title: string; body: string }[] }) {
+export function StepsDark({ id, steps, eyebrow = "How it works", title = "From buying to *knowing what to fix*" }: { id: string; steps: readonly { title: string; body: string }[]; eyebrow?: string; title?: string }) {
   const icons = [ListChecks, MonitorPlay, BarChart3, FileText];
   return (
     <section aria-labelledby={id}>
-      <Head eyebrow="How it works" id={id} title="From buying to *knowing what to fix*" center />
+      <Head eyebrow={eyebrow} id={id} title={title} center />
       <ol className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <span aria-hidden className="anim-line-run absolute left-[12%] right-[12%] top-[52px] hidden h-px lg:block" />
         {steps.map((s, i) => { const Icon = icons[i % icons.length]; return (

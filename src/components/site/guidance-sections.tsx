@@ -48,7 +48,7 @@ function CallChip({ title, meta, price, was }: { title: string; meta: string; pr
   );
 }
 
-const COVER = [
+export const COVER = [
   { icon: Target, title: "Where you stand", body: "Your scores, your sections and your timeline, read honestly." },
   { icon: Compass, title: "Which exams to take", body: "SNAP, XAT and others: what suits your profile and your dates." },
   { icon: GraduationCap, title: "Colleges that fit", body: "A realistic spread of colleges for your profile and your budget." },
@@ -57,7 +57,7 @@ const COVER = [
   { icon: CalendarCheck, title: "A next step you can act on", body: "You leave with a short, clear list for the next two weeks." },
 ];
 
-const STEPS = [
+export const STEPS = [
   { icon: Check, title: "Choose a call", body: "Pick the trial or the strategy call and pay securely online." },
   { icon: PhoneCall, title: "Pick your times", body: "After you pay, choose two 2-hour windows from the next three days (or any later day). We pick one and email you the exact time and a Zoom link." },
   { icon: Video, title: "Have the call", body: "One-to-one on Zoom, with an expert from our team. Confirm the time, or suggest a change, in one click. Bring your questions." },
