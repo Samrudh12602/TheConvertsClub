@@ -18,3 +18,11 @@ export const SNAP_STEPS = [
   { title: "See what went wrong", body: "Marks, accuracy, section and topic results, careless vs concept mistakes, and time per question, the moment you submit." },
   { title: "Fix it with solutions and the PDF", body: "A worked solution for every question and a detailed PDF to revise from." },
 ];
+
+/** The four sections of every SNAP mock, in order, as built in the papers (10 + 20 + 20 + 10 = 60 questions). */
+export const SNAP_SECTIONS = [
+  { name: "General English", n: 10, short: "English" },
+  { name: "Analytical & Logical Reasoning", n: 20, short: "Reasoning" },
+  { name: "Quantitative Ability, Data Interpretation & Data Sufficiency", n: 20, short: "Quant, DI & DS" },
+  { name: "Ethics, Morality & Values", n: 10, short: "Ethics" },
+] as const;

@@ -63,7 +63,7 @@ export function HomeTry({ d }: { d: HomeData }) {
 }
 
 /** The heading block every section opens with: a gold eyebrow, a heading whose words rise in, and a line under it. */
-function Head({ eyebrow, id, title, body, center }: { eyebrow: string; id: string; title: string; body?: string; center?: boolean }) {
+export function Head({ eyebrow, id, title, body, center }: { eyebrow: string; id: string; title: string; body?: string; center?: boolean }) {
   return (
     <div className={clsx("mb-10 max-w-[680px]", center && "mx-auto text-center")}>
       <Reveal><p className="type-eyebrow text-gold">{eyebrow}</p></Reveal>

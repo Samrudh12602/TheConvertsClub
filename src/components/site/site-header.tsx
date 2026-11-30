@@ -9,6 +9,9 @@ import { PORTAL_LABEL, type RoleName } from "@/lib/roles";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { CAT_ON } from "@/lib/cat";
 
+/** Pages already redesigned on the night base: they get the dark header. Add a path here when its page is converted. */
+const DARK_PAGES = ["/", "/mocks"];
+
 const CAT_LINK = CAT_ON ? [{ href: "/cat-mocks", label: "CAT Mocks" }] : [];
 
 const NAV_SOON = [
@@ -45,7 +48,7 @@ export function SiteHeader({ account, comingSoon = false }: { account: { role: R
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   // The front page is a dark, immersive page, so its header is dark glass too.
-  const dark = pathname === "/";
+  const dark = DARK_PAGES.some((d) => (d === "/" ? pathname === "/" : pathname.startsWith(d)));
 
   const links = (comingSoon ? NAV_SOON : NAV).map((n) => {
     const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
