@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { isSellable } from "@/server/site-mode";
 import { redirect } from "next/navigation";
@@ -48,9 +49,9 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   };
 
   return (
-    <>
-      <div className="mx-auto max-w-[900px] px-5 pt-[26px] empty:hidden"><ReferralBanner next={`/checkout?product=${product.slug}`} /></div>
+    <AuthShell max="max-w-[940px]">
+      <div className="empty:hidden"><ReferralBanner next={`/checkout?product=${product.slug}`} /></div>
       <CheckoutView summary={summary} />
-    </>
+    </AuthShell>
   );
 }

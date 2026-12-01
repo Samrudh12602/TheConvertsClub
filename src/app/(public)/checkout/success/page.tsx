@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/button";
@@ -33,7 +34,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   if (order.status !== "PAID") {
     const failed = order.status === "FAILED";
     return (
-      <div className="mx-auto max-w-[640px] px-5 py-10">
+      <AuthShell max="max-w-[640px]">
         <Card className="rounded-[14px] p-8 text-center">
           <h1 className="font-display text-2xl font-bold leading-[1.25] text-ink">{failed ? "That payment didn't go through" : "Confirming your payment…"}</h1>
           <p className="mt-2.5 text-pretty text-sm leading-[1.7] text-ink-muted">
@@ -42,14 +43,14 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
           <p className="mt-3 text-xs text-ink-faint">Order {order.id}</p>
           {failed ? <ButtonLink href={`/checkout?product=${order.product.slug}`} size="lg" className="mt-5 rounded-[9px]">Try again</ButtonLink> : <AutoRefresh />}
         </Card>
-      </div>
+      </AuthShell>
     );
   }
 
   const receiptHref = await createReceiptLink(order.id);
 
   return (
-    <div className="relative mx-auto max-w-[640px] px-5 py-10">
+    <AuthShell max="max-w-[640px]">
       <Confetti />
       <PixelPurchase orderId={order.id} name={order.product.name} valueRupees={order.amountPaise / 100} />
       <Card className="relative rounded-[14px] p-8 text-center shadow-lift">
@@ -83,6 +84,6 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
         </div>
         {!alreadyTheirs && <p className="mt-4 text-xs text-ink-faint">Didn&apos;t get the email? Check spam, then use “Email me a login link” on the login page with the same address.</p>}
       </Card>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth, emailLoginEnabled, googleEnabled } from "@/auth";
@@ -19,12 +20,12 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
 
   if (!valid) {
     return (
-      <div className="mx-auto max-w-[420px] px-5 py-12">
+      <AuthShell max="max-w-[420px]">
         <Card className="p-7">
           <h1 className="font-display text-[21px] font-bold leading-[1.25] text-ink">This invite isn&apos;t valid</h1>
           <p className="mt-2 text-[13px] leading-[1.6] text-ink-faint">The link may have expired or already been used. Ask the team to send a fresh one.</p>
         </Card>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -32,7 +33,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if ((await auth())?.user) redirect(next);
 
   return (
-    <div className="mx-auto max-w-[420px] px-5 py-12">
+    <AuthShell max="max-w-[420px]">
       <LoginCard
         heading="You've been invited to mentor"
         sub={`Sign in with ${invite.email} and we'll set up your mentor portal.`}
@@ -40,6 +41,6 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         googleEnabled={googleEnabled()}
         emailEnabled={emailLoginEnabled()}
       />
-    </div>
+    </AuthShell>
   );
 }

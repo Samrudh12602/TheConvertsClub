@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -24,7 +25,7 @@ export default async function AcceptTermsPage() {
   if (todo.length === 0) redirect(roleHome(user.role));
   const mentor = user.role === "MENTOR";
   return (
-    <div className="mx-auto max-w-[560px] px-5 py-12">
+    <AuthShell max="max-w-[560px]">
       <Card className="rounded-[14px] p-7">
         <p className="type-eyebrow text-oxblood">One last step</p>
         <h1 className="mt-1.5 font-display text-[21px] font-bold leading-[1.25] text-ink">{mentor ? "Review and accept your mentor terms" : "Review and accept our terms"}</h1>
@@ -33,6 +34,6 @@ export default async function AcceptTermsPage() {
         </p>
         <AcceptTermsForm docs={todo.map((k) => ({ key: k, label: DOC_LABEL[k], blurb: BLURB[k] }))} mentor={mentor} />
       </Card>
-    </div>
+    </AuthShell>
   );
 }

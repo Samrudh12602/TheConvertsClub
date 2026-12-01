@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth, googleEnabled } from "@/auth";
@@ -12,8 +13,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   if (session?.user) redirect(safeNext(sp.next) ?? roleHome(session.user.role));
 
   return (
-    <div className="mx-auto max-w-[420px] px-5 py-12">
+    <AuthShell max="max-w-[420px]">
       <SignupCard next={safeNext(sp.next) ?? undefined} googleEnabled={googleEnabled()} />
-    </div>
+    </AuthShell>
   );
 }

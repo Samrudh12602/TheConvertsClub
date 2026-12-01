@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,12 +16,12 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
 
   if (!token || !email) {
     return (
-      <div className="mx-auto max-w-[520px] px-5 py-14">
+      <AuthShell max="max-w-[520px]">
         <Card className="rounded-[14px] p-8 text-center">
           <h1 className="font-display text-xl font-bold leading-[1.3] text-ink">Missing verification link</h1>
           <p className="mt-2.5 text-pretty text-sm leading-[1.7] text-ink-muted">Open the link from your email again, or log in and request a new one from settings.</p>
         </Card>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -30,23 +31,23 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
     // The token is single-use, so this runs once per verification: a friendly "you're in" for new students.
     if (user?.role === "STUDENT") await sendEmail({ template: "welcome_account", to: email.toLowerCase(), vars: { name: user.name?.split(" ")[0] ?? "there" }, url: "/packages" });
     return (
-      <div className="mx-auto max-w-[520px] px-5 py-14">
+      <AuthShell max="max-w-[520px]">
         <Card className="rounded-[14px] p-8 text-center">
           <h1 className="font-display text-xl font-bold leading-[1.3] text-ink">Email confirmed</h1>
           <p className="mt-2.5 text-pretty text-sm leading-[1.7] text-ink-muted">{email} is verified. You&apos;re all set.</p>
           <ButtonLink href={user ? roleHome(user.role) : "/login"} size="lg" className="mt-5 rounded-[9px]">Continue</ButtonLink>
         </Card>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="mx-auto max-w-[520px] px-5 py-14">
+    <AuthShell max="max-w-[520px]">
       <Card className="rounded-[14px] p-8 text-center">
         <h1 className="font-display text-xl font-bold leading-[1.3] text-ink">That link has expired</h1>
         <p className="mt-2.5 text-pretty text-sm leading-[1.7] text-ink-muted">Verification links only work once and expire after 48 hours. Request a fresh one below.</p>
         <ResendVerifyForm email={email} />
       </Card>
-    </div>
+    </AuthShell>
   );
 }

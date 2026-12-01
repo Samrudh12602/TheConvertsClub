@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -15,7 +16,7 @@ export default async function SetPasswordPage() {
   // Someone who signed up with just an email has no temporary password: this is step one of setting up their account, before the profile.
   const fromEmailLink = !user.passwordHash;
   return (
-    <div className="mx-auto max-w-[460px] px-5 py-12">
+    <AuthShell max="max-w-[460px]">
       <Card className="rounded-[14px] p-7">
         <p className="type-eyebrow text-oxblood">{fromEmailLink ? "Step 1 of 2 · Account setup" : "First sign-in"}</p>
         <h1 className="mt-1.5 font-display text-[21px] font-bold leading-[1.25] text-ink">{fromEmailLink ? "Create your password" : "Choose your own password"}</h1>
@@ -26,6 +27,6 @@ export default async function SetPasswordPage() {
         )}
         <FirstPasswordForm />
       </Card>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/fx/auth-shell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth, emailLoginEnabled, googleEnabled } from "@/auth";
@@ -13,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (session?.user) redirect(safeNext(sp.next) ?? roleHome(session.user.role));
 
   return (
-    <div className="mx-auto max-w-[420px] px-5 py-12">
+    <AuthShell max="max-w-[420px]">
       <LoginCard
         heading="Log in"
         sub="Students, mentors and admin all use this page. We'll take you to the right place."
@@ -24,6 +25,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         notice={sp.sent ? "sent" : sp.error ? "error" : null}
         defaultEmail={sp.email && sp.email.length <= 254 ? sp.email : undefined}
       />
-    </div>
+    </AuthShell>
   );
 }
