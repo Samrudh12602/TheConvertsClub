@@ -1,8 +1,9 @@
 import { ComingSoon } from "@/components/site/snap-sections";
 import { gatedMetadata, gdpiComingSoon } from "@/server/site-mode";
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { DarkPage } from "@/components/fx/dark-page";
+import { Tilt3D } from "@/components/fx/tilt3d";
+import { Reveal } from "@/components/ui/motion";
 import { getPublicMentors } from "@/lib/content";
 
 export const generateMetadata = (): Promise<Metadata> => gatedMetadata({
@@ -16,47 +17,38 @@ export default async function MentorsPage() {
   const mentors = await getPublicMentors();
   const demo = mentors.some((m) => m.demo);
   return (
-    <div className="mx-auto flex max-w-[1080px] flex-col gap-4 px-5 py-[26px]">
-      <div>
-        <h1 className="type-page text-ink">Who takes your mock</h1>
-        <p className="mt-2 max-w-[58ch] text-sm leading-[1.6] text-ink-muted">
-          Everyone here converted a call in the last two seasons. We assign based on what you&apos;re preparing for and who is free.
-        </p>
-      </div>
-      {demo && <Notice>Demo profiles, shown outside production only. Real profiles come from the mentors table and expose photo, name, college, a short bio and, once earned, a rating and session count.</Notice>}
+    <DarkPage eyebrow="Mentors" lines={[{ text: "Who takes" }, { text: "your mock.", accent: true }]} sub="Everyone here converted a call in the last two seasons. We assign based on what you're preparing for and who is free.">
+      {demo && <p className="rounded-2xl bg-gold/10 px-5 py-4 text-[13px] leading-[1.6] text-gold ring-1 ring-gold/30">Demo profiles, shown outside production only. Real profiles come from the mentors table and expose photo, name, college, a short bio and, once earned, a rating and session count.</p>}
       {mentors.length === 0 ? (
-        <Card className="text-sm leading-[1.6] text-ink-muted">Mentor profiles will be published here before the season opens.</Card>
+        <div className="glass-dark mx-auto max-w-[620px] rounded-3xl p-7 text-center text-[15px] leading-[1.7] text-dark-body ring-1 ring-white/10">Mentor profiles will be published here before the season opens.</div>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
-          {mentors.map((m) => (
-            <li key={m.id}>
-              <Card className="h-full">
-                {m.photoSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- dynamic/private-backed source, not an optimizable static asset
-                  <img src={m.photoSrc} alt="" className="aspect-square w-full rounded-[10px] border border-line object-cover" />
-                ) : (
-                  <div
-                    aria-hidden
-                    className="flex aspect-square w-full items-center justify-center rounded-[10px] border border-dashed border-sand-line bg-sand p-3 text-center text-[11.5px] font-medium leading-[1.4] text-ink-faint"
-                  >
-                    Photo
-                  </div>
-                )}
-                <h2 className="mt-[13px] font-display text-[15px] font-bold leading-tight text-ink">{m.name}</h2>
-                <p className="mt-1 text-[11.5px] font-semibold leading-[1.3] text-oxblood">{m.college}</p>
-                <p className="mt-2 text-pretty text-[12.5px] leading-[1.6] text-ink-muted">{m.bio}</p>
-                {(m.rating || (m.sessions ?? 0) > 0) && (
-                  <p className="tnum mt-3 border-t border-line-soft pt-2.5 text-[11.5px] font-semibold text-ink-2">
-                    {m.rating && <span>★ {m.rating.avg.toFixed(1)} <span className="font-normal text-ink-faint">({m.rating.count} ratings)</span></span>}
-                    {m.rating && (m.sessions ?? 0) > 0 && <span className="text-ink-faint"> · </span>}
-                    {(m.sessions ?? 0) > 0 && <span>{m.sessions} {m.sessions === 1 ? "session" : "sessions"} run</span>}
-                  </p>
-                )}
-              </Card>
-            </li>
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+          {mentors.map((m, i) => (
+            <Reveal key={m.id} as="li" delay={(i % 6) * 70} className="h-full">
+              <Tilt3D className="h-full">
+                <div className="glass-dark h-full rounded-3xl p-4 ring-1 ring-white/10">
+                  {m.photoSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- dynamic/private-backed source, not an optimizable static asset
+                    <img src={m.photoSrc} alt="" className="aspect-square w-full rounded-2xl object-cover ring-1 ring-white/15" />
+                  ) : (
+                    <div aria-hidden className="flex aspect-square w-full items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.04] p-3 text-center text-[12px] font-medium leading-[1.4] text-dark-muted">Photo</div>
+                  )}
+                  <h2 className="mt-4 font-display text-[18px] font-bold leading-tight text-surface">{m.name}</h2>
+                  <p className="mt-1 text-[12px] font-semibold leading-[1.3] text-gold">{m.college}</p>
+                  <p className="mt-2 text-pretty text-[13px] leading-[1.6] text-dark-soft">{m.bio}</p>
+                  {(m.rating || (m.sessions ?? 0) > 0) && (
+                    <p className="tnum mt-3 border-t border-white/10 pt-2.5 text-[12px] font-semibold text-dark-text">
+                      {m.rating && <span>★ {m.rating.avg.toFixed(1)} <span className="font-normal text-dark-muted">({m.rating.count} ratings)</span></span>}
+                      {m.rating && (m.sessions ?? 0) > 0 && <span className="text-dark-muted"> · </span>}
+                      {(m.sessions ?? 0) > 0 && <span>{m.sessions} {m.sessions === 1 ? "session" : "sessions"} run</span>}
+                    </p>
+                  )}
+                </div>
+              </Tilt3D>
+            </Reveal>
           ))}
         </ul>
       )}
-    </div>
+    </DarkPage>
   );
 }

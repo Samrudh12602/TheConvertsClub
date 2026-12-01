@@ -1,9 +1,12 @@
 import { ComingSoon } from "@/components/site/snap-sections";
 import { gatedMetadata, gdpiComingSoon } from "@/server/site-mode";
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { PackageCard } from "@/components/site/package-card";
+import { DarkPage } from "@/components/fx/dark-page";
+import { Tilt3D } from "@/components/fx/tilt3d";
+import { Reveal } from "@/components/ui/motion";
+import { Head } from "@/components/site/home-v2";
+import { PackCardDark } from "@/components/site/xat-v2";
 import { EnrolledOnlyNote, Price, buyHref, buyLabel, isPubliclyPurchasable } from "@/components/site/price";
 import { ReferralBanner } from "@/components/site/referral-banner";
 import { getBundles, getSingles } from "@/lib/catalog";
@@ -19,39 +22,34 @@ export default async function PackagesPage() {
   if (await gdpiComingSoon()) return <ComingSoon what="Packages" />;
   const [bundles, singles] = await Promise.all([getBundles(), getSingles()]);
   return (
-    <div className="mx-auto flex max-w-[1120px] flex-col gap-[18px] px-5 py-[26px]">
-      <ReferralBanner next="/packages" offerBox />
-      <div>
-        <h1 className="type-page text-ink">Packages</h1>
-        <p className="mt-2 max-w-[60ch] text-sm leading-[1.6] text-ink-muted">
-          Buy a season package if you have multiple calls. Buy one session if you want to try us first.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        {bundles.map((b, i) => (
-          <PackageCard key={b.slug} product={b} tone={i === 0 ? "light" : "dark"} />
-        ))}
-      </div>
-
-      <Card className="p-[22px]">
-        <h2 className="type-section text-ink">One session at a time</h2>
-        <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
-          {singles.map((s) => (
-            <div key={s.slug} className="flex flex-col gap-[9px] rounded-[10px] border border-line p-[15px]">
-              <h3 className="text-[12.5px] font-medium leading-[1.4] text-ink-2">{s.name}</h3>
-              <Price product={s} className="text-[21px] text-ink" />
-              {isPubliclyPurchasable(s) ? (
-                <ButtonLink href={buyHref(s)} variant="fillOnHover" aria-label={buyLabel(s, "long")} className="mt-auto rounded-[7px] text-xs">
-                  {buyLabel(s)}
-                </ButtonLink>
-              ) : (
-                <EnrolledOnlyNote className="mt-auto rounded-[7px] border border-line-soft bg-surface py-2 text-center text-[11px] leading-[1.4] text-ink-faint" />
-              )}
-            </div>
+    <DarkPage eyebrow="Packages" lines={[{ text: "Pick a season package," }, { text: "or one session.", accent: true }]} sub="Buy a season package if you have multiple calls. Buy one session if you want to try us first." rail={[{ id: "top", label: "Start" }, { id: "season", label: "Season packages" }, { id: "single", label: "One session" }]}>
+      <div className="mx-auto w-full max-w-[560px] rounded-2xl bg-card p-4 text-left text-ink shadow-pop"><ReferralBanner next="/packages" offerBox /></div>
+      <section id="season" aria-labelledby="season-title" className="scroll-mt-24">
+        <Head eyebrow="Season packages" id="season-title" title="The whole *season,* one price" center />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {bundles.map((b, i) => (
+            <Reveal key={b.slug} delay={i * 80} className="h-full"><Tilt3D className="h-full"><PackCardDark product={b} best={i === 0} label={b.badge ?? undefined} title={b.name} subtitle={b.summary} bullets={b.includes} trackPrefix="pkg_buy" /></Tilt3D></Reveal>
           ))}
         </div>
-      </Card>
-    </div>
+      </section>
+      <section id="single" aria-labelledby="single-title" className="scroll-mt-24">
+        <Head eyebrow="Try us first" id="single-title" title="One session *at a time*" center />
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+          {singles.map((s, i) => (
+            <Reveal key={s.slug} delay={(i % 6) * 60} className="h-full">
+              <div className="glass-dark flex h-full flex-col gap-3 rounded-3xl p-5 ring-1 ring-white/10">
+                <h3 className="text-[14px] font-semibold leading-[1.4] text-surface">{s.name}</h3>
+                <div className="text-surface [&_.font-display]:bg-gradient-to-b [&_.font-display]:from-white [&_.font-display]:to-[#e9d3a6] [&_.font-display]:bg-clip-text [&_.font-display]:text-transparent"><Price product={s} className="text-[26px]" strikeClassName="text-dark-muted" onDark /></div>
+                {isPubliclyPurchasable(s) ? (
+                  <ButtonLink href={buyHref(s)} variant="onDark" aria-label={buyLabel(s, "long")} className="mt-auto rounded-xl text-[13px]" data-track={`pkg_single_${s.slug}`}>{buyLabel(s)}</ButtonLink>
+                ) : (
+                  <EnrolledOnlyNote className="mt-auto rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center text-[11.5px] leading-[1.4] text-dark-muted" />
+                )}
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+    </DarkPage>
   );
 }

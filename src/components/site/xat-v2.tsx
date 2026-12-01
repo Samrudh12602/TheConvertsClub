@@ -104,7 +104,7 @@ export function XatFeaturesV2Items() {
 }
 
 /** One pack as a dark glass card with the price drawn on the server (launch price, mentor code and all). */
-export function PackCardDark({ product, label, title, subtitle, perMock, bullets, note, best }: { product: CatalogProduct; label?: string; title: string; subtitle: string; perMock?: string; bullets: string[]; note?: string; best?: boolean }) {
+export function PackCardDark({ product, label, title, subtitle, perMock, bullets, note, best, trackPrefix = "xat_buy" }: { product: CatalogProduct; label?: string; title: string; subtitle: string; perMock?: string; bullets: string[]; note?: string; best?: boolean; trackPrefix?: string }) {
   return (
     <article className={clsx("glass-dark relative flex h-full flex-col rounded-3xl p-6 ring-1", best ? "beam ring-gold/60" : "ring-white/10")}>
       <div className="min-h-[24px]">{label && <span className={clsx("inline-block whitespace-nowrap rounded-full px-2.5 py-[5px] text-[10.5px] font-extrabold uppercase leading-none tracking-wide", best ? "bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F]" : "bg-white/10 text-gold")}>{label}</span>}</div>
@@ -116,7 +116,7 @@ export function PackCardDark({ product, label, title, subtitle, perMock, bullets
       </div>
       <ul className="mt-5 flex flex-1 flex-col gap-2.5">{bullets.map((b) => <li key={b} className="flex items-start gap-2.5"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal/30 text-teal-line"><Check className="size-3" aria-hidden /></span><span className="text-[13px] leading-[1.5] text-dark-text">{b}</span></li>)}</ul>
       {note && <p className="mt-4 text-[11.5px] leading-[1.55] text-dark-muted">{note}</p>}
-      <ButtonLink href={buyHref(product)} variant="onDark" size="lg" className="mt-5 w-full rounded-xl py-3.5" data-track={`xat_buy_${product.slug}`}>Buy now</ButtonLink>
+      <ButtonLink href={buyHref(product)} variant="onDark" size="lg" className="mt-5 w-full rounded-xl py-3.5" data-track={`${trackPrefix}_${product.slug}`}>Buy now</ButtonLink>
     </article>
   );
 }
