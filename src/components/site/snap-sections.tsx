@@ -1,4 +1,3 @@
-import Link from "next/link";
 import clsx from "clsx";
 import { ArrowRight, BarChart3, Check, Clock, FileText, Gauge, Lock, ListChecks, MonitorPlay, ShieldCheck, Sparkles, Target, Timer, TrendingDown, Trophy } from "lucide-react";
 import { PaletteShape } from "@/components/mocks/exam-parts";
@@ -239,16 +238,4 @@ export function GdpiTeaser() {
   );
 }
 
-/** Shown in place of a GDPI page while it is "coming soon". */
-export function ComingSoon({ what }: { what: string }) {
-  return (
-    <div className="mx-auto flex max-w-[640px] flex-col items-center px-5 py-16 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-gold-tint text-gold-deep"><Sparkles className="size-7" aria-hidden /></span>
-      <p className="type-eyebrow mt-5 text-gold-deep">Coming soon</p>
-      <h1 className="type-page mt-2 text-ink">{what} is coming soon</h1>
-      <p className="mt-3 max-w-[50ch] text-[14.5px] leading-[1.7] text-ink-muted">Interview prep with last year&apos;s converts opens after SNAP. In the meantime the SNAP 2026 mocks are live: real exam screen, instant analysis, and a worked solution for every question.</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3"><ButtonLink href="/mocks" size="lg">See the SNAP mocks <ArrowRight className="size-4" /></ButtonLink><ButtonLink href="/contact" variant="secondary" size="lg">Contact us</ButtonLink></div>
-      <p className="mt-5 text-xs text-ink-faint">Already a student? <Link href="/login">Log in</Link> to see your sessions and credits.</p>
-    </div>
-  );
-}
+export { ComingSoon } from "@/components/site/coming-soon";
