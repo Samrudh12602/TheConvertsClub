@@ -10,7 +10,7 @@ import { LogoMark } from "@/components/brand/logo-mark";
 import { CAT_ON } from "@/lib/cat";
 
 /** Pages already redesigned on the night base: they get the dark header. Add a path here when its page is converted. */
-const DARK_PAGES = ["/", "/mocks", "/xat-mocks", "/guidance", "/packages", "/services", "/how-it-works", "/faq", "/mentors", "/results"];
+const DARK_PAGES = ["/", "/mocks", "/xat-mocks", "/guidance", "/packages", "/services", "/how-it-works", "/faq", "/mentors", "/results", "/contact", "/about"];
 
 const CAT_LINK = CAT_ON ? [{ href: "/cat-mocks", label: "CAT Mocks" }] : [];
 

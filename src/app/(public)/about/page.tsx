@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FounderPage } from "@/components/site/founder";
+import { AboutPageV2 } from "@/components/site/about-v2";
 
 export const metadata: Metadata = {
   title: "About the founder",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
-  return <FounderPage />;
+  return <AboutPageV2 />;
 }
