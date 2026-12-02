@@ -8,12 +8,14 @@ import { ButtonLink } from "@/components/ui/button";
 import { PORTAL_LABEL, type RoleName } from "@/lib/roles";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { CAT_ON } from "@/lib/cat";
+import { ABOUT_ON } from "@/lib/about-flag";
 
 /** Pages already redesigned on the night base: they get the dark header. Add a path here when its page is converted. */
 /** Every public page is now on the night base, so the header is dark everywhere in the public area. */
 const DARK_PAGES = ["/", "/mocks", "/xat-mocks", "/guidance", "/packages", "/services", "/how-it-works", "/faq", "/mentors", "/results", "/contact", "/about", "/become-a-mentor"];
 
 const CAT_LINK = CAT_ON ? [{ href: "/cat-mocks", label: "CAT Mocks" }] : [];
+const ABOUT_LINK = ABOUT_ON ? [{ href: "/about", label: "About" }] : [];
 
 const NAV_SOON = [
   { href: "/", label: "Home" },
@@ -22,7 +24,7 @@ const NAV_SOON = [
   { href: "/xat-mocks", label: "XAT Mocks" },
   { href: "/guidance", label: "1:1 Guidance" },
   { href: "/packages", label: "GDPI prep · soon" },
-  { href: "/about", label: "About" },
+  ...ABOUT_LINK,
   { href: "/contact", label: "Contact" },
   { href: "/become-a-mentor", label: "Become a mentor" },
 ];
@@ -36,7 +38,7 @@ const NAV = [
   { href: "/packages", label: "Packages" },
   { href: "/services", label: "Services" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/about", label: "About" },
+  ...ABOUT_LINK,
   { href: "/mentors", label: "Mentors" },
   { href: "/results", label: "Results" },
   { href: "/faq", label: "FAQ" },

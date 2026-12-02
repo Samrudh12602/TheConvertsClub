@@ -190,13 +190,11 @@ export function HomeFounder() {
         <Reveal delay={100} className="min-w-0">
           <p className="type-eyebrow text-gold">From the founder</p>
           <h2 id="founder-title" className="mt-3 font-display text-[30px] font-bold leading-[1.1] text-surface sm:text-[40px]">{FOUNDER.headline}</h2>
-          <p className="mt-2 text-[13.5px] font-semibold text-dark-soft">{FOUNDER.name} · {FOUNDER.role}</p>
+          <p className="mt-2 text-[13.5px] font-semibold text-dark-soft">{FOUNDER.role}</p>
           <ul className="mt-4 flex flex-wrap gap-2">{FOUNDER.credentials.slice(0, 4).map((c) => <li key={c} className="rounded-full bg-gold/15 px-3 py-1 text-[12px] font-semibold text-gold ring-1 ring-gold/30">{c}</li>)}</ul>
           <div className="mt-5 flex max-w-[64ch] flex-col gap-3 text-[15px] leading-[1.7] text-dark-body">{FOUNDER.letter.slice(0, 2).map((t) => <p key={t}>{t}</p>)}</div>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
             <ButtonLink href="/contact" variant="onDark" data-track="founder_write">Write to me <ArrowRight className="size-4" aria-hidden /></ButtonLink>
-            <a href={FOUNDER.linkedin} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-gold" data-track="founder_linkedin">See my LinkedIn</a>
-            <Link href="/about" className="text-[13px] font-semibold text-dark-soft hover:text-surface" data-track="founder_more">More about me</Link>
           </div>
         </Reveal>
       </div>

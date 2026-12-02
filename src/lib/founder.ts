@@ -5,14 +5,15 @@ import { BUSINESS } from "@/lib/business";
  * (linkedin.com/in/samrudh-dhaimodkar-a7947617a) or is already on the site. To change a line, edit it here and redeploy.
  * No scores, percentiles or admission claims are made on purpose.
  */
+/** The founder's name is not shown on the public site for now: it reads as the brand. Put the real name back here (and in business.ts) to show it again. */
 export const FOUNDER = {
-  name: "Samrudh Dhaimodkar",
-  initials: "SD",
+  name: BUSINESS.brand,
+  initials: "TC",
   role: `Founder, ${BUSINESS.brand}`,
   /** A file in /public. */
   photo: "/founder.webp" as string | null,
   linkedin: "https://www.linkedin.com/in/samrudh-dhaimodkar-a7947617a/",
-  headline: "Hi, I'm Samrudh. I built The Converts Club.",
+  headline: "Hi, I built The Converts Club.",
   /** The short chips under the name. The first four show on the home page. */
   credentials: [
     "MBA, SIBM Pune (batch of 2027)",

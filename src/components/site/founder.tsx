@@ -7,21 +7,13 @@ import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { FOUNDER } from "@/lib/founder";
 
-function LinkedInLink({ className = "" }: { className?: string }) {
-  return (
-    <a href={FOUNDER.linkedin} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 text-[13px] font-semibold text-oxblood ${className}`} data-track="founder_linkedin">
-      <ExternalLink className="size-4" aria-hidden />See my LinkedIn
-    </a>
-  );
-}
-
 function Chips({ limit }: { limit?: number }) {
   if (FOUNDER.credentials.length === 0) return null;
   return <ul className="mt-3 flex flex-wrap gap-2">{FOUNDER.credentials.slice(0, limit).map((c) => <li key={c} className="rounded-full bg-gold-tint px-3 py-1 text-[12px] font-semibold text-gold-deep ring-1 ring-gold-line">{c}</li>)}</ul>;
 }
 
 /** The founder's note: a short letter in the first person, on the home page and on /start. */
-export function FounderNote({ id = "founder", linkToAbout = true }: { id?: string; linkToAbout?: boolean }) {
+export function FounderNote({ id = "founder" }: { id?: string }) {
   return (
     <section aria-labelledby={id} className="overflow-hidden rounded-3xl border border-line bg-card shadow-card">
       <div className="grid items-stretch gap-0 md:grid-cols-[300px_1fr]">
@@ -33,15 +25,13 @@ export function FounderNote({ id = "founder", linkToAbout = true }: { id?: strin
         <Reveal delay={80} className="min-w-0 px-6 py-8 sm:px-10 sm:py-10">
           <p className="type-eyebrow text-oxblood">From the founder</p>
           <h2 id={id} className="type-display mt-2 text-ink">{FOUNDER.headline}</h2>
-          <p className="mt-2 text-[13px] font-semibold text-ink-2">{FOUNDER.name} · {FOUNDER.role}</p>
+          <p className="mt-2 text-[13px] font-semibold text-ink-2">{FOUNDER.role}</p>
           <Chips limit={4} />
           <div className="mt-4 flex max-w-[64ch] flex-col gap-3 text-[15px] leading-[1.7] text-ink-muted">
             {FOUNDER.letter.slice(0, 2).map((t) => <p key={t}>{t}</p>)}
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <ButtonLink href="/contact" variant="dark" data-track="founder_write">Write to me <ArrowRight className="size-4" aria-hidden /></ButtonLink>
-            <LinkedInLink />
-            {linkToAbout && <Link href="/about" className="text-[13px] font-semibold text-oxblood" data-track="founder_more">More about me</Link>}
           </div>
         </Reveal>
       </div>

@@ -3,10 +3,11 @@ import { PORTAL_LABEL, type RoleName } from "@/lib/roles";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { BUSINESS } from "@/lib/business";
 import { CAT_ON, EXAMS_LABEL } from "@/lib/cat";
+import { ABOUT_ON } from "@/lib/about-flag";
 
 const GROUPS = [
   { title: "Prepare", links: [{ href: "/guidance", label: "1:1 guidance" }, { href: "/packages", label: "Packages" }, { href: "/how-it-works", label: "How it works" }, { href: "/mentors", label: "Mentors" }, { href: "/faq", label: "FAQ" }] },
-  { title: "Company", links: [{ href: "/about", label: "About the founder" }, { href: "/become-a-mentor", label: "Become a mentor" }, { href: "/contact", label: "Contact" }] },
+  { title: "Company", links: [...(ABOUT_ON ? [{ href: "/about", label: "About" }] : []), { href: "/become-a-mentor", label: "Become a mentor" }, { href: "/contact", label: "Contact" }] },
   { title: "Legal", links: [{ href: "/terms", label: "Terms" }, { href: "/privacy", label: "Privacy" }, { href: "/refunds", label: "Refunds" }, { href: "/mentor-agreement", label: "Mentor Agreement" }] },
 ];
 
