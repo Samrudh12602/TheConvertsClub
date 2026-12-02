@@ -16,6 +16,7 @@ import { HeroScene } from "@/components/fx/hero-scene";
 import { HeroStage } from "@/components/fx/hero-stage";
 import { Words } from "@/components/fx/hero";
 import { PageShell } from "@/components/fx/shell";
+import { FOUNDER_ON } from "@/lib/about-flag";
 import { StartDock } from "@/components/fx/start-dock";
 import { RevealWords } from "@/components/fx/reveal-words";
 import { Tilt3D } from "@/components/fx/tilt3d";
@@ -178,7 +179,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
             </section>
           )}
 
-          <div className="mt-24"><HomeFounder /></div>
+          {FOUNDER_ON && <div className="mt-24"><HomeFounder /></div>}
 
           {/* ───── FAQ ───── */}
           <div className="mb-20 mt-24"><HomeFaq items={[...FAQ]} title="Quick *answers*" sub="Short ones, before you start." /></div>

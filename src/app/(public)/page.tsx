@@ -1,6 +1,7 @@
 import { freeTestHref } from "@/components/site/free-test";
 import { currentUser } from "@/server/session";
 import { FounderNote } from "@/components/site/founder";
+import { FOUNDER_ON } from "@/lib/about-flag";
 import { HomeAnalysis, HomeFaq, HomeFinal, HomeFounder, HomeJourney, HomePlan, HomePractice, HomeProof, HomeStart, HomeTry, HomeValues, type HomeData } from "@/components/site/home-v2";
 import { HomeHeroImmersive } from "@/components/fx/hero";
 import { FactTicker, StatsBand } from "@/components/fx/strip";
@@ -24,7 +25,7 @@ import { FEATURED_SLUG, priceView } from "@/lib/pricing";
 import { getPolicy } from "@/lib/settings-db";
 import { isMockSlug } from "@/server/student-kind";
 
-const RAIL = [{ id: "top", label: "Start" }, { id: "journey", label: "How it works" }, { id: "try", label: "Try it" }, { id: "practice", label: "Practice" }, { id: "founder", label: "Founder" }, { id: "analysis", label: "Analysis" }, { id: "plan", label: "Plan" }, { id: "start", label: "Where to start" }, { id: "faq", label: "Questions" }, { id: "home-final", label: "Begin" }];
+const RAIL = [{ id: "top", label: "Start" }, { id: "journey", label: "How it works" }, { id: "try", label: "Try it" }, { id: "practice", label: "Practice" }, ...(FOUNDER_ON ? [{ id: "founder", label: "Founder" }] : []), { id: "analysis", label: "Analysis" }, { id: "plan", label: "Plan" }, { id: "start", label: "Where to start" }, { id: "faq", label: "Questions" }, { id: "home-final", label: "Begin" }];
 
 // Reads the visitor's referral cookie to show mentor-code prices, so this page renders per request.
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function HomePage() {
         <Kinetic />
         <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-24 px-5 pb-6 pt-14 sm:gap-32 sm:pt-20">
           <HomePractice d={d} />
-          <HomeFounder />
+          {FOUNDER_ON && <HomeFounder />}
           <HomeAnalysis />
           <HomePlan d={d} />
         </div>
@@ -77,7 +78,7 @@ export default async function HomePage() {
       <ReferralBanner next="/" />
       <Hero featured={featured} seatsLeft={seats.length ? Math.max(...seats) : null} feedbackHours={policy.feedbackDueHours} />
       <SnapBand p={snap} />
-      <FounderNote />
+      {FOUNDER_ON && <FounderNote />}
       <TrialStrip trials={trials} />
       <StatsStrip feedbackHours={policy.feedbackDueHours} fromPaise={Number.isFinite(cheapest) ? cheapest : 9900} />
       <HowItWorks steps={how} />
