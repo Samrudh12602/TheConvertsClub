@@ -10,8 +10,8 @@ export const FOUNDER = {
   name: BUSINESS.brand,
   initials: "TC",
   role: `Founder, ${BUSINESS.brand}`,
-  /** A file in /public. */
-  photo: "/founder.webp" as string | null,
+  /** The photo is kept out of the public site for now, in private-assets/founder.webp. To show it again, move it back to public/founder.webp. With no photo the founder sections show initials instead. */
+  photo: null as string | null,
   linkedin: "https://www.linkedin.com/in/samrudh-dhaimodkar-a7947617a/",
   headline: "Hi, I built The Converts Club.",
   /** The short chips under the name. The first four show on the home page. */
