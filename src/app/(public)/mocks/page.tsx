@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { freeTestHref } from "@/components/site/free-test";
 import { HomeFaq } from "@/components/site/home-v2";
@@ -10,6 +11,7 @@ import { listMocksFor } from "@/server/mocks";
 import { gdpiComingSoon } from "@/server/site-mode";
 import { currentUser } from "@/server/session";
 import { ButtonLink } from "@/components/ui/button";
+import { SNAP_ON } from "@/lib/cat";
 
 export const metadata: Metadata = {
   title: "SNAP 2026 mocks",
@@ -19,7 +21,9 @@ export const dynamic = "force-dynamic";
 
 const RAIL = [{ id: "top", label: "Start" }, { id: "paper", label: "The paper" }, { id: "packs", label: "Packs" }, { id: "faq", label: "Questions" }];
 
+/** SNAP is closed for the season (SNAP_ON in src/lib/cat.ts): the page and its components are kept, and the link goes to the XAT mocks. */
 export default async function MocksPage() {
+  if (!SNAP_ON) redirect("/xat-mocks");
   const [five, ten, { mocks }, soon, viewer] = await Promise.all([getProduct("snap-mocks-5"), getProduct("snap-mocks-10"), listMocksFor(null), gdpiComingSoon(), currentUser()]);
   const p = { five, ten };
   const student = viewer?.role === "STUDENT";

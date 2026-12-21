@@ -1,55 +1,49 @@
+import type { Metadata } from "next";
+import { Trophy } from "lucide-react";
 import { ComingSoon } from "@/components/site/snap-sections";
 import { gatedMetadata, gdpiComingSoon } from "@/server/site-mode";
-import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
 import { DarkPage } from "@/components/fx/dark-page";
-import { Tilt3D } from "@/components/fx/tilt3d";
-import { Reveal } from "@/components/ui/motion";
-import { Head } from "@/components/site/home-v2";
-import { PackCardDark } from "@/components/site/xat-v2";
-import { EnrolledOnlyNote, Price, buyHref, buyLabel, isPubliclyPurchasable } from "@/components/site/price";
+import { VaultScene } from "@/components/fx/vault-scene";
+import { AllPackagesList, FinderSection, InstituteSection, NeedsSection, PrepFaq, PrepFinal, PrepSteps, SeasonSection, SessionsSection } from "@/components/site/packages-v2";
 import { ReferralBanner } from "@/components/site/referral-banner";
-import { getBundles, getSingles } from "@/lib/catalog";
+import { getProducts } from "@/lib/catalog";
+import { formatPaise } from "@/lib/money";
+import { priceView } from "@/lib/pricing";
 
 export const generateMetadata = (): Promise<Metadata> => gatedMetadata({
-  title: "Packages",
-  description: "Season packages for GDPI prep, or buy a single mock, GD, WAT or SOP review.",
+  title: "Interview prep and packages",
+  description: "Mock interviews, group discussions, WAT and SOP reviews, in packs for freshers, work-ex, PI or GD practice, a panel, and institute rounds for GIM, GLIM and SPJIMR. Low prices, written feedback on every session.",
 });
 export const dynamic = "force-dynamic";
 // Reads the visitor's referral cookie to show mentor-code prices, so this page renders per request.
 
+const RAIL = [{ id: "top", label: "Start" }, { id: "find", label: "Find my pack" }, { id: "needs", label: "For your need" }, { id: "institutes", label: "Institute rounds" }, { id: "season", label: "Season packages" }, { id: "sessions", label: "One session" }, { id: "faq", label: "Questions" }];
+
 export default async function PackagesPage() {
   if (await gdpiComingSoon()) return <ComingSoon what="Packages" />;
-  const [bundles, singles] = await Promise.all([getBundles(), getSingles()]);
+  const all = await getProducts();
+  const guidance = all.find((p) => p.slug === "guidance-call") ?? null;
   return (
-    <DarkPage eyebrow="Packages" lines={[{ text: "Pick a season package," }, { text: "or one session.", accent: true }]} sub="Buy a season package if you have multiple calls. Buy one session if you want to try us first." rail={[{ id: "top", label: "Start" }, { id: "season", label: "Season packages" }, { id: "single", label: "One session" }]}>
+    <DarkPage
+      eyebrow="Interview prep"
+      icon={<Trophy className="size-3.5" aria-hidden />}
+      lines={[{ text: "Interview prep," }, { text: "built around you.", accent: true }]}
+      sub="Mock interviews, GDs, WAT and SOP reviews in packs for every need: freshers, work experience, PI or GD practice, a panel, a call a week away, or a call from GIM, GLIM or SPJIMR. With people who converted. Low prices, in the open."
+      actions={<><ButtonLink href="#find" size="lg" className="min-h-[56px] rounded-2xl px-7" data-track="prep_hero_find">Find my package</ButtonLink><ButtonLink href="/guidance" variant="secondary" size="lg" className="min-h-[56px] rounded-2xl border-white/25 bg-white/10 px-6 text-surface hover:border-white/40 hover:bg-white/15 hover:text-surface" data-track="prep_hero_guidance">Book a guidance call{guidance ? ` · ${formatPaise(priceView(guidance).payablePaise)}` : ""}</ButtonLink></>}
+      scene={<VaultScene chips={["PI", "GD", "WAT", "SOP", "GIM", "GLIM", "SPJ"]} center={<span className="flex size-[110px] items-center justify-center rounded-[30px] bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F] shadow-[0_20px_50px_rgba(201,143,42,0.5)]"><Trophy className="size-14" strokeWidth={2.2} /></span>} />}
+      rail={RAIL}
+    >
       <div className="mx-auto w-full max-w-[560px] rounded-2xl bg-card p-4 text-left text-ink shadow-pop"><ReferralBanner next="/packages" offerBox /></div>
-      <section id="season" aria-labelledby="season-title" className="scroll-mt-24">
-        <Head eyebrow="Season packages" id="season-title" title="The whole *season,* one price" center />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {bundles.map((b, i) => (
-            <Reveal key={b.slug} delay={i * 80} className="h-full"><Tilt3D className="h-full"><PackCardDark product={b} best={i === 0} label={b.badge ?? undefined} title={b.name} subtitle={b.summary} bullets={b.includes} trackPrefix="pkg_buy" /></Tilt3D></Reveal>
-          ))}
-        </div>
-      </section>
-      <section id="single" aria-labelledby="single-title" className="scroll-mt-24">
-        <Head eyebrow="Try us first" id="single-title" title="One session *at a time*" center />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          {singles.map((s, i) => (
-            <Reveal key={s.slug} delay={(i % 6) * 60} className="h-full">
-              <div className="glass-dark flex h-full flex-col gap-3 rounded-3xl p-5 ring-1 ring-white/10">
-                <h3 className="text-[14px] font-semibold leading-[1.4] text-surface">{s.name}</h3>
-                <div className="text-surface [&_.font-display]:bg-gradient-to-b [&_.font-display]:from-white [&_.font-display]:to-[#e9d3a6] [&_.font-display]:bg-clip-text [&_.font-display]:text-transparent"><Price product={s} className="text-[26px]" strikeClassName="text-dark-muted" onDark /></div>
-                {isPubliclyPurchasable(s) ? (
-                  <ButtonLink href={buyHref(s)} variant="onDark" aria-label={buyLabel(s, "long")} className="mt-auto rounded-xl text-[13px]" data-track={`pkg_single_${s.slug}`}>{buyLabel(s)}</ButtonLink>
-                ) : (
-                  <EnrolledOnlyNote className="mt-auto rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center text-[11.5px] leading-[1.4] text-dark-muted" />
-                )}
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      <FinderSection all={all} />
+      <NeedsSection all={all} />
+      <InstituteSection all={all} />
+      <SeasonSection all={all} />
+      <AllPackagesList all={all} />
+      <SessionsSection all={all} />
+      <PrepSteps />
+      <div id="faq" className="scroll-mt-24"><PrepFaq /></div>
+      <PrepFinal guidance={guidance} />
     </DarkPage>
   );
 }

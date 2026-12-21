@@ -4,8 +4,14 @@
  * cat-addon-10, cat-xat-bundle, snap-cat-xat-bundle). Students who already hold CAT mocks keep them either way.
  */
 export const CAT_ON = false as boolean;
-/** The exams currently on sale, in words: "SNAP and XAT" now, "CAT, SNAP and XAT" when CAT is back. */
-export const EXAMS_LABEL = CAT_ON ? "CAT, SNAP and XAT" : "SNAP and XAT";
+/**
+ * SNAP is closed for this season too (SNAP 2026 is done), so SNAP mocks are not offered anywhere public. Nothing is deleted: the SNAP mocks, pages and
+ * products are all still here, and students who already hold SNAP mocks keep them in their account. Next season: set this to true, deploy, and switch the
+ * SNAP products back on in Admin > Products (snap-mocks-5, snap-mocks-10, snap-xat-bundle, snap-upgrade-10).
+ */
+export const SNAP_ON = false as boolean;
+/** The exams currently on sale, in words: "XAT" now; "SNAP and XAT" or "CAT, SNAP and XAT" when those are back. */
+export const EXAMS_LABEL = [CAT_ON ? "CAT" : null, SNAP_ON ? "SNAP" : null, "XAT"].filter(Boolean).join(", ").replace(/, (\w+)$/, " and $1");
 
 /** The CAT mock range, the XAT range and the bundles. Prices live in the product table (Admin > Products); these are only the slugs and the exam's facts. */
 export const CAT_TEN_SLUG = "cat-mocks-10";

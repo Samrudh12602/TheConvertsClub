@@ -1,6 +1,6 @@
 import { Check, Lock, PhoneCall, Video } from "lucide-react";
 
-export type VisualKey = "exam" | "analysis" | "call" | "locked";
+export type VisualKey = "exam" | "analysis" | "call" | "rounds" | "locked";
 
 /**
  * The four pictures for the scroll journey. Pure illustration (no fake data presented as real): skeleton lines for the paper, a sample score
@@ -11,7 +11,7 @@ export function Visual({ k, on }: { k: VisualKey; on: boolean }) {
   if (k === "exam") {
     return (
       <div className="overflow-hidden rounded-3xl bg-surface shadow-[0_40px_90px_rgba(0,0,0,0.5)] ring-1 ring-black/10">
-        <div className="flex items-center justify-between bg-oxblood-deep px-5 py-3"><div className="flex gap-1.5">{["English", "Reasoning", "Quant & DI"].map((t, i) => <span key={t} className={`rounded-md px-2.5 py-1 text-[10.5px] font-bold ${i === 0 ? "bg-white text-oxblood-deep" : "bg-white/15 text-white/80"}`}>{t}</span>)}</div><span className="tnum text-[11px] font-bold text-white">47:12</span></div>
+        <div className="flex items-center justify-between bg-oxblood-deep px-5 py-3"><div className="flex gap-1.5">{["VALR", "Decision Making", "Quant & DI"].map((t, i) => <span key={t} className={`rounded-md px-2.5 py-1 text-[10.5px] font-bold ${i === 0 ? "bg-white text-oxblood-deep" : "bg-white/15 text-white/80"}`}>{t}</span>)}</div><span className="tnum text-[11px] font-bold text-white">47:12</span></div>
         <div className="grid grid-cols-[1fr_auto] gap-5 p-5">
           <div>
             <div className="space-y-2"><span className="block h-2.5 w-[92%] rounded-full bg-line" /><span className="block h-2.5 w-[78%] rounded-full bg-line" /><span className="block h-2.5 w-[60%] rounded-full bg-line" /></div>
@@ -24,7 +24,7 @@ export function Visual({ k, on }: { k: VisualKey; on: boolean }) {
     );
   }
   if (k === "analysis") {
-    const bars: [string, number, string][] = [["Verbal", 64, "bg-teal"], ["Reasoning", 38, "bg-oxblood"], ["Quant & DI", 52, "bg-gold"]];
+    const bars: [string, number, string][] = [["VALR", 64, "bg-teal"], ["Decision Making", 38, "bg-oxblood"], ["Quant & DI", 52, "bg-gold"]];
     return (
       <div className="overflow-hidden rounded-3xl bg-card shadow-[0_40px_90px_rgba(0,0,0,0.5)] ring-1 ring-black/10">
         <div className="h-1.5 bg-gradient-to-r from-oxblood via-gold to-teal" />
@@ -54,12 +54,30 @@ export function Visual({ k, on }: { k: VisualKey; on: boolean }) {
       </div>
     );
   }
+  if (k === "rounds") {
+    const rows: [string, string, string][] = [["GIM", "Achievers Round", "2 mock PIs · WAT · strategy call"], ["GLIM", "Video + personal interview", "2 full mock interviews"], ["SPJ", "Profile-led interview", "GD · 2 mock PIs · WAT"]];
+    return (
+      <div className="overflow-hidden rounded-3xl bg-[#14100c] text-surface shadow-[0_40px_90px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3"><span className="flex items-center gap-2 text-[12px] font-semibold"><Video className="size-4 text-gold" aria-hidden />Interview prep packs</span><span className="text-[11px] font-semibold text-teal-line">Written feedback in 24 hours</span></div>
+        <ul className="space-y-2.5 p-4">
+          {rows.map(([m, t, b], i) => (
+            <li key={m} className="flex items-center gap-3.5 rounded-2xl bg-white/[0.06] p-3.5 ring-1 ring-white/10" style={on ? { animation: `tick-in 0.5s ${300 + i * 260}ms both` } : { opacity: 0 }}>
+              <span className="flex size-12 flex-none items-center justify-center rounded-xl bg-white font-display text-[14px] font-extrabold text-oxblood">{m}</span>
+              <span className="min-w-0"><span className="block font-display text-[16px] font-bold leading-tight">{t}</span><span className="block text-[12px] text-dark-soft">{b}</span></span>
+              <Check className="ml-auto size-5 flex-none text-teal-line" aria-hidden />
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center gap-2 border-t border-white/10 bg-white/[0.04] px-5 py-3 text-[11.5px] text-dark-soft"><PhoneCall className="size-3.5 text-gold" aria-hidden />Plus packs for freshers, work-ex, GD, PI, WAT and SOP.</div>
+      </div>
+    );
+  }
   return (
     <div className="relative overflow-hidden rounded-3xl border border-dashed border-gold/50 bg-gradient-to-br from-[#2a2012] to-[#14100c] p-8 text-center text-surface shadow-[0_40px_90px_rgba(0,0,0,0.5)]">
       <span aria-hidden className="anim-shine absolute inset-y-0 left-0 w-1/4 bg-white/10 blur-md" />
       <span className="relative mx-auto flex size-16 items-center justify-center rounded-2xl bg-gold/20 text-gold ring-1 ring-gold/40"><Lock className="size-7" aria-hidden /></span>
       <p className="relative mt-5 font-display text-[24px] font-bold leading-tight">Interview preparation</p>
-      <p className="relative mx-auto mt-2 max-w-[30ch] text-[13px] leading-[1.6] text-dark-soft">Group discussion and personal interview practice. It opens after the SNAP season.</p>
+      <p className="relative mx-auto mt-2 max-w-[30ch] text-[13px] leading-[1.6] text-dark-soft">Group discussion and personal interview practice. It opens soon.</p>
       <span className="relative mt-5 inline-block rounded-full bg-gold px-4 py-1.5 text-[11.5px] font-bold text-white">Coming soon</span>
     </div>
   );

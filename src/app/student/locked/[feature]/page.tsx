@@ -27,7 +27,7 @@ export default async function LockedFeaturePage({ params }: { params: Promise<{ 
         <p className="mx-auto mt-3 max-w-[48ch] text-[14px] leading-[1.7] text-ink-muted">{f.blurb}</p>
         <p className="mx-auto mt-4 max-w-[48ch] text-[13px] leading-[1.65] text-ink-faint">
           {soon
-            ? "Interview prep opens after the SNAP mocks. When it does, it unlocks here for anyone with a plan."
+            ? "Interview prep opens soon. When it does, it unlocks here for anyone with a plan."
             : "This unlocks with an interview-prep plan. Pick one and it opens straight away."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

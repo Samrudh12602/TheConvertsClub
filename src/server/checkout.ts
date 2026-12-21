@@ -79,7 +79,7 @@ export async function startCheckout(input: { slug: string; name: string; email: 
   }
   let q = await quote(input.slug, input.coupon);
   // While GDPI prep is "coming soon" only the SNAP mock products can be bought.
-  if (!(await isSellable(q.product.slug))) throw new CheckoutError("This isn't open yet: it's coming soon. The SNAP mocks are available now.");
+  if (!(await isSellable(q.product.slug))) throw new CheckoutError("This isn't open yet: it's coming soon. The XAT mocks are available now.");
   if (q.product.enrolledOnly) {
     // Additional PI: only for enrolled students, bought from inside the portal.
     if (!buyer || !(await db.enrollment.count({ where: { userId: buyer.id, status: "ACTIVE" } }))) throw new CheckoutError("This is only for enrolled students. Log in to buy it.");

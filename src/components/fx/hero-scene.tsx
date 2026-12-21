@@ -28,7 +28,7 @@ export function HeroScene({ clockFrom = 3521, clockNote }: { clockFrom?: number;
             <div className="layer-3d absolute left-[4%] top-[10%] w-[66%]" style={{ ["--z" as string]: "30px", ["--dx" as string]: "10px", ["--dy" as string]: "6px" }}>
               <div className="animate-float overflow-hidden rounded-2xl bg-surface text-ink shadow-[0_30px_70px_rgba(0,0,0,0.55)] ring-1 ring-black/10">
                 <div className="flex items-center justify-between bg-oxblood-deep px-4 py-2.5">
-                  <div className="flex gap-1.5">{["Verbal", "Reasoning", "Quant"].map((t, i) => <span key={t} className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${i === 2 ? "bg-white text-oxblood-deep" : "bg-white/15 text-white/80"}`}>{t}</span>)}</div>
+                  <div className="flex gap-1.5">{["VALR", "Decision Making", "Quant & DI"].map((t, i) => <span key={t} className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${i === 2 ? "bg-white text-oxblood-deep" : "bg-white/15 text-white/80"}`}>{t}</span>)}</div>
                   <span className="text-[10px] font-semibold text-white/80">Question 14</span>
                 </div>
                 <div className="px-4 pb-4 pt-3.5">

@@ -5,7 +5,7 @@ import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, Kpi, KpiGrid, Panel, StatusPill } from "@/components/portal/ui";
 import { FreeTestMocks } from "@/components/student/free-tests";
 import { CatOffers, SnapAddonOffers, XatOffers } from "@/components/student/cat-offers";
-import { CAT_ON } from "@/lib/cat";
+import { CAT_ON, SNAP_ON } from "@/lib/cat";
 import { SnapOffers } from "@/components/student/snap-offers";
 import { ButtonLink } from "@/components/ui/button";
 import { fmtWhen } from "@/lib/format";
@@ -91,17 +91,17 @@ export default async function StudentMocksPage({ searchParams }: { searchParams:
 
       {xat ? (
         <>
-          <SnapAddonOffers user={user} />
+          {SNAP_ON && <SnapAddonOffers user={user} />}
           {CAT_ON && <CatOffers user={user} title="Preparing for CAT too?" />}
         </>
       ) : cat ? (
         <>
-          <SnapAddonOffers user={user} />
+          {SNAP_ON && <SnapAddonOffers user={user} />}
           <XatOffers user={user} title="Preparing for XAT too?" />
         </>
       ) : (
         <>
-          {!((holdings.cat || holdings.xat) && !holdings.snap) && <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />}
+          {SNAP_ON && !((holdings.cat || holdings.xat) && !holdings.snap) && <SnapOffers user={user} title={standing.five ? "Want all 10? Add 5 more mocks" : standing.test ? "Ready for more? Take the full mocks" : "Pick a plan and take your first mock"} lead={standing.five ? undefined : "A mock is only worth the time you spend learning from it: every one ends with an analysis of exactly where your marks went."} />}
           {CAT_ON && <CatOffers user={user} title="Preparing for CAT too?" />}
           <XatOffers user={user} title="Preparing for XAT too?" />
         </>

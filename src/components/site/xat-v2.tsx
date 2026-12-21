@@ -16,7 +16,7 @@ import { Price, buyHref } from "@/components/site/price";
 import type { XatProducts } from "@/components/site/xat-sections";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
-import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, SNAP_ON, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 
@@ -122,18 +122,18 @@ export function PackCardDark({ product, label, title, subtitle, perMock, bullets
 }
 
 export function XatPacksV2({ p }: { p: XatProducts }) {
-  if (!p.pack && !p.snapXat && !(CAT_ON && (p.catXat || p.triple))) return null;
+  if (!p.pack && !(SNAP_ON && p.snapXat) && !(CAT_ON && (p.catXat || p.triple))) return null;
   const per = (x: CatalogProduct, n: number) => `${formatPaise(Math.round(priceView(x).payablePaise / n))} a mock`;
   return (
     <section id="packs" aria-labelledby="xat-packs" className="scroll-mt-24">
-      <Head eyebrow="Pick your pack" id="xat-packs" title={CAT_ON ? `${XAT_SERIES_TOTAL} XAT mocks, or *bundle them* with SNAP and CAT.` : `${XAT_SERIES_TOTAL} XAT mocks, or *bundle them* with SNAP.`} center />
-      <div className={CAT_ON ? "grid gap-5 sm:grid-cols-2 lg:grid-cols-4" : "mx-auto grid max-w-[780px] gap-5 sm:grid-cols-2"}>
+      <Head eyebrow="Pick your pack" id="xat-packs" title={CAT_ON ? `${XAT_SERIES_TOTAL} XAT mocks, or *bundle them* with SNAP and CAT.` : SNAP_ON ? `${XAT_SERIES_TOTAL} XAT mocks, or *bundle them* with SNAP.` : `${XAT_SERIES_TOTAL} XAT mocks, *one pack.*`} center />
+      <div className={CAT_ON ? "grid gap-5 sm:grid-cols-2 lg:grid-cols-4" : SNAP_ON ? "mx-auto grid max-w-[780px] gap-5 sm:grid-cols-2" : "mx-auto grid max-w-[400px] gap-5"}>
         {p.pack && <Reveal className="h-full"><Tilt3D className="h-full"><PackCardDark product={p.pack} label="XAT" title="XAT 2027 mocks" subtitle={`${XAT_SERIES_TOTAL} full-length mocks`} perMock={per(p.pack, XAT_SERIES_TOTAL)} bullets={["95 questions, 3 hours each", "Part 1, then optional GK", "Analysis, solutions and a PDF"]} note="Mocks open one after another." /></Tilt3D></Reveal>}
-        {p.snapXat && <Reveal delay={60} className="h-full"><Tilt3D className="h-full"><PackCardDark product={p.snapXat} label="Two exams" title="SNAP + XAT" subtitle={`${SNAP_XAT_COUNT} mocks · ${SNAP_SERIES_COUNT} SNAP + ${XAT_SERIES_TOTAL} XAT`} perMock={per(p.snapXat, SNAP_XAT_COUNT)} bullets={["The real screen for both exams", "Analysis, solutions and a PDF", "Credits kept separate"]} note="For anyone sitting SNAP and XAT." best={!(CAT_ON && p.triple)} /></Tilt3D></Reveal>}
+        {SNAP_ON && p.snapXat && <Reveal delay={60} className="h-full"><Tilt3D className="h-full"><PackCardDark product={p.snapXat} label="Two exams" title="SNAP + XAT" subtitle={`${SNAP_XAT_COUNT} mocks · ${SNAP_SERIES_COUNT} SNAP + ${XAT_SERIES_TOTAL} XAT`} perMock={per(p.snapXat, SNAP_XAT_COUNT)} bullets={["The real screen for both exams", "Analysis, solutions and a PDF", "Credits kept separate"]} note="For anyone sitting SNAP and XAT." best={!(CAT_ON && p.triple)} /></Tilt3D></Reveal>}
         {CAT_ON && p.catXat && <Reveal delay={120} className="h-full"><Tilt3D className="h-full"><PackCardDark product={p.catXat} label="Two exams" title="CAT + XAT" subtitle={`${CAT_XAT_COUNT} mocks · ${CAT_SERIES_TOTAL} CAT + ${XAT_SERIES_TOTAL} XAT`} perMock={per(p.catXat, CAT_XAT_COUNT)} bullets={["The real screen for both exams", "Analysis, solutions and a PDF", "Credits kept separate"]} note="For anyone sitting CAT and XAT." /></Tilt3D></Reveal>}
         {CAT_ON && p.triple && <Reveal delay={180} className="h-full"><Tilt3D className="h-full"><PackCardDark best product={p.triple} label="Best value" title="SNAP + CAT + XAT" subtitle={`${TRIPLE_COUNT} mocks · all three exams`} perMock={per(p.triple, TRIPLE_COUNT)} bullets={[`SNAP ${SNAP_SERIES_COUNT} · CAT ${CAT_SERIES_TOTAL} · XAT ${XAT_SERIES_TOTAL}`, "Every exam on the real screen", "Analysis, solutions and a PDF"]} note="The lowest price per mock." /></Tilt3D></Reveal>}
       </div>
-      <p className="mt-6 text-center text-[12.5px] leading-[1.6] text-dark-muted">Already have SNAP mocks ({SNAP_SERIES_COUNT})? Log in: your account shows a lower returning-student price for the XAT mocks.{CAT_ON && <> The {BUNDLE_COUNT}-mock SNAP + CAT bundle is on the <a href="/cat-mocks" className="text-gold underline">CAT page</a>.</>}</p>
+      <p className="mt-6 text-center text-[12.5px] leading-[1.6] text-dark-muted">{SNAP_ON ? <>Already have SNAP mocks ({SNAP_SERIES_COUNT})? Log in: your account shows a lower returning-student price for the XAT mocks.</> : null}{CAT_ON && <> The {BUNDLE_COUNT}-mock SNAP + CAT bundle is on the <a href="/cat-mocks" className="text-gold underline">CAT page</a>.</>}</p>
     </section>
   );
 }

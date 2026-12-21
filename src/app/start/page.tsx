@@ -10,7 +10,7 @@ import { QuickStartForm } from "@/components/site/quick-start-form";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
 import { getProducts } from "@/lib/catalog";
-import { CAT_ON, CAT_SERIES_TOTAL, CAT_TEN_SLUG, EXAMS_LABEL, SNAP_XAT_BUNDLE_SLUG, SNAP_XAT_COUNT, TRIPLE_COUNT, TRIPLE_SLUG, XAT_PACK_SLUG, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { CAT_ON, CAT_SERIES_TOTAL, CAT_TEN_SLUG, SNAP_ON, SNAP_XAT_BUNDLE_SLUG, SNAP_XAT_COUNT, TRIPLE_COUNT, TRIPLE_SLUG, XAT_PACK_SLUG, XAT_SERIES_TOTAL } from "@/lib/cat";
 import { HomeFaq, HomeFounder } from "@/components/site/home-v2";
 import { HeroScene } from "@/components/fx/hero-scene";
 import { HeroStage } from "@/components/fx/hero-stage";
@@ -26,14 +26,15 @@ import { priceView } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Take a full mock free",
-  description: `A full-length ${CAT_ON ? "SNAP, CAT or XAT" : "SNAP or XAT"} mock on the real exam screen, with full analysis and a worked solution for every question. Free account, no card.`,
+  description: `A full-length XAT mock on the real exam screen, with full analysis and a worked solution for every question. Free account, no card.`,
   robots: { index: false },
 };
 export const dynamic = "force-dynamic";
 
 const FAQ = [
-  { q: "Is the free mock really free?", a: `Yes. Each exam, ${EXAMS_LABEL}, has one free full-length test mock. You only need your email, and a link we send you to log in. No card, no payment.` },
-  { q: "How long does a mock take?", a: `SNAP is 60 minutes${CAT_ON ? ", CAT is 2 hours" : ""} and XAT is 3 hours, like the real exams. Start whenever you have the time, and sit it in one go on a laptop or desktop.` },
+  { q: "Is the free mock really free?", a: "Yes. There is one free full-length XAT test mock. You only need your email, and a link we send you to log in. No card, no payment." },
+  { q: "How long does a mock take?", a: "An XAT mock is 3 hours, like the real exam. Start whenever you have the time, and sit it in one go on a laptop or desktop." },
+  { q: "Do you help with the interviews too?", a: "Yes. After the exam come the interviews. We run mock PIs, group discussions, WAT and SOP reviews, and institute-round practice (GIM Achievers Round, GLIM, SPJIMR and more), with people who converted. See Interview prep for the packs." },
   { q: "What do I get after I submit?", a: "Your score, accuracy and attempt rate, section-wise and topic-wise results, what went wrong on each question, and a worked solution for every question." },
   { q: "Is there a launch price?", a: "Some packs have a lower price for the first buyers. When the seats are gone, the price goes back up. Any seats left are shown on the pack." },
   { q: "Is it a subscription?", a: "No. You pay once for a pack and the mocks are yours to take. There is no auto-renewal." },
@@ -60,7 +61,8 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const student = session?.user?.role === "STUDENT";
   // An ad can say ?exam=cat (or snap, xat, all): it is remembered on their profile, with nothing extra to pick.
   const asked = (sp.exam ?? "").toUpperCase();
-  const exam = asked === "SNAP" || (asked === "CAT" && CAT_ON) || asked === "XAT" || asked === "ALL" ? asked : "";
+  // Only XAT is on sale now; an older ad that says snap or all still lands here and gets the XAT mock.
+  const exam = (asked === "SNAP" && SNAP_ON) || (asked === "CAT" && CAT_ON) || asked === "XAT" || asked === "ALL" || asked === "SNAP" || asked === "CAT" ? (SNAP_ON || CAT_ON ? asked : "XAT") : "";
 
   const products = await getProducts();
   const pack = (slug: string, label: string, mocks: string): Pack | null => {
@@ -69,7 +71,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     const v = priceView(p);
     return { slug, label, mocks, price: formatPaise(v.payablePaise), was: v.strikePaise !== null ? formatPaise(v.strikePaise) : null, seatsLeft: p.earlyBird && p.earlyBird.seatsLeft > 0 ? p.earlyBird.seatsLeft : null };
   };
-  const cards = [pack("snap-mocks-5", "SNAP · 5 mocks", "5 full SNAP mocks"), pack("snap-mocks-10", "SNAP · 10 mocks", "10 full SNAP mocks"), CAT_ON ? pack(CAT_TEN_SLUG, "CAT · 15 mocks", `${CAT_SERIES_TOTAL} full CAT mocks`) : null, pack(XAT_PACK_SLUG, "XAT · 15 mocks", `${XAT_SERIES_TOTAL} full XAT mocks`), CAT_ON ? pack(TRIPLE_SLUG, "All three exams", `${TRIPLE_COUNT} full mocks`) : pack(SNAP_XAT_BUNDLE_SLUG, "SNAP + XAT", `${SNAP_XAT_COUNT} full mocks`)].filter((c): c is Pack => c !== null);
+  const cards = [SNAP_ON ? pack("snap-mocks-5", "SNAP · 5 mocks", "5 full SNAP mocks") : null, SNAP_ON ? pack("snap-mocks-10", "SNAP · 10 mocks", "10 full SNAP mocks") : null, CAT_ON ? pack(CAT_TEN_SLUG, "CAT · 15 mocks", `${CAT_SERIES_TOTAL} full CAT mocks`) : null, pack(XAT_PACK_SLUG, "XAT · 15 mocks", `${XAT_SERIES_TOTAL} full XAT mocks`), CAT_ON ? pack(TRIPLE_SLUG, "All three exams", `${TRIPLE_COUNT} full mocks`) : SNAP_ON ? pack(SNAP_XAT_BUNDLE_SLUG, "SNAP + XAT", `${SNAP_XAT_COUNT} full mocks`) : null, pack("interview-starter", "Interview Starter", "2 mock PIs, GD, WAT, strategy call"), pack("guidance-call", "Guidance call", "30 minutes, one-to-one")].filter((c): c is Pack => c !== null);
   const anySeats = cards.some((c) => c.seatsLeft);
 
   return (
@@ -91,11 +93,9 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
           <section className="relative mx-auto grid max-w-[1120px] items-center gap-8 px-5 pb-14 pt-4 sm:pt-8 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pb-20">
             <div className="min-w-0 text-center lg:text-left">
-              <span className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />{EXAMS_LABEL.replace(" and ", " · ").replace(", ", " · ")}</span>
-              {CAT_ON
-                ? <h1 className="mt-5 font-display text-[46px] font-extrabold leading-[1.02] tracking-tight sm:text-[68px]"><Words text="Take a full mock." /><br /><Words text="Free." from={4} className="bg-gradient-to-r from-[#f0c87a] to-[#e3b35a] bg-clip-text text-transparent" /></h1>
-                : <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-[64px]"><Words text="CAT is over." /><br /><Words text="SNAP and XAT" from={3} /><br /><Words text="are not." from={6} className="bg-gradient-to-r from-[#f0c87a] to-[#e3b35a] bg-clip-text text-transparent" /></h1>}
-              <p className="mx-auto mt-4 max-w-[480px] animate-fade-up text-[16px] leading-[1.6] text-white/85 [animation-delay:400ms] sm:text-[18px] lg:mx-0">Take your first full mock <b className="text-white">free</b>, on the real exam screen. You get your score, what went wrong, and a worked solution for every question.</p>
+              <span className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#E3B35A]"><Sparkles className="size-3.5" aria-hidden />XAT 2027</span>
+              <h1 className="mt-5 font-display text-[46px] font-extrabold leading-[1.02] tracking-tight sm:text-[68px]"><Words text="Take a full XAT mock." /><br /><Words text="Free." from={5} className="bg-gradient-to-r from-[#f0c87a] to-[#e3b35a] bg-clip-text text-transparent" /></h1>
+              <p className="mx-auto mt-4 max-w-[480px] animate-fade-up text-[16px] leading-[1.6] text-white/85 [animation-delay:400ms] sm:text-[18px] lg:mx-0">Take your first full mock <b className="text-white">free</b>, on the real exam screen. You get your score, what went wrong, and a worked solution for every question. Then we help you with the interviews.</p>
               <div className="mx-auto mt-7 max-w-[480px] animate-fade-up text-left text-ink [animation-delay:500ms] lg:mx-0" id="start">
                 {student ? (
                   <div className="rounded-3xl bg-card p-6 text-center shadow-pop">
@@ -153,9 +153,9 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           {/* ───── Buy straight away ───── */}
           {cards.length > 0 && (
             <section id="packs" className="mt-24 scroll-mt-4" aria-labelledby="after">
-              <Reveal><p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-gold">{anySeats ? "Launch prices" : "Mock packs"}</p></Reveal>
-              <div className="mt-3 text-center"><RevealWords id="after" text="Want the full mocks *right now?*" className="font-display text-[30px] font-bold leading-[1.1] text-surface sm:text-[42px]" /></div>
-              <Reveal delay={120}><p className="mx-auto mt-3 max-w-[520px] text-center text-[15px] text-dark-body">Pay once. No subscription. Every mock has the full analysis and worked solutions.</p></Reveal>
+              <Reveal><p className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-gold">{anySeats ? "Launch prices" : "Mocks and interview prep"}</p></Reveal>
+              <div className="mt-3 text-center"><RevealWords id="after" text="Want more *right now?*" className="font-display text-[30px] font-bold leading-[1.1] text-surface sm:text-[42px]" /></div>
+              <Reveal delay={120}><p className="mx-auto mt-3 max-w-[520px] text-center text-[15px] text-dark-body">Pay once. No subscription. Every mock has the full analysis and worked solutions, and every interview session has written feedback.</p></Reveal>
               <ul className={`mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 ${cards.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
                 {cards.map((t, i) => {
                   const best = i === cards.length - 1 && cards.length >= 4;
@@ -175,7 +175,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
                   );
                 })}
               </ul>
-              <p className="mt-5 text-center text-[13px]"><Link href="/packages" className="font-semibold text-gold" data-track="start_see_packs">See every pack and add-on</Link></p>
+              <p className="mt-5 text-center text-[13px]"><Link href="/packages" className="font-semibold text-gold" data-track="start_see_packs">See interview prep and every pack</Link></p>
             </section>
           )}
 

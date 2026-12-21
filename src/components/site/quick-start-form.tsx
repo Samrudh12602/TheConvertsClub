@@ -6,13 +6,14 @@ import { ArrowRight } from "lucide-react";
 import { Envelope } from "@/components/fx/envelope";
 import { googleSignIn } from "@/app/(public)/login/actions";
 import { quickStartAction } from "@/app/start/actions";
-import { CAT_ON } from "@/lib/cat";
+import { CAT_ON, SNAP_ON } from "@/lib/cat";
 import { suggestEmailFix } from "@/lib/email-check";
 import { pixel } from "@/lib/meta-pixel";
 
 type Src = { source?: string; campaign?: string; content?: string; fbclid?: boolean };
 type Pick = "SNAP" | "XAT" | "ALL" | "CAT";
-const PICKS: { id: Pick; label: string }[] = [{ id: "SNAP", label: "SNAP" }, { id: "XAT", label: "XAT" }, { id: "ALL", label: CAT_ON ? "All three" : "Both" }];
+/** Only the exams on sale are offered. With XAT alone there is nothing to pick, so the choice is hidden and XAT is used. */
+const PICKS: { id: Pick; label: string }[] = SNAP_ON || CAT_ON ? [...(SNAP_ON ? [{ id: "SNAP" as Pick, label: "SNAP" }] : []), { id: "XAT", label: "XAT" }, { id: "ALL", label: CAT_ON ? "All three" : "Both" }] : [{ id: "XAT", label: "XAT" }];
 /** Where "Open your inbox" goes for the big mail providers. Anything else just gets the instruction. */
 const INBOX: Record<string, { name: string; url: string }> = {
   "gmail.com": { name: "Gmail", url: "https://mail.google.com" }, "googlemail.com": { name: "Gmail", url: "https://mail.google.com" },
@@ -31,7 +32,7 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const [pending, start] = useTransition();
   // The exam they are here for: from the ad's link if it said so, otherwise they pick (SNAP, XAT or both). It is saved on their profile.
-  const [pick, setPick] = useState<Pick>(exam === "SNAP" || exam === "XAT" || exam === "CAT" ? exam : "ALL");
+  const [pick, setPick] = useState<Pick>(PICKS.length === 1 ? "XAT" : exam === "SNAP" || exam === "XAT" || exam === "CAT" ? exam : "ALL");
   const next = pick !== "ALL" ? `/student/mocks?exam=${pick.toLowerCase()}` : "/student/mocks";
   const fix = suggestEmailFix(email);
   const inbox = INBOX[email.trim().toLowerCase().split("@")[1] ?? ""];
@@ -78,7 +79,7 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
         </>
       )}
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate className="relative">
-        <fieldset className="mb-3">
+        {PICKS.length > 1 && <fieldset className="mb-3">
           <legend className="mb-2 text-[12.5px] font-semibold text-ink-muted">Which exam are you taking?</legend>
           <div className="grid grid-cols-3 gap-2">
             {PICKS.map((o) => (
@@ -87,7 +88,7 @@ export function QuickStartForm({ exam, googleEnabled, src }: { exam: string; goo
               </label>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
         <label htmlFor="qs-email" className="sr-only">Email address</label>
         <input id="qs-email" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-invalid={Boolean(error)}
           className="min-h-[60px] w-full rounded-2xl border-2 border-line-strong bg-white px-5 text-[18px] text-ink placeholder:text-ink-faint focus:border-oxblood focus:outline-none" />

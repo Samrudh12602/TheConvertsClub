@@ -5,7 +5,8 @@ import { ArrowRight, BarChart3, Check, Compass, FileText, Gauge, Layers, Monitor
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { buyHref } from "@/components/site/price";
-import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, EXAMS_LABEL, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
+import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, EXAMS_LABEL, SNAP_ON, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
+import type { Institute } from "@/lib/interview-prep";
 import { formatPaise } from "@/lib/money";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 import { Journey, type JourneyStep } from "@/components/fx/journey";
@@ -28,17 +29,24 @@ export interface HomeData {
   xatPack: CatalogProduct | null; snapXat: CatalogProduct | null; catXat: CatalogProduct | null;
   guidance: CatalogProduct | null; strategy: CatalogProduct | null;
   live: { snap: number; cat: number; xat: number };
+  /** True while interview prep is still shown as "coming soon". */
+  soon: boolean;
+  /** The institute-round packs, each with its live product (null when not on sale). */
+  institutes: { inst: Institute; p: CatalogProduct | null }[];
+  mockPi: CatalogProduct | null; starter: CatalogProduct | null; panel: CatalogProduct | null; gd: CatalogProduct | null;
 }
 const rs = (p: CatalogProduct | null) => (p ? formatPaise(priceView(p).payablePaise) : "");
 const was = (p: CatalogProduct | null) => (p?.mrpPaise ? formatPaise(p.mrpPaise) : null);
 
-/** 1. The pinned, scroll-driven journey: practice, analyse, plan, convert. */
+/** 1. The pinned, scroll-driven journey: plan, prepare for the interview, practise the exam, analyse. Guidance and interview prep lead; mocks come last. */
 export function HomeJourney({ d }: { d: HomeData }) {
   const steps: JourneyStep[] = [
-    { n: "01", kicker: "Practice", title: "Sit the exam before the exam.", body: `Mocks that behave like the real ${EXAMS_LABEL}: the same screen, the same clock, the same marking.`, points: ["Section tabs, question palette and review flags", "A server-kept clock that keeps counting if you refresh", "Negative marking, exactly as the real exam applies it"], visual: "exam", href: d.freeHref, cta: "Take a free test mock", track: "home_journey_mock" },
-    { n: "02", kicker: "Analyse", title: "Not just a score. A list of what to fix.", body: "The moment you submit you see where every mark went, sorted so you know what to work on first.", points: ["Section-wise and topic-wise strength", "Careless, concept gap, too slow or never reached", "A worked solution for every question, and a detailed PDF"], visual: "analysis" },
-    { n: "03", kicker: "Plan", title: "Talk to someone who has done it.", body: "One-to-one on Zoom with a person from our team who has been through admissions.", points: ["Where you stand, honestly read", "Which exam and attempt make sense for you", "A clear next step, in 30 or 45 minutes"], visual: "call", href: "/guidance", cta: d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call", track: "home_journey_call" },
-    { n: "04", kicker: "Convert", title: "Then the interview.", body: "Group discussion and personal interview practice, for the last gate before the offer letter.", points: ["Mock interviews with people who converted", "Written feedback you can act on"], visual: "locked", soon: true },
+    { n: "01", kicker: "Plan", title: "Talk to someone who has done it.", body: "One-to-one on Zoom with a person from our team who has been through admissions.", points: ["Where you stand, honestly read", "Which rounds to prepare for, and in what order", "A clear next step, in 30 or 45 minutes"], visual: "call", href: "/guidance", cta: d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call", track: "home_journey_call" },
+    d.soon
+      ? { n: "02", kicker: "Prepare", title: "Then the interview.", body: "Group discussion and personal interview practice, for the last gate before the offer letter.", points: ["Mock interviews with people who converted", "Written feedback you can act on"], visual: "locked", soon: true }
+      : { n: "02", kicker: "Prepare", title: "Rehearse the round you were called to.", body: "Mock PIs, group discussions, WAT and SOP reviews, with packs for GIM's Achievers Round, GLIM and SPJIMR.", points: ["Packs for freshers, work-ex, PI, GD and panels", "Priced low, in the open, from ₹349", "Written feedback within 24 hours"], visual: "rounds", href: "/packages", cta: "See interview prep", track: "home_journey_prep" },
+    { n: "03", kicker: "Practise", title: "Sit the exam before the exam.", body: `Mocks that behave like the real ${EXAMS_LABEL}: the same screen, the same clock, the same marking.`, points: ["Section tabs, question palette and review flags", "A server-kept clock that keeps counting if you refresh", "Negative marking, exactly as the real exam applies it"], visual: "exam", href: d.freeHref, cta: "Take a free test mock", track: "home_journey_mock" },
+    { n: "04", kicker: "Analyse", title: "Not just a score. A list of what to fix.", body: "The moment you submit you see where every mark went, sorted so you know what to work on first.", points: ["Section-wise and topic-wise strength", "Careless, concept gap, too slow or never reached", "A worked solution for every question, and a detailed PDF"], visual: "analysis" },
   ];
   return <Journey steps={steps} />;
 }
@@ -76,10 +84,10 @@ export function Head({ eyebrow, id, title, body, center }: { eyebrow: string; id
 /** 2. Why it is worth trusting: four things that are true of every mock and call. */
 export function HomeProof() {
   const items = [
-    [MonitorPlay, "The real screen", "Section tabs, palette, review flags, negative marking and a server-kept clock, just like the exam."],
-    [TrendingDown, "Why you lost marks", "Careless, concept gap, too slow or never reached: sorted for you, not just a score."],
-    [FileText, "Every question solved", "A worked solution for every question, with the traps in the wrong options explained."],
-    [Users, "Real people", "Guidance from people on our team who have been through admissions."],
+    [Users, "Real people", "Guidance and mock interviews from people on our team who have been through admissions."],
+    [FileText, "Written feedback in 24 hours", "After every interview session: what worked, what did not and what to fix next."],
+    [ShieldCheck, "Prices in the open", "No subscriptions, no auto-renewal, and every package priced below buying its sessions one by one."],
+    [MonitorPlay, "The real exam screen", "For XAT: section tabs, palette, review flags, negative marking and a server-kept clock."],
   ] as const;
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="What you get">
@@ -131,13 +139,14 @@ export function HomePractice({ d }: { d: HomeData }) {
     <section id="practice" aria-labelledby="practice-title" className="relative scroll-mt-24">
       <Cube size={84} className="-right-2 -top-10 hidden lg:block" speed={0.05} />
       <Cube size={56} className="-left-10 bottom-24 hidden xl:block" speed={0.09} />
-      <Head eyebrow="Step 1 · Practice" id="practice-title" title="Real screens. Real marking. *Every exam* you're sitting." body="Pick the exam you are sitting. Each mock ends with the analysis that tells you what to fix before the next one." />
-      <div className={clsx("grid gap-5", CAT_ON ? "lg:grid-cols-3" : "md:grid-cols-2")}>
+      <Head eyebrow="Step 3 · Practise" id="practice-title" title="Sitting XAT? *Practise on the real screen.*" body="Each mock ends with the analysis that tells you what to fix before the next one." />
+      <div className={clsx("grid gap-5", [CAT_ON, SNAP_ON].filter(Boolean).length === 2 ? "lg:grid-cols-3" : [CAT_ON, SNAP_ON].filter(Boolean).length === 1 ? "md:grid-cols-2" : "mx-auto max-w-[620px]")}>
         {CAT_ON && <Reveal className="h-full"><Tilt3D className="h-full"><ExamCard accent="rose" name="CAT 2026" live={`${d.live.cat} of ${CAT_SERIES_TOTAL} live`} meta="68 questions · 120 minutes · 204 marks" bullets={["Three sections of 40 minutes (VARC, DILR, QA) that switch by themselves", "MCQs and type-in answers: +3, −1 for a wrong MCQ, no negative on type-in", "Analysis by section and topic, and a worked solution for all 68 questions"]} price={rs(d.catPack)} was={was(d.catPack)} per={`${CAT_SERIES_TOTAL} CAT mocks${d.catPack ? ` · ${formatPaise(Math.round(priceView(d.catPack).payablePaise / CAT_SERIES_TOTAL))} a mock` : ""}`} primary={{ href: "/cat-mocks", label: "See the CAT mocks", track: "home_cat_open" }} freeHref={d.freeHref} track="home_cat_free" /></Tilt3D></Reveal>}
-        <Reveal delay={80} className="h-full"><Tilt3D className="h-full"><ExamCard accent="teal" name="SNAP 2026" live={`${d.live.snap} of ${SNAP_SERIES_COUNT} live`} meta="60 questions · 60 minutes · 4 sections" bullets={["The real SNAP screen: question palette, review flags and a countdown on a server clock", "+1 for a right answer, −0.25 for a wrong one, nothing for a skip", "The same analysis and worked solutions, and a PDF to revise from"]} price={rs(d.snapFive)} was={was(d.snapFive)} per={`5 SNAP mocks${d.snapFive ? ` · ${formatPaise(Math.round(priceView(d.snapFive).payablePaise / 5))} a mock` : ""} · 10 for ${rs(d.snapTen)}`} primary={{ href: "/mocks", label: "See the SNAP mocks", track: "home_snap_open" }} freeHref={d.freeHref} track="home_snap_free" /></Tilt3D></Reveal>
+        {SNAP_ON && <Reveal delay={80} className="h-full"><Tilt3D className="h-full"><ExamCard accent="teal" name="SNAP 2026" live={`${d.live.snap} of ${SNAP_SERIES_COUNT} live`} meta="60 questions · 60 minutes · 4 sections" bullets={["The real SNAP screen: question palette, review flags and a countdown on a server clock", "+1 for a right answer, −0.25 for a wrong one, nothing for a skip", "The same analysis and worked solutions, and a PDF to revise from"]} price={rs(d.snapFive)} was={was(d.snapFive)} per={`5 SNAP mocks${d.snapFive ? ` · ${formatPaise(Math.round(priceView(d.snapFive).payablePaise / 5))} a mock` : ""} · 10 for ${rs(d.snapTen)}`} primary={{ href: "/mocks", label: "See the SNAP mocks", track: "home_snap_open" }} freeHref={d.freeHref} track="home_snap_free" /></Tilt3D></Reveal>}
         <Reveal delay={160} className="h-full"><Tilt3D className="h-full"><ExamCard accent="gold" name="XAT 2027" live={`${d.live.xat} of ${XAT_SERIES_TOTAL} live`} meta={`${XAT_FACTS.questions} questions · 3 hours · with Decision Making`} bullets={["Part 1 on one 170-minute clock: Verbal & Logical Reasoning, Decision Making, Quant & DI", "+1, −0.25, and the real rule on blanks. General Knowledge is optional in a mock", "Analysis by section and topic, and a worked solution for all 95 questions"]} price={rs(d.xatPack)} was={was(d.xatPack)} per={`${XAT_SERIES_TOTAL} XAT mocks${d.xatPack ? ` · ${formatPaise(Math.round(priceView(d.xatPack).payablePaise / XAT_SERIES_TOTAL))} a mock` : ""}`} primary={{ href: "/xat-mocks", label: "See the XAT mocks", track: "home_xat_open" }} freeHref={d.freeHref} track="home_xat_free" /></Tilt3D></Reveal>
       </div>
 
+      {(SNAP_ON || CAT_ON) && (
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         {CAT_ON && d.triple && (
           <Reveal className="h-full">
@@ -166,6 +175,7 @@ export function HomePractice({ d }: { d: HomeData }) {
           </div>
         </Reveal>
       </div>
+      )}
     </section>
   );
 }
@@ -224,6 +234,42 @@ export function HomeAnalysis() {
   );
 }
 
+/** 4b. Convert: the institute-round packs, as three tilting glass cards. Shown once interview prep is open. */
+export function HomeInterview({ d }: { d: HomeData }) {
+  if (d.soon) return null;
+  const rows = d.institutes.filter((r) => r.p);
+  return (
+    <section id="interview" aria-labelledby="interview-title" className="relative scroll-mt-24">
+      <Drift className="-left-24 top-6 size-[380px] rounded-full bg-oxblood/30 blur-[110px]" speed={0.07} />
+      <Head eyebrow="Step 2 · Prepare" id="interview-title" title="Rehearse *the round* you were called to." body="Mock PIs, group discussions, WAT and SOP reviews, packs for every kind of student, and packs built around how GIM, GLIM and SPJIMR select." />
+      <div className="grid gap-5 md:grid-cols-3">
+        {rows.map(({ inst, p }, i) => p && (
+          <Reveal key={inst.id} delay={i * 100} className="h-full">
+            <Tilt3D className="h-full">
+              <Link href="/packages#institutes" data-track={`home_inst_${inst.id}`} className="beam glass-dark group relative flex h-full flex-col overflow-hidden rounded-3xl p-6 no-underline ring-1 ring-gold/30 hover:no-underline">
+                <span aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-gold/25 blur-3xl" />
+                <span aria-hidden className="absolute -bottom-6 right-1 font-display text-[84px] font-extrabold leading-none text-white/[0.05]">{inst.short}</span>
+                <span className="relative flex size-14 items-center justify-center rounded-2xl bg-white font-display text-[17px] font-extrabold text-oxblood shadow-[0_14px_34px_rgba(0,0,0,0.5)]">{inst.short}</span>
+                <p className="relative mt-4 font-display text-[22px] font-bold leading-tight text-surface">{inst.round}</p>
+                <p className="relative text-[12.5px] text-dark-soft">{inst.name}</p>
+                <p className="relative mt-3 flex-1 text-[13.5px] leading-[1.6] text-dark-body">{inst.hook}</p>
+                <p className="relative mt-5 flex items-baseline gap-2"><span className="tnum bg-gradient-to-b from-white to-[#e9d3a6] bg-clip-text font-display text-[34px] font-extrabold leading-none text-transparent">{rs(p)}</span>{priceView(p).strikePaise !== null && <s className="text-[13px] text-dark-muted">{formatPaise(priceView(p).strikePaise!)}</s>}</p>
+                <span className="relative mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-gold">See the pack <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span>
+              </Link>
+            </Tilt3D>
+          </Reveal>
+        ))}
+      </div>
+      <Reveal className="mt-5">
+        <div className="glass-dark flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-5 ring-1 ring-white/10">
+          <p className="max-w-[60ch] text-[14px] leading-[1.6] text-dark-text">Also: {[d.mockPi && `Mock PI ${rs(d.mockPi)}`, d.panel && `Panel PI ${rs(d.panel)}`, d.gd && `Mock GD ${rs(d.gd)}`, d.starter && `Interview Starter ${rs(d.starter)}`].filter(Boolean).join(" · ")}.</p>
+          <ButtonLink href="/packages" variant="onDark" size="sm" data-track="home_interview_all">See all interview prep <ArrowRight className="size-4" /></ButtonLink>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
 /** 5. Plan: the one-to-one calls. */
 export function HomePlan({ d }: { d: HomeData }) {
   const calls = [
@@ -233,7 +279,7 @@ export function HomePlan({ d }: { d: HomeData }) {
   return (
     <section id="plan" aria-labelledby="plan-title" className="relative scroll-mt-24">
       <Drift className="-right-24 top-0 size-[360px] rounded-full bg-gold/20 blur-[100px]" speed={0.07} />
-      <Head eyebrow="Step 2 · Plan" id="plan-title" title="Talk to someone who *has done it.*" body="One-to-one, on Zoom, with a person from our team who has been through admissions. Pick the call that fits where you are." />
+      <Head eyebrow="Step 1 · Plan" id="plan-title" title="Talk to someone who *has done it.*" body="One-to-one, on Zoom, with a person from our team who has been through admissions. Pick the call that fits where you are." />
       <div className="grid gap-5 md:grid-cols-2">
         {calls.map((c, i) => c.p && (
           <Reveal key={c.title} delay={i * 100} className="h-full">
@@ -262,13 +308,15 @@ export function HomePlan({ d }: { d: HomeData }) {
 /** 7. A way in for anyone who is not sure where to start: a ring of cards turning around you. */
 export function HomeStart({ d }: { d: HomeData }) {
   const options: Opt[] = [
+    ...(d.soon ? [] : [
+      { t: "I have an interview call", b: "Packs built around GIM's Achievers Round, GLIM and SPJIMR, and mock PIs for any other institute.", href: "/packages#institutes", cta: "See institute rounds" },
+      { t: "I want practice that fits me", b: "Packs for freshers, work experience, PI or GD practice, a panel, or an interview a week away.", href: "/packages#needs", cta: d.starter ? `Interview packs from ${rs(d.starter)}` : "See the packs" },
+    ]),
+    { t: "I'm not sure yet", b: "Talk it through on a 30-minute call.", href: "/guidance", cta: d.guidance ? `Book a guidance call · ${rs(d.guidance)}` : "Book a guidance call" },
+    { t: "I want a full plan", b: "A 45-minute strategy call: your attempt plan, a shortlist and what comes after results.", href: "/guidance", cta: d.strategy ? `Strategy call · ${rs(d.strategy)}` : "Strategy call" },
     ...(CAT_ON ? [{ t: "I'm sitting CAT", b: `${CAT_SERIES_TOTAL} full-length mocks in the real pattern.`, href: "/cat-mocks", cta: "CAT mocks" }] : []),
-    { t: "I'm sitting SNAP", b: "Start with the free test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" },
+    ...(SNAP_ON ? [{ t: "I'm sitting SNAP", b: "Start with the free test mock and see the analysis.", href: "/mocks", cta: "SNAP mocks" }] : []),
     { t: "I'm sitting XAT", b: `${XAT_SERIES_TOTAL} full-length mocks with Decision Making.`, href: "/xat-mocks", cta: "XAT mocks" },
-    CAT_ON
-      ? { t: "I'm sitting more than one", b: `${TRIPLE_COUNT} mocks across SNAP, CAT and XAT for one price.`, href: d.triple ? buyHref(d.triple) : "/cat-mocks", cta: d.triple ? `Get the full pack · ${rs(d.triple)}` : "See the packs" }
-      : { t: "I'm sitting both", b: `${SNAP_XAT_COUNT} mocks across SNAP and XAT for one price.`, href: d.snapXat ? buyHref(d.snapXat) : "/mocks", cta: d.snapXat ? `Get both · ${rs(d.snapXat)}` : "See the packs" },
-    { t: "I'm not sure yet", b: "Talk it through on a 30-minute call.", href: "/guidance", cta: "Book a guidance call" },
   ];
   return (
     <section id="start" aria-labelledby="start-title" className="relative mx-auto w-full max-w-[1120px] scroll-mt-24 overflow-hidden px-5">
@@ -334,15 +382,15 @@ export function HomeFinal({ d }: { d: HomeData }) {
       <span aria-hidden className="anim-spin-slow-rev absolute left-1/2 top-1/2 -z-10 size-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
       <span aria-hidden className="grain pointer-events-none absolute inset-0 -z-10" />
       <Reveal className="relative mx-auto max-w-[660px]">
-        <h2 className="font-display text-[36px] font-bold leading-[1.06] tracking-[-0.01em] text-surface sm:text-[54px]">Start with a free mock, or one conversation.</h2>
-        <p className="mx-auto mt-5 max-w-[48ch] text-[16px] leading-[1.7] text-dark-soft">The exam is the first gate and the interview is the last. Begin where you are, and we&apos;ll be there for the rest.</p>
+        <h2 className="font-display text-[36px] font-bold leading-[1.06] tracking-[-0.01em] text-surface sm:text-[54px]">Start with one conversation, or a mock interview.</h2>
+        <p className="mx-auto mt-5 max-w-[48ch] text-[16px] leading-[1.7] text-dark-soft">The interview is the last gate before the offer letter. Begin where you are, and we&apos;ll be there for the rest.</p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
           <Magnetic>
-            <Link href={d.freeHref} data-track="home_final_mock" className="group relative inline-flex min-h-[60px] items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-8 font-display text-[18px] font-extrabold tracking-wide text-[#16130F] no-underline shadow-[0_14px_44px_rgba(201,143,42,0.5)] ring-1 ring-white/30 hover:no-underline hover:brightness-105">
-              <span aria-hidden className="anim-shine absolute inset-y-0 left-0 w-1/3 bg-white/40 blur-md" /><span className="relative">Take a free test mock</span><ArrowRight className="relative size-5 transition group-hover:translate-x-1" aria-hidden />
+            <Link href={d.soon ? "/guidance" : "/packages"} data-track="home_final_prep" className="group relative inline-flex min-h-[60px] items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-8 font-display text-[18px] font-extrabold tracking-wide text-[#16130F] no-underline shadow-[0_14px_44px_rgba(201,143,42,0.5)] ring-1 ring-white/30 hover:no-underline hover:brightness-105">
+              <span aria-hidden className="anim-shine absolute inset-y-0 left-0 w-1/3 bg-white/40 blur-md" /><span className="relative">{d.soon ? "Book a guidance call" : "See interview prep"}</span><ArrowRight className="relative size-5 transition group-hover:translate-x-1" aria-hidden />
             </Link>
           </Magnetic>
-          <Magnetic strength={0.2}><ButtonLink href="/guidance" variant="secondary" size="lg" className="min-h-[60px] rounded-2xl border-white/20 bg-white/10 px-7 text-[15px] text-surface hover:border-white/40 hover:bg-white/15 hover:text-surface" data-track="home_final_call">{d.guidance ? `Guidance call · ${rs(d.guidance)}` : "Guidance call"}</ButtonLink></Magnetic>
+          <Magnetic strength={0.2}><ButtonLink href={d.soon ? d.freeHref : "/guidance"} variant="secondary" size="lg" className="min-h-[60px] rounded-2xl border-white/20 bg-white/10 px-7 text-[15px] text-surface hover:border-white/40 hover:bg-white/15 hover:text-surface" data-track="home_final_call">{d.soon ? "Take a free test mock" : d.guidance ? `Guidance call · ${rs(d.guidance)}` : "Guidance call"}</ButtonLink></Magnetic>
         </div>
       </Reveal>
     </section>

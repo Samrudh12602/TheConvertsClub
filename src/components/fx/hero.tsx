@@ -4,6 +4,7 @@ import { ArrowRight, PhoneCall, ShieldCheck, Sparkles, Target, Video } from "luc
 import { ButtonLink } from "@/components/ui/button";
 import { EXAMS_LABEL } from "@/lib/cat";
 import { HeroScene } from "./hero-scene";
+import { InterviewScene } from "./interview-scene";
 import { HeroStage } from "./hero-stage";
 import { Magnetic } from "./magnetic";
 import { Particles } from "./particles";
@@ -21,7 +22,7 @@ export function Words({ text, from = 0, className }: { text: string; from?: numb
   );
 }
 
-export function HomeHeroImmersive({ freeHref, guidancePrice }: { freeHref: string; guidancePrice: string }) {
+export function HomeHeroImmersive({ freeHref, guidancePrice, interviewLive = false }: { freeHref: string; guidancePrice: string; interviewLive?: boolean }) {
   return (
     <HeroStage id="top" className="relative isolate overflow-hidden bg-night text-surface">
       {/* atmosphere: two drifting colour fields, a faint grid, film grain, and a glow under the pointer */}
@@ -35,21 +36,29 @@ export function HomeHeroImmersive({ freeHref, guidancePrice }: { freeHref: strin
       <div className="relative mx-auto grid min-h-[calc(100svh-64px)] max-w-[1180px] items-center gap-6 px-5 pb-20 pt-10 sm:pt-14 lg:grid-cols-[1fr_1.02fr] lg:gap-10 lg:pb-24 lg:pt-12">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-2 text-[11.5px] font-semibold leading-none text-gold ring-1 ring-white/5 animate-fade-up">
-            <Sparkles className="size-3.5" aria-hidden />MBA admissions, from the first mock to the final call
+            <Sparkles className="size-3.5" aria-hidden />{interviewLive ? "MBA interview prep and one-to-one guidance" : "MBA admissions, from the first mock to the final call"}
           </span>
           <h1 className="mt-6 font-display text-[40px] font-bold leading-[1.02] tracking-[-0.01em] text-surface sm:text-[60px] lg:text-[66px]">
-            <Words text="Crack the exam." />
-            <Words text="Plan the route." from={3} className="bg-gradient-to-r from-[#f0c87a] via-[#e3b35a] to-[#d98a93] bg-clip-text text-transparent" />
-            <Words text="Convert the call." from={6} />
+            {interviewLive ? <>
+              <Words text="Plan the route." />
+              <Words text="Ace the interview." from={3} className="bg-gradient-to-r from-[#f0c87a] via-[#e3b35a] to-[#d98a93] bg-clip-text text-transparent" />
+              <Words text="Convert the call." from={6} />
+            </> : <>
+              <Words text="Crack the exam." />
+              <Words text="Plan the route." from={3} className="bg-gradient-to-r from-[#f0c87a] via-[#e3b35a] to-[#d98a93] bg-clip-text text-transparent" />
+              <Words text="Convert the call." from={6} />
+            </>}
           </h1>
           <p className="mt-6 max-w-[52ch] text-pretty text-[16.5px] leading-[1.7] text-dark-body animate-fade-up [animation-delay:420ms]">
-            Mocks that behave like the real {EXAMS_LABEL}, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.
+            {interviewLive
+              ? `One-to-one guidance calls${guidancePrice ? ` from ${guidancePrice}` : ""}. Mock interviews, group discussions, WAT and SOP reviews, and packs for GIM's Achievers Round, GLIM and SPJIMR, from people who have been through admissions. And ${EXAMS_LABEL} mocks on the real exam screen.`
+              : `Mocks that behave like the real ${EXAMS_LABEL}, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.`}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 animate-fade-up [animation-delay:520ms]">
             <Magnetic>
-              <Link href={freeHref} data-track="home_start_mock" className="group relative inline-flex min-h-[56px] items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-7 font-display text-[17px] font-extrabold tracking-wide text-[#16130F] no-underline shadow-[0_14px_40px_rgba(201,143,42,0.45)] ring-1 ring-white/30 transition hover:no-underline hover:brightness-105 active:scale-[0.98]">
+              <Link href={interviewLive ? "/packages" : freeHref} data-track={interviewLive ? "home_start_prep" : "home_start_mock"} className="group relative inline-flex min-h-[56px] items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-7 font-display text-[17px] font-extrabold tracking-wide text-[#16130F] no-underline shadow-[0_14px_40px_rgba(201,143,42,0.45)] ring-1 ring-white/30 transition hover:no-underline hover:brightness-105 active:scale-[0.98]">
                 <span aria-hidden className="anim-shine absolute inset-y-0 left-0 w-1/3 bg-white/40 blur-md" />
-                <span className="relative">Take a free test mock</span><ArrowRight className="relative size-5 transition group-hover:translate-x-1" aria-hidden />
+                <span className="relative">{interviewLive ? "See interview prep" : "Take a free test mock"}</span><ArrowRight className="relative size-5 transition group-hover:translate-x-1" aria-hidden />
               </Link>
             </Magnetic>
             <Magnetic strength={0.2}>
@@ -57,6 +66,7 @@ export function HomeHeroImmersive({ freeHref, guidancePrice }: { freeHref: strin
                 <PhoneCall className="size-4" aria-hidden />{guidancePrice ? `Book a guidance call · ${guidancePrice}` : "Book a guidance call"}
               </ButtonLink>
             </Magnetic>
+            {interviewLive && <Link href={freeHref} data-track="home_start_mock" className="text-[13.5px] font-semibold text-gold no-underline underline-offset-4 hover:underline">Free XAT mock</Link>}
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-dark-soft animate-fade-up [animation-delay:620ms]">
             {([[ShieldCheck, "Built by people who converted"], [Target, "Original papers, honest analysis"], [Video, "Real people on Zoom"]] as const).map(([Icon, t]) => (
@@ -64,7 +74,7 @@ export function HomeHeroImmersive({ freeHref, guidancePrice }: { freeHref: strin
             ))}
           </ul>
         </div>
-        <HeroScene />
+        {interviewLive ? <InterviewScene guidancePrice={guidancePrice} /> : <HeroScene />}
       </div>
 
       <a href="#journey" aria-label="Scroll to see how it works" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-dark-muted no-underline hover:text-gold hover:no-underline sm:flex">

@@ -50,7 +50,7 @@ function CallChip({ title, meta, price, was }: { title: string; meta: string; pr
 
 export const COVER = [
   { icon: Target, title: "Where you stand", body: "Your scores, your sections and your timeline, read honestly." },
-  { icon: Compass, title: "Which exams to take", body: "SNAP, XAT and others: what suits your profile and your dates." },
+  { icon: Compass, title: "Which exams to take", body: "XAT, CAT, GMAT and others: what suits your profile and your dates." },
   { icon: GraduationCap, title: "Colleges that fit", body: "A realistic spread of colleges for your profile and your budget." },
   { icon: ListChecks, title: "A plan for the weeks left", body: "What to study, which mocks to take and what to drop." },
   { icon: MessageCircle, title: "Your questions", body: "Work experience, gaps, forms, interviews: ask what is on your mind." },
@@ -101,7 +101,7 @@ export function GuidancePage({ p, refundHours }: { p: GuidanceProducts; refundHo
         <div className="relative max-w-[640px]">
           <p className="type-eyebrow text-gold">One-to-one guidance</p>
           <h1 id="g-title" className="type-display mt-3 text-surface" style={{ fontSize: "clamp(30px, 5vw, 46px)" }}>Talk it through with someone who has been there.</h1>
-          <p className="mt-4 text-[15px] leading-[1.7] text-dark-soft">A focused one-to-one call on your exam plan: SNAP, XAT and the colleges that fit your profile. Honest, practical, and you leave with a clear next step.</p>
+          <p className="mt-4 text-[15px] leading-[1.7] text-dark-soft">A focused one-to-one call on your exam plan, your interview preparation and the colleges that fit your profile. Honest, practical, and you leave with a clear next step.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <ButtonLink href="#calls" size="lg" variant="onDark">Choose a call <ArrowRight className="size-4" aria-hidden /></ButtonLink>
             {p.guide && <ButtonLink href={buyHref(p.guide)} size="lg" variant="secondary">Guidance call · {rupees(p.guide)}</ButtonLink>}
@@ -156,8 +156,8 @@ export function GuidancePage({ p, refundHours }: { p: GuidanceProducts; refundHo
       <Reveal>
         <section className="rounded-3xl border border-line bg-gradient-to-br from-oxblood-tint via-white to-gold-tint p-7 text-center shadow-card sm:p-10">
           <h2 className="type-display text-ink">Ready to get clear?</h2>
-          <p className="mx-auto mt-2 max-w-[48ch] text-[14px] leading-[1.7] text-ink-muted">Practising for SNAP as well? The mocks show you where your marks go; the call turns that into a plan.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3"><ButtonLink href="#calls" size="lg">Choose a call</ButtonLink><ButtonLink href="/mocks" size="lg" variant="secondary">See the SNAP mocks</ButtonLink></div>
+          <p className="mx-auto mt-2 max-w-[48ch] text-[14px] leading-[1.7] text-ink-muted">Preparing for the interviews too? The packs give you practice; the call turns it into a plan.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3"><ButtonLink href="#calls" size="lg">Choose a call</ButtonLink><ButtonLink href="/packages" size="lg" variant="secondary">See interview prep</ButtonLink></div>
         </section>
       </Reveal>
     </div>

@@ -5,28 +5,40 @@ import { describeCredit, priceView } from "./pricing";
 const bySlug = (s: string) => PRODUCTS.find((p) => p.slug === s)!;
 
 describe("seed catalog matches the spec", () => {
-  it("has the twenty products at the specified prices", () => {
+  it("has the thirty-one products at the specified prices", () => {
     expect(Object.fromEntries(PRODUCTS.map((p) => [p.slug, p.pricePaise / 100]))).toEqual({
-      "call-convert-plus": 3999,
-      "call-convert": 2599,
-      "mock-pi": 599,
-      "additional-pi": 449,
-      "mock-gd": 199,
-      wat: 199,
-      "sop-detailed": 399,
+      "call-convert-plus": 3299,
+      "call-convert": 2199,
+      "mock-pi": 449,
+      "additional-pi": 349,
+      "mock-gd": 149,
+      wat: 149,
+      "sop-detailed": 349,
       "sop-basic": 99,
-      "quick-guidance": 299,
-      "pi-one-to-one": 699,
+      "quick-guidance": 249,
+      "pi-one-to-one": 599,
       "strategy-call": 299,
       "review-call": 50,
       "snap-test-mock": 50,
       "snap-mocks-5": 499,
       "snap-mocks-10": 899,
       "snap-upgrade-10": 499,
-      "panel-pi": 999,
+      "panel-pi": 899,
       "panel-pi-upgrade": 199,
       "guidance-call": 199,
       "trial-mock-pi": 50,
+      // interview-prep packages built around a need, and the institute rounds
+      "interview-starter": 1099,
+      "interview-sprint": 699,
+      "fresher-kit": 999,
+      "workex-kit": 1149,
+      "pi-power-pack": 999,
+      "gd-sprint": 349,
+      "written-round-kit": 499,
+      "panel-ready": 1399,
+      "gim-achievers-pack": 1099,
+      "glim-interview-pack": 749,
+      "spjimr-interview-pack": 949,
     });
   });
 
@@ -62,7 +74,7 @@ describe("priceView", () => {
   // See pricing.test.ts for the general rule; this just confirms the real seed catalog follows it:
   // MRP struck through, pricePaise shown/charged by default, mentorPricePaise lower still with a code.
   it("shows Call Convert's public price with its real MRP struck through", () => {
-    expect(priceView(bySlug("call-convert"))).toEqual({ payablePaise: 259900, strikePaise: 299900 });
+    expect(priceView(bySlug("call-convert"))).toEqual({ payablePaise: 219900, strikePaise: 299900 });
   });
   it("Call Convert's mentor price is lower than its public price, which is lower than MRP", () => {
     const p = bySlug("call-convert");
@@ -70,9 +82,24 @@ describe("priceView", () => {
     expect(p.pricePaise).toBeLessThan(p.mrpPaise!);
   });
   it("Additional PI keeps its real enrolled-tier price, not its MRP", () => {
-    expect(priceView(bySlug("additional-pi")).payablePaise).toBe(44900);
+    expect(priceView(bySlug("additional-pi")).payablePaise).toBe(34900);
   });
   it("leaves products without an MRP alone", () => {
     expect(priceView(bySlug("mock-pi")).strikePaise).toBeNull();
+  });
+});
+
+describe("interview-prep packages", () => {
+  const single = (k: string) => ({ PI: "mock-pi", GD: "mock-gd", WAT: "wat", SOP_DETAILED: "sop-detailed", STRATEGY: "strategy-call", PANEL_PI: "panel-pi" } as Record<string, string>)[k];
+  const slugs = ["interview-starter", "interview-sprint", "fresher-kit", "workex-kit", "pi-power-pack", "gd-sprint", "written-round-kit", "panel-ready", "gim-achievers-pack", "glim-interview-pack", "spjimr-interview-pack", "call-convert", "call-convert-plus"];
+  it("every package costs less than buying its sessions one by one", () => {
+    for (const slug of slugs) {
+      const p = bySlug(slug);
+      const sum = p.credits.reduce((t, c) => (single(c.kind) ? t + bySlug(single(c.kind)).pricePaise * c.quantity : t), 0);
+      expect(p.pricePaise, slug).toBeLessThan(sum);
+    }
+  });
+  it("early-bird prices are below the normal price", () => {
+    for (const slug of slugs) { const p = bySlug(slug); if (p.earlyBird) expect(p.earlyBird.pricePaise, slug).toBeLessThan(p.pricePaise); }
   });
 });

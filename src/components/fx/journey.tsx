@@ -75,7 +75,7 @@ export function Journey({ steps }: { steps: JourneyStep[] }) {
                       <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.7] text-dark-body">{s.body}</p>
                       <ul className="mt-5 space-y-2.5">{s.points.map((p) => <li key={p} className="flex items-start gap-3 text-[14px] leading-[1.55] text-dark-text"><span className="mt-[7px] size-1.5 flex-none rounded-full bg-gold" />{p}</li>)}</ul>
                       {s.href && <Link href={s.href} tabIndex={i === active ? 0 : -1} data-track={s.track} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-5 font-display text-[15px] font-extrabold text-[#16130F] no-underline shadow-[0_10px_30px_rgba(201,143,42,0.35)] hover:no-underline hover:brightness-105">{s.cta}<ArrowRight className="size-4" aria-hidden /></Link>}
-                      {s.soon && <span className="mt-7 inline-block rounded-full bg-gold/20 px-4 py-2 text-[12px] font-bold text-gold ring-1 ring-gold/40">Opens after the SNAP season</span>}
+                      {s.soon && <span className="mt-7 inline-block rounded-full bg-gold/20 px-4 py-2 text-[12px] font-bold text-gold ring-1 ring-gold/40">Opening soon</span>}
                     </div>
                   ))}
                 </div>
@@ -105,7 +105,7 @@ export function Journey({ steps }: { steps: JourneyStep[] }) {
               <div className="mt-5"><Visual k={s.visual} on /></div>
               <ul className="mt-5 space-y-2.5">{s.points.map((p) => <li key={p} className="flex items-start gap-3 text-[14px] leading-[1.55] text-dark-text"><span className="mt-[7px] size-1.5 flex-none rounded-full bg-gold" />{p}</li>)}</ul>
               {s.href && <Link href={s.href} data-track={s.track} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-5 font-display text-[15px] font-extrabold text-[#16130F] no-underline hover:no-underline">{s.cta}<ArrowRight className="size-4" aria-hidden /></Link>}
-              {s.soon && <span className="mt-5 inline-block rounded-full bg-gold/20 px-4 py-2 text-[12px] font-bold text-gold ring-1 ring-gold/40">Opens after the SNAP season</span>}
+              {s.soon && <span className="mt-5 inline-block rounded-full bg-gold/20 px-4 py-2 text-[12px] font-bold text-gold ring-1 ring-gold/40">Opening soon</span>}
             </li>
           ))}
         </ol>

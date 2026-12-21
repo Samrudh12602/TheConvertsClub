@@ -5,10 +5,12 @@ import { isMockSlug } from "@/server/student-kind";
 
 /** True while the GDPI prep offering is shown as "coming soon" (Admin > Settings > Public site). */
 export async function gdpiComingSoon(): Promise<boolean> {
+  // QA aid, never on the live site: lets a developer preview the "interview prep open" pages while the real setting still says coming soon.
+  if (process.env.QA_GDPI_OPEN === "1" && process.env.VERCEL_ENV !== "production") return false;
   return Boolean((await getSettings()).gdpiComingSoon);
 }
 
-/** Whether a product may be sold right now: SNAP mocks and guidance calls always, everything else only once GDPI prep is switched on. */
+/** Whether a product may be sold right now: mocks and guidance calls always, everything else only once GDPI prep is switched on. */
 export async function isSellable(slug: string): Promise<boolean> {
   return isMockSlug(slug) || isGuidanceSlug(slug) || !(await gdpiComingSoon());
 }

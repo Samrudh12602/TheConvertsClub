@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { ButtonLink } from "@/components/ui/button";
 import { PORTAL_LABEL, type RoleName } from "@/lib/roles";
 import { LogoMark } from "@/components/brand/logo-mark";
-import { CAT_ON } from "@/lib/cat";
+import { CAT_ON, SNAP_ON } from "@/lib/cat";
 import { ABOUT_ON } from "@/lib/about-flag";
 
 /** Pages already redesigned on the night base: they get the dark header. Add a path here when its page is converted. */
@@ -16,14 +16,15 @@ const DARK_PAGES = ["/", "/mocks", "/xat-mocks", "/guidance", "/packages", "/ser
 
 const CAT_LINK = CAT_ON ? [{ href: "/cat-mocks", label: "CAT Mocks" }] : [];
 const ABOUT_LINK = ABOUT_ON ? [{ href: "/about", label: "About" }] : [];
+const SNAP_LINK = SNAP_ON ? [{ href: "/mocks", label: "SNAP Mocks" }] : [];
 
 const NAV_SOON = [
   { href: "/", label: "Home" },
-  { href: "/mocks", label: "SNAP Mocks" },
+  { href: "/guidance", label: "1:1 Guidance" },
+  { href: "/packages", label: "Interview prep · soon" },
+  ...SNAP_LINK,
   ...CAT_LINK,
   { href: "/xat-mocks", label: "XAT Mocks" },
-  { href: "/guidance", label: "1:1 Guidance" },
-  { href: "/packages", label: "GDPI prep · soon" },
   ...ABOUT_LINK,
   { href: "/contact", label: "Contact" },
   { href: "/become-a-mentor", label: "Become a mentor" },
@@ -31,17 +32,16 @@ const NAV_SOON = [
 
 const NAV = [
   { href: "/", label: "Home" },
-  { href: "/mocks", label: "SNAP Mocks" },
-  ...CAT_LINK,
-  { href: "/xat-mocks", label: "XAT Mocks" },
+  { href: "/packages", label: "Interview prep" },
   { href: "/guidance", label: "1:1 Guidance" },
-  { href: "/packages", label: "Packages" },
-  { href: "/services", label: "Services" },
   { href: "/how-it-works", label: "How it works" },
   ...ABOUT_LINK,
   { href: "/mentors", label: "Mentors" },
   { href: "/results", label: "Results" },
   { href: "/faq", label: "FAQ" },
+  ...SNAP_LINK,
+  ...CAT_LINK,
+  { href: "/xat-mocks", label: "XAT Mocks" },
   { href: "/become-a-mentor", label: "Become a mentor" },
 ];
 
@@ -89,8 +89,8 @@ export function SiteHeader({ account, comingSoon = false }: { account: { role: R
           <ButtonLink href={account ? account.home : "/login"} variant="secondary" size="sm" className="hidden sm:inline-flex">
             {account ? PORTAL_LABEL[account.role] : "Log in"}
           </ButtonLink>
-          <ButtonLink href={comingSoon ? "/mocks" : "/packages"} size="sm" data-track="header_cta">
-            {comingSoon ? "SNAP mocks" : "See packages"}
+          <ButtonLink href={comingSoon ? "/xat-mocks" : "/packages"} size="sm" data-track="header_cta">
+            {comingSoon ? "XAT mocks" : "See packages"}
           </ButtonLink>
           <button
             type="button"

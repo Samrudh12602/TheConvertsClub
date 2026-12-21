@@ -11,7 +11,7 @@ export function AnalysisDash({ data }: { data?: DashData } = {}) {
   const [ref, seen] = useInView<HTMLDivElement>(0.25);
   const d: DashData = data ?? {
     total: CAT_ON ? 204 : 60, score: CAT_ON ? 96 : 38, accuracy: 68, att: CAT_ON ? 52 : 46, of: CAT_ON ? 68 : 60,
-    sections: CAT_ON ? [["VARC", 64, "bg-teal"], ["DILR", 38, "bg-oxblood"], ["QA", 52, "bg-gold"]] : [["English", 64, "bg-teal"], ["Reasoning", 38, "bg-oxblood"], ["Quant & DI", 52, "bg-gold"]],
+    sections: CAT_ON ? [["VARC", 64, "bg-teal"], ["DILR", 38, "bg-oxblood"], ["QA", 52, "bg-gold"]] : [["VALR", 64, "bg-teal"], ["Decision Making", 38, "bg-oxblood"], ["Quant & DI", 52, "bg-gold"]],
     wrong: [["Rushed and wrong", 5, 40], ["Long time, still wrong", 4, 32], ["Never reached", 8, 64]],
   };
   const { total, score, att, of, sections, wrong } = d;
