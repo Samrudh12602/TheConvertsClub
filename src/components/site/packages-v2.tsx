@@ -7,6 +7,7 @@ import { Tilt3D } from "@/components/fx/tilt3d";
 import { FlipCard } from "@/components/fx/flip-card";
 import { PackFinder, type FinderChoice } from "@/components/fx/pack-finder";
 import { Spot } from "@/components/site/fx";
+import { InstituteLogo } from "@/components/site/institute-logo";
 import { Head, HomeFaq } from "@/components/site/home-v2";
 import { PackCardDark } from "@/components/site/xat-v2";
 import { EnrolledOnlyNote, Price, buyHref, buyLabel, isPubliclyPurchasable } from "@/components/site/price";
@@ -110,11 +111,8 @@ function InstituteFront({ i, p }: { i: Institute; p: CatalogProduct }) {
   return (
     <article className="beam glass-dark relative flex h-full flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-gold/30">
       <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
-      <span aria-hidden className="absolute -bottom-6 right-1 font-display text-[88px] font-extrabold leading-none text-white/[0.05]">{i.short}</span>
-      <div className="relative flex items-center gap-3.5">
-        <span className="flex size-14 flex-none items-center justify-center rounded-2xl bg-white font-display text-[17px] font-extrabold text-oxblood shadow-[0_14px_34px_rgba(0,0,0,0.5)]">{i.short}</span>
-        <div className="min-w-0"><p className="font-display text-[20px] font-bold leading-tight text-surface">{i.round}</p><p className="text-[12.5px] leading-snug text-dark-soft">{i.name} · {i.place}</p></div>
-      </div>
+      <InstituteLogo i={i} height={32} className="relative h-14 w-fit max-w-full self-start shadow-[0_14px_34px_rgba(0,0,0,0.5)]" />
+      <div className="relative mt-4 min-w-0"><p className="font-display text-[20px] font-bold leading-tight text-surface">{i.round}</p><p className="text-[12.5px] leading-snug text-dark-soft">{i.name} · {i.place}</p></div>
       <p className="relative mt-4 text-[13.5px] leading-[1.6] text-dark-body">{i.hook}</p>
       <div className={clsx("relative mt-4 border-t border-white/10 pt-4", GOLD_PRICE)}><Price product={p} className="text-[34px]" strikeClassName="text-dark-muted" onDark /></div>
       <ul className="relative mt-4 flex flex-1 flex-col gap-2">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal/30 text-teal-line"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
@@ -158,7 +156,7 @@ export function InstituteSection({ all }: { all: CatalogProduct[] }) {
           {mock && <ButtonLink href={buyHref(mock)} variant="onDark" size="sm" data-track="inst_other_mock">Book a Mock PI <ArrowRight className="size-4" /></ButtonLink>}
         </div>
       </Reveal>
-      <p className="mt-5 text-center text-[12px] leading-[1.6] text-dark-muted">Selection processes change every year. We build these packs from what each institute publishes and from past candidates, and we are not affiliated with any institute. Always read the institute&apos;s own notice.</p>
+      <p className="mt-5 text-center text-[12px] leading-[1.6] text-dark-muted">Selection processes change every year. We build these packs from what each institute publishes and from past candidates, and we are not affiliated with any institute. Institute names and logos belong to the institutes and are used only to show which round a pack is about. Always read the institute&apos;s own notice.</p>
     </section>
   );
 }

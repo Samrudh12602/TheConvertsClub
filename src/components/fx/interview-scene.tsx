@@ -1,11 +1,13 @@
 import { Check, PhoneCall, Video } from "lucide-react";
+import { InstituteLogo, byLiveOrder } from "@/components/site/institute-logo";
+import type { Institute } from "@/lib/interview-prep";
 
 /**
- * The home hero's 3D scene once interview prep is open: a mock-interview window, a feedback card, the three institute chips and the guidance-call
+ * The home hero's 3D scene once interview prep is open: a mock-interview window, a feedback card, the institute-round packs on sale (with their logos) and the guidance-call
  * price, at different depths and tilted by the stage's CSS variables (see HeroStage). An illustration, not a real session or real feedback, so it is
  * hidden from screen readers and labelled. Drawn at a fixed 520 x 440 and scaled down for narrow screens.
  */
-export function InterviewScene({ guidancePrice }: { guidancePrice?: string }) {
+export function InterviewScene({ guidancePrice, institutes = [] }: { guidancePrice?: string; institutes?: Institute[] }) {
   return (
     <div aria-hidden className="relative mx-auto flex h-[300px] w-full max-w-[560px] justify-center sm:h-[400px] lg:h-[470px]">
       <div className="absolute left-1/2 top-0 h-[440px] w-[520px] origin-top -translate-x-1/2 scale-[0.6] sm:scale-[0.84] lg:scale-100">
@@ -36,13 +38,15 @@ export function InterviewScene({ guidancePrice }: { guidancePrice?: string }) {
               </div>
             </div>
 
-            {/* the institutes */}
-            <div className="layer-3d absolute bottom-[8%] left-[0%] w-[44%]" style={{ ["--z" as string]: "150px", ["--dx" as string]: "34px", ["--dy" as string]: "18px" }}>
-              <div className="animate-float rounded-2xl bg-white p-3 text-ink shadow-[0_26px_60px_rgba(0,0,0,0.55)] ring-1 ring-black/10">
-                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">Institute rounds</p>
-                <div className="mt-2 flex gap-1.5">{["GIM", "GLIM", "SPJ"].map((m) => <span key={m} className="flex h-9 flex-1 items-center justify-center rounded-lg bg-oxblood-tint font-display text-[12px] font-extrabold text-oxblood">{m}</span>)}</div>
+            {/* the institute-round packs that are on sale, each with its own logo */}
+            {institutes.length > 0 && (
+              <div className="layer-3d absolute bottom-[8%] left-[0%] w-[46%]" style={{ ["--z" as string]: "150px", ["--dx" as string]: "34px", ["--dy" as string]: "18px" }}>
+                <div className="animate-float rounded-2xl bg-[#14100c] p-3 text-surface shadow-[0_26px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
+                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-teal-line"><span className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Interview packs live</p>
+                  <div className="mt-2 flex gap-1.5">{byLiveOrder(institutes).map((i) => <InstituteLogo key={i.id} i={i} height={15} className="h-9 flex-1 rounded-lg px-1.5 py-0" />)}</div>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="layer-3d absolute right-[8%] top-[47%]" style={{ ["--z" as string]: "200px", ["--dx" as string]: "44px", ["--dy" as string]: "22px" }}>
               <span className="anim-plus-one flex items-center gap-1.5 rounded-full bg-teal px-3.5 py-2 font-display text-[14px] font-extrabold text-white opacity-0 shadow-[0_12px_30px_rgba(23,102,95,0.55)]"><Check className="size-4" />24h feedback</span>

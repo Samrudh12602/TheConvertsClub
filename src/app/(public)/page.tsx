@@ -1,7 +1,7 @@
 import { freeTestHref } from "@/components/site/free-test";
 import { currentUser } from "@/server/session";
 import { FOUNDER_ON } from "@/lib/about-flag";
-import { HomeAnalysis, HomeFaq, HomeFinal, HomeFounder, HomeInterview, HomeJourney, HomePlan, HomePractice, HomeProof, HomeStart, HomeTry, HomeValues, type HomeData } from "@/components/site/home-v2";
+import { HomeAnalysis, HomeFaq, HomeFinal, HomeFounder, HomeGim, HomeInterview, HomeJourney, HomePlan, HomePractice, HomeProof, HomeStart, HomeTry, HomeValues, type HomeData } from "@/components/site/home-v2";
 import { HomeHeroImmersive } from "@/components/fx/hero";
 import { FactTicker, StatsBand } from "@/components/fx/strip";
 import { MobileDock } from "@/components/fx/mobile-dock";
@@ -17,8 +17,8 @@ import { CAT_BUNDLE_SLUG, CAT_ON, CAT_TEN_SLUG, CAT_XAT_BUNDLE_SLUG, SNAP_ON, SN
 import { INSTITUTES } from "@/lib/interview-prep";
 import { priceView } from "@/lib/pricing";
 
-const RAIL_LIVE = [{ id: "top", label: "Start" }, { id: "journey", label: "How it works" }, { id: "plan", label: "Plan" }, { id: "interview", label: "Interviews" }, ...(FOUNDER_ON ? [{ id: "founder", label: "Founder" }] : []), { id: "practice", label: "XAT mocks" }, { id: "try", label: "Try it" }, { id: "analysis", label: "Analysis" }, { id: "start", label: "Where to start" }, { id: "faq", label: "Questions" }, { id: "home-final", label: "Begin" }];
-const RAIL_SOON = RAIL_LIVE.filter((r) => r.id !== "interview");
+const RAIL_LIVE = [{ id: "top", label: "Start" }, { id: "gim", label: "GIM pack" }, { id: "journey", label: "How it works" }, { id: "plan", label: "Plan" }, { id: "interview", label: "Interviews" }, ...(FOUNDER_ON ? [{ id: "founder", label: "Founder" }] : []), { id: "practice", label: "XAT mocks" }, { id: "try", label: "Try it" }, { id: "analysis", label: "Analysis" }, { id: "start", label: "Where to start" }, { id: "faq", label: "Questions" }, { id: "home-final", label: "Begin" }];
+const RAIL_SOON = RAIL_LIVE.filter((r) => r.id !== "interview" && r.id !== "gim");
 
 // Reads the visitor's referral cookie to show mentor-code prices, so this page renders per request.
 export const dynamic = "force-dynamic";
@@ -43,8 +43,9 @@ export default async function HomePage() {
   return (
     <PageShell rail={soon ? RAIL_SOON : RAIL_LIVE}>
       <ScrollProgress />
-      <HomeHeroImmersive freeHref={d.freeHref} guidancePrice={guideCall ? formatPaise(priceView(guideCall).payablePaise) : ""} interviewLive={!soon} />
+      <HomeHeroImmersive freeHref={d.freeHref} guidancePrice={guideCall ? formatPaise(priceView(guideCall).payablePaise) : ""} interviewLive={!soon} institutes={d.institutes.filter((r) => r.p).map((r) => r.inst)} />
       <FactTicker />
+      <div className="mx-auto w-full max-w-[1120px] px-5 pb-4 pt-16 sm:pt-24"><HomeGim d={d} /></div>
       <HomeJourney d={d} />
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-24 px-5 pb-6 pt-16 sm:gap-32 sm:pt-24">
         <StatsBand live={liveMocks} interviewLive={!soon} />

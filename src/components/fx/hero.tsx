@@ -5,6 +5,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { EXAMS_LABEL } from "@/lib/cat";
 import { HeroScene } from "./hero-scene";
 import { InterviewScene } from "./interview-scene";
+import { LivePacks } from "@/components/site/institute-logo";
+import type { Institute } from "@/lib/interview-prep";
 import { HeroStage } from "./hero-stage";
 import { Magnetic } from "./magnetic";
 import { Particles } from "./particles";
@@ -22,7 +24,7 @@ export function Words({ text, from = 0, className }: { text: string; from?: numb
   );
 }
 
-export function HomeHeroImmersive({ freeHref, guidancePrice, interviewLive = false }: { freeHref: string; guidancePrice: string; interviewLive?: boolean }) {
+export function HomeHeroImmersive({ freeHref, guidancePrice, interviewLive = false, institutes = [] }: { freeHref: string; guidancePrice: string; interviewLive?: boolean; institutes?: Institute[] }) {
   return (
     <HeroStage id="top" className="relative isolate overflow-hidden bg-night text-surface">
       {/* atmosphere: two drifting colour fields, a faint grid, film grain, and a glow under the pointer */}
@@ -51,7 +53,7 @@ export function HomeHeroImmersive({ freeHref, guidancePrice, interviewLive = fal
           </h1>
           <p className="mt-6 max-w-[52ch] text-pretty text-[16.5px] leading-[1.7] text-dark-body animate-fade-up [animation-delay:420ms]">
             {interviewLive
-              ? `One-to-one guidance calls${guidancePrice ? ` from ${guidancePrice}` : ""}. Mock interviews, group discussions, WAT and SOP reviews, and packs for GIM's Achievers Round, GLIM and SPJIMR, from people who have been through admissions. And ${EXAMS_LABEL} mocks on the real exam screen.`
+              ? `One-to-one guidance calls${guidancePrice ? ` from ${guidancePrice}` : ""}. Mock interviews, group discussions, WAT and SOP reviews, and packs built around the interview round you were called to, from people who have been through admissions. And ${EXAMS_LABEL} mocks on the real exam screen.`
               : `Mocks that behave like the real ${EXAMS_LABEL}, with an analysis of exactly where your marks went. One-to-one guidance from people who have been through admissions. And interview preparation is coming soon.`}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 animate-fade-up [animation-delay:520ms]">
@@ -68,13 +70,14 @@ export function HomeHeroImmersive({ freeHref, guidancePrice, interviewLive = fal
             </Magnetic>
             {interviewLive && <Link href={freeHref} data-track="home_start_mock" className="text-[13.5px] font-semibold text-gold no-underline underline-offset-4 hover:underline">Free XAT mock</Link>}
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-dark-soft animate-fade-up [animation-delay:620ms]">
+          {interviewLive && institutes.length > 0 && <LivePacks institutes={institutes} onTrack="home_hero_live" className="mt-7 animate-fade-up [animation-delay:580ms]" />}
+          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[12.5px] font-medium text-dark-soft animate-fade-up [animation-delay:620ms]">
             {([[ShieldCheck, "Built by people who converted"], [Target, "Original papers, honest analysis"], [Video, "Real people on Zoom"]] as const).map(([Icon, t]) => (
               <li key={t} className="flex items-center gap-2"><span className="flex size-7 items-center justify-center rounded-full bg-white/10 text-gold"><Icon className="size-3.5" aria-hidden /></span>{t}</li>
             ))}
           </ul>
         </div>
-        {interviewLive ? <InterviewScene guidancePrice={guidancePrice} /> : <HeroScene />}
+        {interviewLive ? <InterviewScene guidancePrice={guidancePrice} institutes={institutes} /> : <HeroScene />}
       </div>
 
       <a href="#journey" aria-label="Scroll to see how it works" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-dark-muted no-underline hover:text-gold hover:no-underline sm:flex">

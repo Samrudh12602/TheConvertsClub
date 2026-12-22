@@ -5,6 +5,7 @@ import { ArrowRight, BarChart3, Check, Compass, FileText, Gauge, Layers, Monitor
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { buyHref } from "@/components/site/price";
+import { InstituteLogo, byLiveOrder } from "@/components/site/institute-logo";
 import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, EXAMS_LABEL, SNAP_ON, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
 import type { Institute } from "@/lib/interview-prep";
 import { formatPaise } from "@/lib/money";
@@ -248,8 +249,7 @@ export function HomeInterview({ d }: { d: HomeData }) {
             <Tilt3D className="h-full">
               <Link href="/packages#institutes" data-track={`home_inst_${inst.id}`} className="beam glass-dark group relative flex h-full flex-col overflow-hidden rounded-3xl p-6 no-underline ring-1 ring-gold/30 hover:no-underline">
                 <span aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-gold/25 blur-3xl" />
-                <span aria-hidden className="absolute -bottom-6 right-1 font-display text-[84px] font-extrabold leading-none text-white/[0.05]">{inst.short}</span>
-                <span className="relative flex size-14 items-center justify-center rounded-2xl bg-white font-display text-[17px] font-extrabold text-oxblood shadow-[0_14px_34px_rgba(0,0,0,0.5)]">{inst.short}</span>
+                <InstituteLogo i={inst} height={30} className="relative h-14 w-fit max-w-full shadow-[0_14px_34px_rgba(0,0,0,0.5)]" />
                 <p className="relative mt-4 font-display text-[22px] font-bold leading-tight text-surface">{inst.round}</p>
                 <p className="relative text-[12.5px] text-dark-soft">{inst.name}</p>
                 <p className="relative mt-3 flex-1 text-[13.5px] leading-[1.6] text-dark-body">{inst.hook}</p>
@@ -266,6 +266,68 @@ export function HomeInterview({ d }: { d: HomeData }) {
           <ButtonLink href="/packages" variant="onDark" size="sm" data-track="home_interview_all">See all interview prep <ArrowRight className="size-4" /></ButtonLink>
         </div>
       </Reveal>
+    </section>
+  );
+}
+
+/** The pack to lead with: GIM's Achievers Round, in full, with SPJIMR and GLIM beside it. Only shown once interview prep is on sale. */
+export function HomeGim({ d }: { d: HomeData }) {
+  if (d.soon) return null;
+  const gim = d.institutes.find((r) => r.inst.id === "gim");
+  if (!gim?.p) return null;
+  const { inst, p } = gim;
+  const v = priceView(p);
+  const others = byLiveOrder(d.institutes.filter((r) => r.inst.id !== "gim" && r.p).map((r) => ({ ...r, id: r.inst.id })));
+  const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? p.earlyBird.seatsLeft : 0;
+  return (
+    <section id="gim" aria-labelledby="gim-title" className="relative scroll-mt-24">
+      <Drift className="-left-24 top-10 size-[420px] rounded-full bg-gold/20 blur-[120px]" speed={0.07} />
+      <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
+        <Reveal className="h-full">
+          <Tilt3D className="h-full">
+            <article className="beam glass-dark relative flex h-full flex-col overflow-hidden rounded-[28px] p-6 ring-1 ring-gold/40 sm:p-8">
+              <span aria-hidden className="absolute -right-16 -top-16 size-64 rounded-full bg-gold/25 blur-3xl" />
+              <div className="relative flex flex-wrap items-center gap-3">
+                <InstituteLogo i={inst} height={34} className="px-4 py-2.5 shadow-[0_14px_34px_rgba(0,0,0,0.5)]" />
+                <span className="flex items-center gap-1.5 rounded-full bg-teal/20 px-3 py-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-teal-line ring-1 ring-teal/40"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live now</span>
+              </div>
+              <h2 id="gim-title" className="relative mt-5 font-display text-[30px] font-bold leading-[1.08] text-surface sm:text-[40px]">GIM <span className="bg-gradient-to-r from-[#f0c87a] via-[#e3b35a] to-[#d98a93] bg-clip-text text-transparent">Achievers Round</span> pack</h2>
+              <p className="relative mt-3 max-w-[56ch] text-[15px] leading-[1.65] text-dark-body">{inst.hook} Prepare for it with mocks built around your own profile, not generic questions.</p>
+              <ul className="relative mt-5 flex flex-col gap-2.5">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal/30 text-teal-line"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
+              <div className="relative mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-white/10 pt-5">
+                <div>
+                  <p className="flex items-baseline gap-2.5"><span className="tnum bg-gradient-to-b from-white to-[#e9d3a6] bg-clip-text font-display text-[44px] font-extrabold leading-none text-transparent">{formatPaise(v.payablePaise)}</span>{v.strikePaise !== null && <s className="text-[15px] text-dark-muted">{formatPaise(v.strikePaise)}</s>}</p>
+                  {seats > 0 && <p className="mt-1.5 text-[12.5px] font-semibold text-gold">Launch price for the first {seats} {seats === 1 ? "student" : "students"}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <ButtonLink href={buyHref(p)} variant="onDark" size="lg" className="rounded-xl" data-track="home_gim_buy">Get the GIM pack <ArrowRight className="size-4" /></ButtonLink>
+                  <Link href="/packages#institutes" data-track="home_gim_how" className="text-[13.5px] font-semibold text-gold no-underline underline-offset-4 hover:underline">How the round works</Link>
+                </div>
+              </div>
+            </article>
+          </Tilt3D>
+        </Reveal>
+        <div className="flex flex-col gap-5">
+          {others.map(({ inst: o, p: op }, k) => op && (
+            <Reveal key={o.id} delay={(k + 1) * 100} className="flex-1">
+              <Tilt3D className="h-full">
+                <Link href="/packages#institutes" data-track={`home_${o.id}_card`} className="glass-dark group relative flex h-full flex-col justify-between gap-4 overflow-hidden rounded-3xl p-5 no-underline ring-1 ring-white/15 hover:no-underline hover:ring-gold/40">
+                  <div className="flex items-center justify-between gap-3">
+                    <InstituteLogo i={o} height={26} className="px-3.5 py-2" />
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-teal-line"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live</span>
+                  </div>
+                  <div>
+                    <p className="font-display text-[19px] font-bold leading-tight text-surface">{o.round}</p>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-dark-soft">{o.hook}</p>
+                  </div>
+                  <p className="flex items-center justify-between gap-3"><span className="tnum bg-gradient-to-b from-white to-[#e9d3a6] bg-clip-text font-display text-[28px] font-extrabold leading-none text-transparent">{rs(op)}</span><span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-gold">See the pack <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span></p>
+                </Link>
+              </Tilt3D>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+      <p className="mt-4 text-center text-[11.5px] leading-[1.6] text-dark-muted">Not affiliated with any institute. Names and logos belong to the institutes and only show which round a pack is for. Selection processes change every year: read the institute&apos;s own notice.</p>
     </section>
   );
 }

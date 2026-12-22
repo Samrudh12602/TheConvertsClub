@@ -28,11 +28,14 @@ export interface Institute {
   /** Where the facts come from, shown under the card. */
   sourceNote: string;
   sourceHref?: string;
+  /** The institute's own logo (taken from its website), shown on a tile in its own colours. `bg` is the tile colour the logo was made for. */
+  logo: { src: string; w: number; h: number; bg: string };
 }
 
 export const INSTITUTES: Institute[] = [
   {
     id: "gim",
+    logo: { src: "/institutes/gim.png", w: 700, h: 208, bg: "#FFFFFF" },
     short: "GIM",
     label: "GIM",
     name: "Goa Institute of Management",
@@ -55,28 +58,8 @@ export const INSTITUTES: Institute[] = [
     sourceHref: "https://gim.ac.in/admission/admission-process/pgdm",
   },
   {
-    id: "glim",
-    short: "GLIM",
-    label: "GLIM",
-    name: "Great Lakes Institute of Management",
-    place: "Chennai · Gurgaon",
-    slug: "glim-interview-pack",
-    round: "Video and personal interview",
-    hook: "Your test score gets you in the door. The interview decides the rest.",
-    how: [
-      "Admission is based on academics and a valid test score, followed by an interview.",
-      "The interview can be a video interview or a personal interview, so you may have to speak well to a camera as well as across a table.",
-      "Calls come in cycles, so there is a rush of interviews in a short window.",
-    ],
-    prep: [
-      "Two full mock interviews: one on camera, with a strict clock, and one as a conversation across a table",
-      "Written feedback on each, with the answers that worked and the ones that did not",
-      "A short list of questions to rehearse again before the real call",
-    ],
-    sourceNote: "From public reports of GLIM's process. Check GLIM's current notice for this year's format.",
-  },
-  {
     id: "spjimr",
+    logo: { src: "/institutes/spjimr.png", w: 211, h: 80, bg: "#FFFFFF" },
     short: "SPJ",
     label: "SPJIMR",
     name: "S P Jain Institute of Management and Research",
@@ -96,6 +79,28 @@ export const INSTITUTES: Institute[] = [
     ],
     sourceNote: "From SPJIMR's public admission information and reports from past candidates. Check SPJIMR's current notice for this year's stages.",
   },
+  {
+    id: "glim",
+    logo: { src: "/institutes/glim.png", w: 150, h: 118, bg: "#FFFFFF" },
+    short: "GLIM",
+    label: "GLIM",
+    name: "Great Lakes Institute of Management",
+    place: "Chennai · Gurgaon",
+    slug: "glim-interview-pack",
+    round: "Video and personal interview",
+    hook: "Your test score gets you in the door. The interview decides the rest.",
+    how: [
+      "Admission is based on academics and a valid test score, followed by an interview.",
+      "The interview can be a video interview or a personal interview, so you may have to speak well to a camera as well as across a table.",
+      "Calls come in cycles, so there is a rush of interviews in a short window.",
+    ],
+    prep: [
+      "Two full mock interviews: one on camera, with a strict clock, and one as a conversation across a table",
+      "Written feedback on each, with the answers that worked and the ones that did not",
+      "A short list of questions to rehearse again before the real call",
+    ],
+    sourceNote: "From public reports of GLIM's process. Check GLIM's current notice for this year's format.",
+  }
 ];
 
 /** The packages built around a need, in the order they are shown. `who` is the "for" line on the card. Prices and contents come from the product table. */
