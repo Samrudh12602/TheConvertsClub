@@ -20,15 +20,16 @@ const ORDER = ["gim", "spjimr", "glim"];
 export const byLiveOrder = <T extends { id: string }>(list: T[]) => [...list].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
 /**
- * "GIM Achievers Round packs · Live", "SPJIMR · Live", "GLIM · Live": a short status row with each institute's logo. Only the institutes whose
+ * "GIM Achievers Round · Live", "SPJIMR · Live", "GLIM · Live", then a link to the other colleges: a short status row with each featured institute's logo. Only the institutes whose
  * pack is actually on sale are passed in, so "Live" is always true.
  */
 export function LivePacks({ institutes = INSTITUTES, className, onTrack = "live_pack" }: { institutes?: Institute[]; className?: string; onTrack?: string }) {
-  const list = byLiveOrder(institutes);
-  if (list.length === 0) return null;
+  const featured = byLiveOrder(institutes.filter((i) => i.featured));
+  const more = institutes.filter((i) => !i.featured);
+  if (featured.length === 0) return null;
   return (
     <ul className={clsx("flex flex-wrap items-center gap-2.5", className)} aria-label="Institute-round packs on sale now">
-      {list.map((i) => (
+      {featured.map((i) => (
         <li key={i.id}>
           <Link href="/packages#institutes" data-track={`${onTrack}_${i.id}`} className="group flex items-center gap-2.5 rounded-full bg-white/[0.07] py-1.5 pl-1.5 pr-3.5 no-underline ring-1 ring-white/15 transition hover:bg-white/[0.12] hover:no-underline hover:ring-gold/50">
             <InstituteLogo i={i} height={22} className="rounded-full px-3.5 py-1.5" />
@@ -37,6 +38,11 @@ export function LivePacks({ institutes = INSTITUTES, className, onTrack = "live_
           </Link>
         </li>
       ))}
+      {more.length > 0 && (
+        <li>
+          <Link href="/packages#institutes" data-track={`${onTrack}_more`} className="text-[12.5px] font-semibold text-gold no-underline underline-offset-4 hover:underline">+ {more.map((i) => i.label).join(", ")}</Link>
+        </li>
+      )}
     </ul>
   );
 }

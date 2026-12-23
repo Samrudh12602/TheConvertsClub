@@ -17,7 +17,7 @@ const nm = (n?: string | null) => n?.replace(/\s*\(demo\)/, "") ?? "Student";
 export default async function MentorSession({ params }: { params: Promise<{ id: string }> }) {
   const { mentor } = await requireMentor();
   const { id } = await params;
-  const s = await db.session.findUnique({ where: { id }, include: { panelists: { include: { mentor: { include: { user: { select: { name: true } } } } } }, mentor: { include: { user: { select: { name: true } } } }, feedback: true, student: { include: { studentProfile: true, calls: true } }, gdBatch: { include: { participants: { where: { status: "JOINED" }, include: { student: { select: { name: true } } } } } } } });
+  const s = await db.session.findUnique({ where: { id }, include: { panelists: { include: { mentor: { include: { user: { select: { name: true } } } } } }, mentor: { include: { user: { select: { name: true } } } }, feedback: true, student: { include: { studentProfile: true, calls: true, enrollments: { where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" }, include: { product: { select: { name: true } } } } } }, gdBatch: { include: { participants: { where: { status: "JOINED" }, include: { student: { select: { name: true } } } } } } } });
   const isLead = s?.mentorId === mentor.id;
   const seat = s?.panelists.find((x) => x.mentorId === mentor.id && x.status !== "DECLINED");
   if (!s || (!isLead && !seat)) notFound();
@@ -61,7 +61,7 @@ export default async function MentorSession({ params }: { params: Promise<{ id: 
       {s.student && s.type !== "GD_BATCH" && (
         <Panel title="Student dossier" flush={false}>
           <dl className="grid gap-x-6 gap-y-3 text-[13px]" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
-            {([["College", p?.college], ["Degree", p?.degree], ["Work experience", p?.workExMonths != null ? `${p.workExMonths} months` : null], ["Target institutes", p?.targetInstitutes.join(", ")], ["Says they're weak on", p?.weakAreas.join(", ")]] as [string, string | null | undefined][]).map(([k, v]) => (
+            {([["College", p?.college], ["Degree", p?.degree], ["Work experience", p?.workExMonths != null ? `${p.workExMonths} months` : null], ["Target institutes", p?.targetInstitutes.join(", ")], ["Says they're weak on", p?.weakAreas.join(", ")], ["Bought", s.student.enrollments.map((e) => e.product.name).join(", ")]] as [string, string | null | undefined][]).map(([k, v]) => (
               <div key={k}><dt className="type-label text-ink-faint">{k}</dt><dd className="mt-1 text-ink-body">{v || "—"}</dd></div>
             ))}
           </dl>

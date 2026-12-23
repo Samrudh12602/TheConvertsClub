@@ -19,7 +19,7 @@ describe("mail templates", () => {
   const all = buildMailTemplates(prices);
   it("has the ready-made emails, each with a unique id", () => {
     const ids = all.map((t) => t.id);
-    expect(ids).toEqual(["free-mock-invite", "free-mock-reminder", "free-mock-done", "early-bird", "xat-before", "after-cat", "bundle", "cart-nudge", "guidance-call", "feedback-ask", "snap-launch", "mentor-invite", "pack-followup"]);
+    expect(ids).toEqual(["free-mock-invite", "free-mock-reminder", "free-mock-done", "early-bird", "xat-before", "after-cat", "bundle", "cart-nudge", "guidance-call", "interview-packs", "feedback-ask", "snap-launch", "mentor-invite", "pack-followup"]);
     expect(new Set(ids).size).toBe(ids.length);
   });
   it("only uses senders and audiences the composer offers", () => {

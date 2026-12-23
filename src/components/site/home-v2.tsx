@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { buyHref } from "@/components/site/price";
 import { InstituteLogo, byLiveOrder } from "@/components/site/institute-logo";
+import { BigPacksGrid } from "@/components/site/big-packs";
 import { BUNDLE_COUNT, CAT_ON, CAT_SERIES_TOTAL, CAT_XAT_COUNT, EXAMS_LABEL, SNAP_ON, SNAP_SERIES_COUNT, SNAP_XAT_COUNT, TRIPLE_COUNT, XAT_FACTS, XAT_SERIES_TOTAL } from "@/lib/cat";
 import type { Institute } from "@/lib/interview-prep";
 import { formatPaise } from "@/lib/money";
@@ -34,6 +35,9 @@ export interface HomeData {
   soon: boolean;
   /** The institute-round packs, each with its live product (null when not on sale). */
   institutes: { inst: Institute; p: CatalogProduct | null }[];
+  /** The big multi-session packs (six rounds, Call Convert, ...) and each one's "you save" line. */
+  bigPacks: CatalogProduct[];
+  bigNotes: Record<string, string | null>;
   mockPi: CatalogProduct | null; starter: CatalogProduct | null; panel: CatalogProduct | null; gd: CatalogProduct | null;
 }
 const rs = (p: CatalogProduct | null) => (p ? formatPaise(priceView(p).payablePaise) : "");
@@ -238,11 +242,12 @@ export function HomeAnalysis() {
 /** 4b. Convert: the institute-round packs, as three tilting glass cards. Shown once interview prep is open. */
 export function HomeInterview({ d }: { d: HomeData }) {
   if (d.soon) return null;
-  const rows = d.institutes.filter((r) => r.p);
+  const rows = d.institutes.filter((r) => r.p && r.inst.featured);
+  const more = d.institutes.filter((r) => r.p && !r.inst.featured);
   return (
     <section id="interview" aria-labelledby="interview-title" className="relative scroll-mt-24">
       <Drift className="-left-24 top-6 size-[380px] rounded-full bg-oxblood/30 blur-[110px]" speed={0.07} />
-      <Head eyebrow="Step 2 · Prepare" id="interview-title" title="Rehearse *the round* you were called to." body="Mock PIs, group discussions, WAT and SOP reviews, packs for every kind of student, and packs built around how GIM, GLIM and SPJIMR select." />
+      <Head eyebrow="Step 2 · Prepare" id="interview-title" title="Rehearse *the round* you were called to." body="Mock PIs, group discussions, WAT and SOP reviews, and packs built around how GIM, SPJIMR, GLIM, XLRI, XIM, IMT and TAPMI select." />
       <div className="grid gap-5 md:grid-cols-3">
         {rows.map(({ inst, p }, i) => p && (
           <Reveal key={inst.id} delay={i * 100} className="h-full">
@@ -260,6 +265,22 @@ export function HomeInterview({ d }: { d: HomeData }) {
           </Reveal>
         ))}
       </div>
+      {more.length > 0 && (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {more.map(({ inst, p }, i) => p && (
+            <Reveal key={inst.id} delay={i * 80} className="h-full">
+              <Link href="/packages#institutes" data-track={`home_inst_${inst.id}`} className="glass-dark group flex h-full flex-col justify-between gap-4 rounded-3xl p-5 no-underline ring-1 ring-white/12 hover:no-underline hover:ring-gold/40">
+                <div className="flex items-center justify-between gap-3">
+                  <InstituteLogo i={inst} height={28} className="px-3 py-2" />
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-teal-line"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live</span>
+                </div>
+                <p className="font-display text-[16px] font-bold leading-tight text-surface">{inst.round}</p>
+                <p className="flex items-center justify-between gap-3"><span className="tnum bg-gradient-to-b from-white to-[#e9d3a6] bg-clip-text font-display text-[26px] font-extrabold leading-none text-transparent">{rs(p)}</span><span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-gold">See the pack <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span></p>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      )}
       <Reveal className="mt-5">
         <div className="glass-dark flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-5 ring-1 ring-white/10">
           <p className="max-w-[60ch] text-[14px] leading-[1.6] text-dark-text">Also: {[d.mockPi && `Mock PI ${rs(d.mockPi)}`, d.panel && `Panel PI ${rs(d.panel)}`, d.gd && `Mock GD ${rs(d.gd)}`, d.starter && `Interview Starter ${rs(d.starter)}`].filter(Boolean).join(" · ")}.</p>
@@ -277,7 +298,7 @@ export function HomeGim({ d }: { d: HomeData }) {
   if (!gim?.p) return null;
   const { inst, p } = gim;
   const v = priceView(p);
-  const others = byLiveOrder(d.institutes.filter((r) => r.inst.id !== "gim" && r.p).map((r) => ({ ...r, id: r.inst.id })));
+  const others = byLiveOrder(d.institutes.filter((r) => r.inst.id !== "gim" && r.inst.featured && r.p).map((r) => ({ ...r, id: r.inst.id })));
   const seats = p.earlyBird && p.earlyBird.seatsLeft > 0 ? p.earlyBird.seatsLeft : 0;
   return (
     <section id="gim" aria-labelledby="gim-title" className="relative scroll-mt-24">
@@ -328,6 +349,19 @@ export function HomeGim({ d }: { d: HomeData }) {
         </div>
       </div>
       <p className="mt-4 text-center text-[11.5px] leading-[1.6] text-dark-muted">Not affiliated with any institute. Names and logos belong to the institutes and only show which round a pack is for. Selection processes change every year: read the institute&apos;s own notice.</p>
+    </section>
+  );
+}
+
+/** The big packs, right under the GIM spotlight: four, six or more mock PIs, GDs included, with mentorship on WhatsApp and chat. */
+export function HomePacks({ d }: { d: HomeData }) {
+  if (d.soon || d.bigPacks.length === 0) return null;
+  return (
+    <section id="packs" aria-labelledby="packs-title" className="relative scroll-mt-24">
+      <Drift className="-right-24 top-10 size-[360px] rounded-full bg-oxblood/30 blur-[110px]" speed={0.07} />
+      <Head eyebrow="Big packs" id="packs-title" title="Four, six or more *mock interviews.*" body="For anyone with more than one call, or who wants every round rehearsed more than once. GDs included, and personal mentorship on WhatsApp and chat until your last interview." center />
+      <BigPacksGrid packs={d.bigPacks} notes={d.bigNotes} track="home_pack" />
+      <p className="mt-6 text-center"><Link href="/packages" data-track="home_packs_all" className="inline-flex items-center gap-1.5 text-[14px] font-bold text-gold no-underline underline-offset-4 hover:underline">See every package <ArrowRight className="size-4" aria-hidden /></Link></p>
     </section>
   );
 }

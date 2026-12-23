@@ -20,7 +20,7 @@ export const generateMetadata = (): Promise<Metadata> => gatedMetadata({
 export const dynamic = "force-dynamic";
 // Reads the visitor's referral cookie to show mentor-code prices, so this page renders per request.
 
-const RAIL = [{ id: "top", label: "Start" }, { id: "find", label: "Find my pack" }, { id: "needs", label: "For your need" }, { id: "institutes", label: "Institute rounds" }, { id: "season", label: "Season packages" }, { id: "sessions", label: "One session" }, { id: "faq", label: "Questions" }];
+const RAIL = [{ id: "top", label: "Start" }, { id: "find", label: "Find my pack" }, { id: "season", label: "Big packs" }, { id: "institutes", label: "By college" }, { id: "needs", label: "For your need" }, { id: "sessions", label: "One session" }, { id: "faq", label: "Questions" }];
 
 export default async function PackagesPage() {
   if (await gdpiComingSoon()) return <ComingSoon what="Packages" />;
@@ -32,16 +32,16 @@ export default async function PackagesPage() {
       eyebrow="Interview prep"
       icon={<Trophy className="size-3.5" aria-hidden />}
       lines={[{ text: "Interview prep," }, { text: "built around you.", accent: true }]}
-      sub="Mock interviews, GDs, WAT and SOP reviews in packs for every need: freshers, work experience, PI or GD practice, a panel, a call a week away, or a call from the institute you are aiming for. With people who converted. Low prices, in the open."
+      sub="Four, six or more mock interviews with GDs included, packs for GIM, SPJIMR, GLIM, XLRI, XIM, IMT and TAPMI, and packs for freshers, work-ex, a panel or a call a week away. Personal mentorship on WhatsApp and chat comes with every pack. With people who converted. Low prices, in the open."
       actions={<><ButtonLink href="#find" size="lg" className="min-h-[56px] rounded-2xl px-7" data-track="prep_hero_find">Find my package</ButtonLink><ButtonLink href="/guidance" variant="secondary" size="lg" className="min-h-[56px] rounded-2xl border-white/25 bg-white/10 px-6 text-surface hover:border-white/40 hover:bg-white/15 hover:text-surface" data-track="prep_hero_guidance">Book a guidance call{guidance ? ` · ${formatPaise(priceView(guidance).payablePaise)}` : ""}</ButtonLink><LivePacks institutes={live} onTrack="prep_hero_live" className="mt-1 w-full" /></>}
       scene={<VaultScene chips={["PI", "GD", "WAT", "SOP"]} center={<span className="flex size-[110px] items-center justify-center rounded-[30px] bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F] shadow-[0_20px_50px_rgba(201,143,42,0.5)]"><Trophy className="size-14" strokeWidth={2.2} /></span>} />}
       rail={RAIL}
     >
       <div className="mx-auto w-full max-w-[560px] rounded-2xl bg-card p-4 text-left text-ink shadow-pop"><ReferralBanner next="/packages" offerBox /></div>
       <FinderSection all={all} />
-      <NeedsSection all={all} />
-      <InstituteSection all={all} />
       <SeasonSection all={all} />
+      <InstituteSection all={all} />
+      <NeedsSection all={all} />
       <AllPackagesList all={all} />
       <SessionsSection all={all} />
       <PrepSteps />

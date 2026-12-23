@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATTACH_MAX_FILES, LOGO_CID, attachmentProblem, composeHtml, composeText, framedEmailHtml, parseRecipients, quoteForReply, replySubject, senderFor, SENDERS, signatureText, threadHeaders } from "./mailbox";
+import { ATTACH_MAX_FILES, LOGO_CID, fillSubject, attachmentProblem, composeHtml, composeText, framedEmailHtml, parseRecipients, quoteForReply, replySubject, senderFor, SENDERS, signatureText, threadHeaders } from "./mailbox";
 
 describe("senders", () => {
   it("offers exactly support, admin, billing and samrudh on the domain", () => {
@@ -191,5 +191,16 @@ describe("framedEmailHtml", () => {
   });
   it("allows remote images only when asked", () => {
     expect(framedEmailHtml("x", true)).toContain("img-src data: cid: https: http:");
+  });
+});
+
+describe("fillSubject", () => {
+  it("puts the first name in when there is one", () => {
+    expect(fillSubject("{{first_name}}: sit full XAT mocks", "Priya")).toBe("Priya: sit full XAT mocks");
+  });
+  it("drops the greeting instead of writing 'there:' when there is no name", () => {
+    expect(fillSubject("{{first_name}}: sit full XAT mocks", null)).toBe("Sit full XAT mocks");
+    expect(fillSubject("{{first_name}}, want a straight answer on your plan?", "")).toBe("Want a straight answer on your plan?");
+    expect(fillSubject("Your free mock is waiting, {{first_name}}", undefined)).toBe("Your free mock is waiting");
   });
 });

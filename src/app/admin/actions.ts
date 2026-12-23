@@ -345,6 +345,54 @@ export async function updateProductAction(input: unknown): Promise<Result> {
   } catch (e) { return fail(e); }
 }
 
+const CREDIT_KINDS = ["PI", "GD", "WAT", "SOP_BASIC", "SOP_DETAILED", "SOP_REVISION", "STRATEGY", "GUIDANCE", "PI_DIRECT", "STRATEGY_DIRECT", "TRIAL_GUIDANCE", "TRIAL_PI", "PANEL_PI", "SNAP_MOCK", "CAT_MOCK", "XAT_MOCK"] as const;
+const detailsSchema = z.object({
+  name: z.string().trim().min(3).max(80),
+  summary: z.string().trim().min(5).max(280),
+  /** One bullet per entry; the WhatsApp + chat mentorship line goes here like any other. */
+  includes: z.array(z.string().trim().min(1).max(220)).max(12),
+  badge: z.string().trim().max(24).optional(),
+  sortOrder: z.coerce.number().int().min(0).max(1000),
+  credits: z.array(z.object({ kind: z.enum(CREDIT_KINDS), quantity: z.coerce.number().int().min(1).max(100) })).max(12).refine((c) => new Set(c.map((x) => x.kind)).size === c.length, { message: "Each session type can appear once." }),
+});
+const newProductSchema = detailsSchema.extend({
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens, e.g. xlri-interview-pack").min(3).max(60),
+  kind: z.enum(["BUNDLE", "SINGLE"]),
+  pricePaise: z.coerce.number().int().min(100),
+});
+
+/** Change what a product is: its name, summary, bullet list, badge, order and the sessions it grants. Price, early bird and on/off stay in updateProductAction. Only affects future buyers. */
+export async function updateProductDetailsAction(input: unknown): Promise<Result> {
+  try {
+    const actor = await guard("product");
+    assertConfigWritable(actor, "products");
+    const { id, ...raw } = z.object({ id: z.string() }).passthrough().parse(input);
+    const d = detailsSchema.parse(raw);
+    await db.$transaction(async (tx) => {
+      await tx.product.update({ where: { id }, data: { name: d.name, summary: d.summary, includes: d.includes, badge: d.badge || null, sortOrder: d.sortOrder } });
+      await tx.productCredit.deleteMany({ where: { productId: id } });
+      if (d.credits.length) await tx.productCredit.createMany({ data: d.credits.map((c) => ({ productId: id, kind: c.kind, quantity: c.quantity })) });
+    });
+    await audit({ actorId: actor.id, action: "product.details", entity: "Product", entityId: id, after: d });
+    revalidatePath("/", "layout"); revalidatePath("/admin/products");
+    return { ok: true, message: "Saved. Buyers from now on get these sessions." };
+  } catch (e) { return fail(e); }
+}
+
+/** Add a new product. It starts switched off: set the price details and switch it on from the list when it is ready. */
+export async function createProductAction(input: unknown): Promise<Result> {
+  try {
+    const actor = await guard("product");
+    assertConfigWritable(actor, "products");
+    const p = newProductSchema.parse(input);
+    if (await db.product.findUnique({ where: { slug: p.slug }, select: { id: true } })) throw new AdminError("A product with that address already exists.");
+    const created = await db.product.create({ data: { slug: p.slug, name: p.name, kind: p.kind, pricePaise: p.pricePaise, summary: p.summary, includes: p.includes, badge: p.badge || null, sortOrder: p.sortOrder, active: false, credits: { create: p.credits } } });
+    await audit({ actorId: actor.id, action: "product.create", entity: "Product", entityId: created.id, after: p });
+    revalidatePath("/", "layout"); revalidatePath("/admin/products");
+    return { ok: true, message: "Created, switched off. Turn it on in the list when you are ready." };
+  } catch (e) { return fail(e); }
+}
+
 // A blank "max uses" input submits "" (from CouponForm's controlled state), which coerces to 0 and
 // would pass min(0) silently — a brand-new coupon with maxUses 0 would read as "already fully used".
 const couponSchema = z.object({ code: z.string().trim().min(3).max(24), type: z.enum(["PERCENT", "FLAT"]), value: z.coerce.number().int().min(1), maxUses: z.preprocess(emptyToUndef, z.coerce.number().int().min(1).optional()), expiresAt: z.string().optional() });

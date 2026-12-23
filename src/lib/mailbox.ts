@@ -155,6 +155,18 @@ export function fillMergeFields(text: string, who: string | null | undefined | M
   return text.replace(/\{\{\s*(first_name|name|exam|exam_link)\s*\}\}/gi, (_, k: string) => values[k.toLowerCase()]);
 }
 
+/**
+ * The same as fillMergeFields, for a subject line. When the person has no first name on file, a greeting like "{{first_name}}, " or "{{first_name}}: "
+ * is dropped instead of becoming "there: ..." and the subject starts with a capital.
+ */
+export function fillSubject(subject: string, who: string | null | undefined | MergeFields): string {
+  const f: MergeFields = typeof who === "object" && who !== null ? who : { first_name: who };
+  if (f.first_name?.trim()) return fillMergeFields(subject, who);
+  const dropped = subject.replace(/\{\{\s*first_name\s*\}\}\s*[,:]\s*/i, "").replace(/\s*,\s*\{\{\s*first_name\s*\}\}/i, "");
+  const out = fillMergeFields(dropped, who).trim();
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
 const EXAM_ORDER = ["SNAP", "CAT", "XAT"] as const;
 
 /** From a student's profile ("CAT", "xat", "Other"…): the exam words for {{exam}} and the free-mock link for {{exam_link}}. Null when they have not said. */

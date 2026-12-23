@@ -43,7 +43,7 @@ export function InterviewScene({ guidancePrice, institutes = [] }: { guidancePri
               <div className="layer-3d absolute bottom-[8%] left-[0%] w-[46%]" style={{ ["--z" as string]: "150px", ["--dx" as string]: "34px", ["--dy" as string]: "18px" }}>
                 <div className="animate-float rounded-2xl bg-[#14100c] p-3 text-surface shadow-[0_26px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
                   <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-teal-line"><span className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Interview packs live</p>
-                  <div className="mt-2 flex gap-1.5">{byLiveOrder(institutes).map((i) => <InstituteLogo key={i.id} i={i} height={15} className="h-9 flex-1 rounded-lg px-1.5 py-0" />)}</div>
+                  <div className="mt-2 flex gap-1.5">{byLiveOrder(institutes.filter((i) => i.featured)).map((i) => <InstituteLogo key={i.id} i={i} height={15} className="h-9 flex-1 rounded-lg px-1.5 py-0" />)}</div>
                 </div>
               </div>
             )}

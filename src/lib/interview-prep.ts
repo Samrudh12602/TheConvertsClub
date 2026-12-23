@@ -30,11 +30,14 @@ export interface Institute {
   sourceHref?: string;
   /** The institute's own logo (taken from its website), shown on a tile in its own colours. `bg` is the tile colour the logo was made for. */
   logo: { src: string; w: number; h: number; bg: string };
+  /** The three colleges promoted first (hero, home spotlight). The rest sit in the college-packs grid. */
+  featured?: boolean;
 }
 
 export const INSTITUTES: Institute[] = [
   {
     id: "gim",
+    featured: true,
     logo: { src: "/institutes/gim.png", w: 700, h: 208, bg: "#FFFFFF" },
     short: "GIM",
     label: "GIM",
@@ -59,6 +62,7 @@ export const INSTITUTES: Institute[] = [
   },
   {
     id: "spjimr",
+    featured: true,
     logo: { src: "/institutes/spjimr.png", w: 211, h: 80, bg: "#FFFFFF" },
     short: "SPJ",
     label: "SPJIMR",
@@ -81,6 +85,7 @@ export const INSTITUTES: Institute[] = [
   },
   {
     id: "glim",
+    featured: true,
     logo: { src: "/institutes/glim.png", w: 150, h: 118, bg: "#FFFFFF" },
     short: "GLIM",
     label: "GLIM",
@@ -100,6 +105,95 @@ export const INSTITUTES: Institute[] = [
       "A short list of questions to rehearse again before the real call",
     ],
     sourceNote: "From public reports of GLIM's process. Check GLIM's current notice for this year's format.",
+  },
+  {
+    id: "xlri",
+    short: "XLRI",
+    label: "XLRI",
+    name: "XLRI Xavier School of Management",
+    place: "Jamshedpur",
+    slug: "xlri-interview-pack",
+    logo: { src: "/institutes/xlri.png", w: 380, h: 168, bg: "#FFFFFF" },
+    round: "GD and personal interview",
+    hook: "Shortlisting looks at more than your XAT score, so the interview is where your whole profile gets examined.",
+    how: [
+      "XLRI says it considers the XAT percentile, your past academic record and relevant work experience when it shortlists.",
+      "Shortlisted candidates are called for a Personal Interview. Past years have also included a group discussion and a written or essay task, so be ready for all three.",
+      "Reports from past candidates describe follow-up questions on academics, work-ex and why this programme.",
+    ],
+    prep: [
+      "Two mock PIs on your profile, with the cross-questioning on academics, work-ex and why XLRI",
+      "A GD/GE batch for the group stage",
+      "A WAT evaluation for the written task",
+      "A strategy call on how to present your profile",
+    ],
+    sourceNote: "From XLRI's published admission information and reports from past candidates. Check XLRI's current notice for this year's stages.",
+  },
+  {
+    id: "xim",
+    short: "XIM",
+    label: "XIM",
+    name: "XIM University, Bhubaneswar",
+    place: "Bhubaneswar",
+    slug: "xim-interview-pack",
+    logo: { src: "/institutes/xim.png", w: 360, h: 360, bg: "#FFFFFF" },
+    round: "Personal interview",
+    hook: "Shortlisted on your score and academics first, then interviewed in the city you are allotted.",
+    how: [
+      "For its MBA programmes XIM shortlists on an accepted test score (XAT, CAT, GMAT or XGMT) and at least 55% marks in graduation.",
+      "XIM's published selection procedure for these programmes is a Personal Interview. Reports from some years also mention a group discussion.",
+      "You can choose up to three interview cities, but you must appear in the city you are finally allotted.",
+    ],
+    prep: [
+      "Two mock PIs: academics, work-ex, why management and why XIM",
+      "A GD/GE batch, in case a group stage is part of your cycle",
+    ],
+    sourceNote: "From XIM University's published admission FAQ. Check XIM's current notice for this year's stages.",
+    sourceHref: "https://xim.edu.in/admission/pg-faq/",
+  },
+  {
+    id: "imt",
+    short: "IMT",
+    label: "IMT Ghaziabad",
+    name: "Institute of Management Technology, Ghaziabad",
+    place: "Ghaziabad",
+    slug: "imt-interview-pack",
+    logo: { src: "/institutes/imt.png", w: 392, h: 132, bg: "#FFFFFF" },
+    round: "Critical Thinking Test and interview",
+    hook: "A written reasoning test and a personal interview both count, on top of your score.",
+    how: [
+      "IMT shortlists applicants on a CAT, XAT or GMAT score.",
+      "Shortlisted applicants then take a Critical Thinking Test and a Personal Interview (CTPI), in the city they choose.",
+      "Reports put the entrance score as the largest share of the final weight, with the interview and the critical thinking test making up the rest.",
+    ],
+    prep: [
+      "Two mock PIs on your profile, current affairs and why IMT",
+      "A WAT evaluation: the closest written practice we run to structuring an argument under time, which the critical thinking test also rewards",
+    ],
+    sourceNote: "From IMT Ghaziabad's published PGDM admission page and reports from past candidates. Check IMT's current notice for this year's stages.",
+    sourceHref: "https://www.imt.edu/admissions/pgdm/",
+  },
+  {
+    id: "tapmi",
+    short: "TAPMI",
+    label: "TAPMI",
+    name: "T A Pai Management Institute",
+    place: "Manipal · Bengaluru",
+    slug: "tapmi-interview-pack",
+    logo: { src: "/institutes/tapmi.png", w: 318, h: 94, bg: "#FFFFFF" },
+    round: "GD and personal interview",
+    hook: "Two stages after the shortlist, and both reward a clear head under cross-questioning.",
+    how: [
+      "Shortlisted candidates take part in a Group Discussion and a Personal Interview.",
+      "TAPMI says it refines this process every year and tells shortlisted candidates about any change.",
+      "The GD and PI are held in several cities, including Delhi, Mumbai, Kolkata, Bengaluru, Chennai, Hyderabad and Manipal.",
+    ],
+    prep: [
+      "Two mock PIs, with cross-questioning on gaps, scores and work-ex",
+      "Two GD/GE batches, to practise being heard without talking over people",
+    ],
+    sourceNote: "From TAPMI's published admissions page. Check TAPMI's current notice for this year's process.",
+    sourceHref: "https://www.tapmi.edu.in/admissions/",
   }
 ];
 
@@ -114,8 +208,8 @@ export const NEED_PACKS: { slug: string; who: string }[] = [
   { slug: "written-round-kit", who: "WAT and SOP rounds" },
   { slug: "panel-ready", who: "Facing a panel" },
 ];
-/** The big season packs, for anyone who wants every round covered. */
-export const SEASON_SLUGS = ["call-convert", "call-convert-plus"];
+/** The big multi-session packs, for anyone who wants every round covered: the count of mock PIs is the headline. */
+export const SEASON_SLUGS = ["six-rounds-pack", "call-convert", "call-convert-plus", "score-to-call"];
 
 /** What each single session is: the old Services page, merged into the packages page. Keyed by product slug. */
 export interface SessionInfo { slug: string; title: string; mins: string; what: string; you: string }
@@ -153,3 +247,17 @@ export const SEPARATE_SLUG: Record<string, string> = {
   STRATEGY: "strategy-call",
   PANEL_PI: "panel-pi",
 };
+
+/** What one XAT mock costs when the 15-pack is bought on its own: used so a pack that includes the 15 mocks can show an honest "bought one by one" total. */
+export const XAT_MOCK_PACK = { slug: "xat-mocks-15", count: 15 } as const;
+
+/**
+ * Personal mentorship on WhatsApp and chat comes with every pack (not with a single session). It is written as one line of `includes` in the product,
+ * so it shows on the checkout and the receipt as well; the pack cards pull it out and show it as a tag instead of a bullet.
+ */
+export const MENTORSHIP_LINE = "Personalised mentorship on WhatsApp and chat until your last interview (up to 60 days)";
+export const MENTORSHIP_TAG = "WhatsApp + chat mentorship";
+export const isMentorshipLine = (s: string) => /whatsapp/i.test(s);
+export const hasMentorship = (includes: readonly string[]) => includes.some(isMentorshipLine);
+/** The product's bullets without the mentorship line (which is shown as a tag). */
+export const plainIncludes = (includes: readonly string[]) => includes.filter((b) => !isMentorshipLine(b));

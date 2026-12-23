@@ -327,6 +327,29 @@ Or start with a free mock and bring the analysis to the call:
 Good luck,`,
     },
     {
+      id: "interview-packs",
+      name: "Offer: interview packs (GIM, SPJIMR, GLIM, XLRI, XIM, IMT, TAPMI)",
+      blurb: "For anyone with, or expecting, an interview call. Points to the college packs and the big packs. Prices are on the page and always current.",
+      audience: "SPECIFIC",
+      from: "support",
+      subject: "{{first_name}}: interview prep for the call you are aiming for",
+      body: `# Rehearse the round you were called to
+
+Hi {{first_name}},
+
+If an interview call is coming, the best use of your time is practising that college's round, with someone who has been through it and writes down what to fix.
+
+We now have packs built around **GIM's Achievers Round, SPJIMR, GLIM, XLRI, XIM, IMT Ghaziabad and TAPMI**, and big packs with **four, six or more mock interviews, group discussions included**. Every pack comes with personal mentorship on WhatsApp and chat until your last interview.
+
+Launch prices are on the page and run out when the seats do.
+
+[button: See the packs | ${PACKS}]
+
+Not sure which one fits? The page has a two-question finder, or you can book a 30-minute guidance call and we will tell you.
+
+Good luck,`,
+    },
+    {
       id: "feedback-ask",
       name: "Ask: how was your mock?",
       blurb: "For anyone who sat a mock. One reply-friendly question; the answers show you what to improve and what to promote.",

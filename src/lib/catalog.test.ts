@@ -5,7 +5,7 @@ import { describeCredit, priceView } from "./pricing";
 const bySlug = (s: string) => PRODUCTS.find((p) => p.slug === s)!;
 
 describe("seed catalog matches the spec", () => {
-  it("has the thirty-one products at the specified prices", () => {
+  it("has the thirty-seven products at the specified prices", () => {
     expect(Object.fromEntries(PRODUCTS.map((p) => [p.slug, p.pricePaise / 100]))).toEqual({
       "call-convert-plus": 3299,
       "call-convert": 2199,
@@ -39,6 +39,12 @@ describe("seed catalog matches the spec", () => {
       "gim-achievers-pack": 1099,
       "glim-interview-pack": 749,
       "spjimr-interview-pack": 949,
+      "six-rounds-pack": 2999,
+      "score-to-call": 2099,
+      "xlri-interview-pack": 1199,
+      "xim-interview-pack": 899,
+      "imt-interview-pack": 849,
+      "tapmi-interview-pack": 999,
     });
   });
 
@@ -91,12 +97,21 @@ describe("priceView", () => {
 
 describe("interview-prep packages", () => {
   const single = (k: string) => ({ PI: "mock-pi", GD: "mock-gd", WAT: "wat", SOP_DETAILED: "sop-detailed", STRATEGY: "strategy-call", PANEL_PI: "panel-pi" } as Record<string, string>)[k];
-  const slugs = ["interview-starter", "interview-sprint", "fresher-kit", "workex-kit", "pi-power-pack", "gd-sprint", "written-round-kit", "panel-ready", "gim-achievers-pack", "glim-interview-pack", "spjimr-interview-pack", "call-convert", "call-convert-plus"];
+  /** The 15-mock XAT pack is the only way XAT mocks are sold, so one mock costs a fifteenth of it. */
+  const xatEach = () => 49900 / 15; // the XAT pack (₹499 for 15) is created with the mocks, not in this seed list
+  const slugs = ["interview-starter", "interview-sprint", "fresher-kit", "workex-kit", "pi-power-pack", "gd-sprint", "written-round-kit", "panel-ready", "gim-achievers-pack", "glim-interview-pack", "spjimr-interview-pack", "six-rounds-pack", "score-to-call", "xlri-interview-pack", "xim-interview-pack", "imt-interview-pack", "tapmi-interview-pack", "call-convert", "call-convert-plus"];
   it("every package costs less than buying its sessions one by one", () => {
     for (const slug of slugs) {
       const p = bySlug(slug);
-      const sum = p.credits.reduce((t, c) => (single(c.kind) ? t + bySlug(single(c.kind)).pricePaise * c.quantity : t), 0);
+      const sum = p.credits.reduce((t, c) => (c.kind === "XAT_MOCK" ? t + xatEach() * c.quantity : single(c.kind) ? t + bySlug(single(c.kind)).pricePaise * c.quantity : t), 0);
       expect(p.pricePaise, slug).toBeLessThan(sum);
+    }
+  });
+  it("every pack except the single-purpose ones promises WhatsApp and chat mentorship, and no single session does", () => {
+    for (const p of PRODUCTS) {
+      const has = p.includes.some((i) => /whatsapp/i.test(i));
+      if (p.kind === "BUNDLE" && !["gd-sprint", "written-round-kit"].includes(p.slug)) expect(has, p.slug).toBe(true);
+      else expect(has, p.slug).toBe(false);
     }
   });
   it("early-bird prices are below the normal price", () => {

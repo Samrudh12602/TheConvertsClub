@@ -12,6 +12,11 @@ const Q1: Q = { id: "where", q: "What is coming up for you?", opts: [
   { t: "An interview call from GIM", v: "gim" },
   { t: "An interview call from GLIM", v: "glim" },
   { t: "An interview call from SPJIMR", v: "spjimr" },
+  { t: "An interview call from XLRI", v: "xlri" },
+  { t: "An interview call from XIM", v: "xim" },
+  { t: "An interview call from IMT Ghaziabad", v: "imt" },
+  { t: "An interview call from TAPMI", v: "tapmi" },
+  { t: "I am sitting XAT and want mocks and interview prep", v: "xat" },
   { t: "An interview within a week", v: "week" },
   { t: "Other calls, or none yet", v: "other" },
 ] };
@@ -22,6 +27,7 @@ const Q2: Q = { id: "need", q: "What do you need the most?", opts: [
   { t: "I have work experience and need to tell my story", v: "workex" },
   { t: "I am a fresher or final-year student", v: "fresher" },
   { t: "A bit of everything, to start", v: "starter" },
+  { t: "Lots of mock interviews, six or more", v: "many" },
   { t: "The whole season, every round", v: "full" },
 ] };
 const Q3: Q = { id: "panel", q: "Do you want a Panel PI, with three interviewers at once?", opts: [
@@ -29,12 +35,12 @@ const Q3: Q = { id: "panel", q: "Do you want a Panel PI, with three interviewers
   { t: "No, the standard mock interviews are enough", v: "no" },
 ] };
 
-const DIRECT: Record<string, string> = { gim: "gim-achievers-pack", glim: "glim-interview-pack", spjimr: "spjimr-interview-pack", week: "interview-sprint" };
-const BY_NEED: Record<string, string> = { pi: "pi-power-pack", gd: "gd-sprint", written: "written-round-kit", workex: "workex-kit", fresher: "fresher-kit", starter: "interview-starter" };
+const DIRECT: Record<string, string> = { gim: "gim-achievers-pack", glim: "glim-interview-pack", spjimr: "spjimr-interview-pack", xlri: "xlri-interview-pack", xim: "xim-interview-pack", imt: "imt-interview-pack", tapmi: "tapmi-interview-pack", xat: "score-to-call", week: "interview-sprint" };
+const BY_NEED: Record<string, string> = { pi: "pi-power-pack", gd: "gd-sprint", written: "written-round-kit", workex: "workex-kit", fresher: "fresher-kit", starter: "interview-starter", many: "six-rounds-pack" };
 
 /**
  * "Which package is for me?" Two or three short questions, then one recommendation with its real price and the button to buy it. Someone with a
- * call from GIM, GLIM or SPJIMR (or an interview within a week) goes straight to that pack; anyone else is asked what they need most. Prices are drawn on the
+ * call from one of the colleges, an XAT score to lift (or an interview within a week) goes straight to that pack; anyone else is asked what they need most. Prices are drawn on the
  * server and passed in. If a pack is not on sale the answer falls back to a single mock interview.
  */
 export function PackFinder({ choices }: { choices: Record<string, FinderChoice> }) {

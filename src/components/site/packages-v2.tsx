@@ -8,10 +8,11 @@ import { FlipCard } from "@/components/fx/flip-card";
 import { PackFinder, type FinderChoice } from "@/components/fx/pack-finder";
 import { Spot } from "@/components/site/fx";
 import { InstituteLogo } from "@/components/site/institute-logo";
+import { MentorshipTag } from "@/components/site/mentorship-tag";
+import { BigPacksGrid } from "@/components/site/big-packs";
 import { Head, HomeFaq } from "@/components/site/home-v2";
-import { PackCardDark } from "@/components/site/xat-v2";
 import { EnrolledOnlyNote, Price, buyHref, buyLabel, isPubliclyPurchasable } from "@/components/site/price";
-import { INSTITUTES, NEED_PACKS, PREP_FAQS, SEASON_SLUGS, SEPARATE_SLUG, SESSION_INFO, type Institute } from "@/lib/interview-prep";
+import { INSTITUTES, NEED_PACKS, PREP_FAQS, SEASON_SLUGS, SEPARATE_SLUG, SESSION_INFO, XAT_MOCK_PACK, plainIncludes, type Institute } from "@/lib/interview-prep";
 import { formatPaise } from "@/lib/money";
 import { describeCredit, priceView, type CatalogProduct } from "@/lib/pricing";
 
@@ -21,6 +22,12 @@ const GOLD_PRICE = "text-surface [&_.font-display]:bg-gradient-to-b [&_.font-dis
 export function savingsNote(p: CatalogProduct, all: CatalogProduct[]): string | null {
   let sum = 0;
   for (const c of p.credits) {
+    if (c.kind === "XAT_MOCK") {
+      const x = all.find((y) => y.slug === XAT_MOCK_PACK.slug);
+      if (!x) return null;
+      sum += Math.round(x.pricePaise / XAT_MOCK_PACK.count) * c.quantity;
+      continue;
+    }
     const slug = SEPARATE_SLUG[c.kind];
     if (!slug) { if (c.kind === "SOP_REVISION") continue; return null; }
     const single = all.find((x) => x.slug === slug);
@@ -70,7 +77,8 @@ export function NeedsSection({ all }: { all: CatalogProduct[] }) {
                   <h3 className="mt-3 font-display text-[21px] font-bold leading-tight text-surface">{p.name}</h3>
                   <p className="mt-1.5 text-[12.5px] leading-[1.55] text-dark-soft">{p.summary}</p>
                   <div className={clsx("mt-4 border-t border-white/10 pt-3", GOLD_PRICE)}><Price product={p} className="text-[30px]" strikeClassName="text-dark-muted" onDark /></div>
-                  <ul className="mt-3 flex flex-1 flex-col gap-2">{p.includes.slice(0, 4).map((b) => <li key={b} className="flex items-start gap-2 text-[12.5px] leading-[1.5] text-dark-text"><Check className="mt-0.5 size-3.5 flex-none text-teal-line" aria-hidden />{b}</li>)}</ul>
+                  <MentorshipTag includes={p.includes} className="mt-3" />
+                  <ul className="mt-3 flex flex-1 flex-col gap-2">{plainIncludes(p.includes).slice(0, 4).map((b) => <li key={b} className="flex items-start gap-2 text-[12.5px] leading-[1.5] text-dark-text"><Check className="mt-0.5 size-3.5 flex-none text-teal-line" aria-hidden />{b}</li>)}</ul>
                   {save && <p className="mt-3 text-[11.5px] leading-[1.5] text-gold">{save}</p>}
                   <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="mt-4 w-full rounded-xl" data-track={`need_buy_${p.slug}`}>Get {p.name}</ButtonLink>
                 </Spot>
@@ -142,8 +150,8 @@ export function InstituteSection({ all }: { all: CatalogProduct[] }) {
   const mock = all.find((p) => p.slug === "mock-pi");
   return (
     <section id="institutes" aria-labelledby="inst-title" className="relative scroll-mt-24">
-      <Head eyebrow="Institute rounds" id="inst-title" title="Prepare for the *round you've been called to.*" body="Each pack is built around how that institute selects. Turn a card over to see how the round works and what the pack prepares you for." center />
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Head eyebrow="Institute rounds" id="inst-title" title="Prepare for the *college you've been called by.*" body="GIM, SPJIMR, GLIM, XLRI, XIM, IMT and TAPMI: each pack is built around how that college selects. Turn a card over to see how the round works and what the pack prepares you for." center />
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:[&>*:last-child:nth-child(3n+1)]:col-start-2">
         {rows.map(({ i, p }, k) => (
           <Reveal key={i.id} delay={k * 110} className="h-full">
             <FlipCard front={<InstituteFront i={i} p={p} />} back={<InstituteBack i={i} p={p} note={savingsNote(p, all)} />} />
@@ -161,21 +169,15 @@ export function InstituteSection({ all }: { all: CatalogProduct[] }) {
   );
 }
 
-/** The season packages: the three multi-session packs, each with an honest "you save" line. */
+/** The big packs: four, six or more mock PIs, GDs included, with WhatsApp and chat mentorship. Each with an honest "you save" line. */
 export function SeasonSection({ all }: { all: CatalogProduct[] }) {
   const packs = SEASON_SLUGS.map((s) => all.find((p) => p.slug === s)).filter((p): p is CatalogProduct => Boolean(p));
   if (packs.length === 0) return null;
-  const kinds = (p: CatalogProduct) => p.includes;
+  const notes = Object.fromEntries(packs.map((p) => [p.slug, savingsNote(p, all)]));
   return (
     <section id="season" aria-labelledby="season-title" className="scroll-mt-24">
-      <Head eyebrow="Season packages" id="season-title" title="The *whole season,* one price" body="For anyone with several calls, or who wants every round covered: interviews, GDs, WAT, SOP and strategy in one pack." center />
-      <div className="mx-auto grid max-w-[820px] gap-5 md:grid-cols-2">
-        {packs.map((p, i) => (
-          <Reveal key={p.slug} delay={i * 90} className="h-full">
-            <Tilt3D className="h-full"><PackCardDark product={p} best={p.slug === "call-convert"} label={p.badge ?? undefined} title={p.name} subtitle={p.summary} bullets={kinds(p)} note={savingsNote(p, all) ?? undefined} trackPrefix="pkg_buy" /></Tilt3D>
-          </Reveal>
-        ))}
-      </div>
+      <Head eyebrow="Big packs" id="season-title" title="Four, six or more *mock interviews.*" body="For anyone with more than one call, or who wants every round rehearsed more than once. GDs included, and personal mentorship on WhatsApp and chat until your last interview." center />
+      <BigPacksGrid packs={packs} notes={notes} track="pkg_buy" />
     </section>
   );
 }

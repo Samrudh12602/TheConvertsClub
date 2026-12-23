@@ -1,5 +1,6 @@
 import type { CatalogProduct } from "../src/lib/pricing";
 import { rupeesToPaise as r } from "../src/lib/money";
+import { MENTORSHIP_LINE, isMentorshipLine } from "../src/lib/interview-prep";
 
 /** Seed source for Product + ProductCredit. All values are editable in Admin afterwards. */
 export const PRODUCTS: CatalogProduct[] = [
@@ -518,7 +519,132 @@ export const PRODUCTS: CatalogProduct[] = [
     ],
     badge: "SPJIMR",
   },
+  {
+    slug: "six-rounds-pack",
+    name: "Six Rounds Pack",
+    kind: "BUNDLE",
+    pricePaise: r(2999),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: false,
+    earlyBird: { pricePaise: r(2699), limit: 15, seatsLeft: 15 },
+    credits: [{ kind: "PI", quantity: 6 }, { kind: "GD", quantity: 3 }, { kind: "WAT", quantity: 2 }, { kind: "STRATEGY", quantity: 1 }],
+    summary: "Six mock PIs, three GDs, two WATs and a strategy call: every round, rehearsed more than once.",
+    includes: [
+      "6 mock PIs, one hour each, across every focus: HR, academics, stress, current affairs, institute final",
+      "3 GD/GE batches with live moderation",
+      "2 WAT evaluations",
+      "1 strategy call to plan your calls",
+      "Written feedback within 24 hours on every session",
+    ],
+    badge: "6 PIs",
+  },
+  {
+    slug: "score-to-call",
+    name: "XAT Score-to-Call Combo",
+    kind: "BUNDLE",
+    pricePaise: r(2099),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: false,
+    earlyBird: { pricePaise: r(1899), limit: 15, seatsLeft: 15 },
+    credits: [{ kind: "XAT_MOCK", quantity: 15 }, { kind: "PI", quantity: 3 }, { kind: "GD", quantity: 2 }, { kind: "WAT", quantity: 1 }, { kind: "STRATEGY", quantity: 1 }],
+    summary: "Fifteen full XAT mocks to lift the score, then three mock PIs, two GDs, a WAT and a strategy call for the call that follows.",
+    includes: [
+      "15 full-length XAT mocks on the real exam screen, with analysis and worked solutions",
+      "3 mock PIs for the interview round",
+      "2 GD/GE batches",
+      "1 WAT evaluation",
+      "1 strategy call to plan your calls from your score",
+      "Written feedback within 24 hours on every interview session",
+    ],
+    badge: "XAT + interviews",
+  },
+  {
+    slug: "xlri-interview-pack",
+    name: "XLRI interview pack",
+    kind: "BUNDLE",
+    pricePaise: r(1199),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: false,
+    earlyBird: { pricePaise: r(1049), limit: 15, seatsLeft: 15 },
+    credits: [{ kind: "PI", quantity: 2 }, { kind: "GD", quantity: 1 }, { kind: "WAT", quantity: 1 }, { kind: "STRATEGY", quantity: 1 }],
+    summary: "The XLRI stages, rehearsed: two mock PIs on your profile, a GD, a WAT and a strategy call.",
+    includes: [
+      "2 mock PIs on your profile, with the cross-questioning on academics, work-ex and why XLRI",
+      "1 GD/GE batch for the group stage",
+      "1 WAT evaluation for the written task",
+      "1 strategy call on how to present your profile",
+      "Written feedback within 24 hours on every session",
+    ],
+    badge: "XLRI",
+  },
+  {
+    slug: "xim-interview-pack",
+    name: "XIM interview pack",
+    kind: "BUNDLE",
+    pricePaise: r(899),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: false,
+    earlyBird: { pricePaise: r(799), limit: 15, seatsLeft: 15 },
+    credits: [{ kind: "PI", quantity: 2 }, { kind: "GD", quantity: 1 }],
+    summary: "Two mock PIs and a group discussion for the XIM interview stage.",
+    includes: [
+      "2 mock PIs: academics, work-ex, why management and why XIM",
+      "1 GD/GE batch, in case a group stage is part of your cycle",
+      "Written feedback within 24 hours on every session",
+    ],
+    badge: "XIM",
+  },
+  {
+    slug: "imt-interview-pack",
+    name: "IMT Ghaziabad interview pack",
+    kind: "BUNDLE",
+    pricePaise: r(849),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: false,
+    earlyBird: { pricePaise: r(749), limit: 15, seatsLeft: 15 },
+    credits: [{ kind: "PI", quantity: 2 }, { kind: "WAT", quantity: 1 }],
+    summary: "Two mock PIs and a WAT for IMT's critical thinking test and interview.",
+    includes: [
+      "2 mock PIs on your profile, current affairs and why IMT",
+      "1 WAT evaluation: written practice in structuring an argument under time",
+      "Written feedback within 24 hours on every session",
+    ],
+    badge: "IMT",
+  },
+  {
+    slug: "tapmi-interview-pack",
+    name: "TAPMI interview pack",
+    kind: "BUNDLE",
+    pricePaise: r(999),
+    mrpPaise: null,
+    mentorPricePaise: null,
+    enrolledOnly: false,
+    withAdmin: false,
+    earlyBird: { pricePaise: r(899), limit: 15, seatsLeft: 15 },
+    credits: [{ kind: "PI", quantity: 2 }, { kind: "GD", quantity: 2 }],
+    summary: "Two mock PIs and two group discussions for TAPMI's GD and PI stages.",
+    includes: [
+      "2 mock PIs, with cross-questioning on gaps, scores and work-ex",
+      "2 GD/GE batches, to practise being heard without talking over people",
+      "Written feedback within 24 hours on every session",
+    ],
+    badge: "TAPMI",
+  },
 ];
+
+// Personalised mentorship on WhatsApp and chat comes with every pack except the two single-purpose ones (GD Sprint, Written Round Kit) and never with a single session.
+const WITH_MENTORSHIP = new Set(PRODUCTS.filter((p) => p.kind === "BUNDLE" && !["gd-sprint", "written-round-kit"].includes(p.slug)).map((p) => p.slug));
+for (const p of PRODUCTS) if (WITH_MENTORSHIP.has(p.slug) && !p.includes.some(isMentorshipLine)) p.includes.push(MENTORSHIP_LINE);
 
 /** Display order of the single-service grid on /packages. */
 export const SINGLES_ORDER = [

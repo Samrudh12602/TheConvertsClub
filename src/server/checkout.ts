@@ -1,3 +1,4 @@
+import { hasMentorship } from "@/lib/interview-prep";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { ADDITIONAL_PI_NOT_ELIGIBLE, ADDITIONAL_PI_SLUG, canBuyAdditionalPi } from "@/server/eligibility";
@@ -221,7 +222,7 @@ export async function fulfilOrder(razorpayOrderId: string, pay: PaymentFacts) {
       await notify(result.user.id, { title: `Payment confirmed: ${result.product.name}`, href: "/student" });
       await alertOwner({
         title: `New payment ${formatPaise(result.amountPaise)}: ${result.product.name}`, body: `${who({ name: result.user.name, email: result.user.email, phone: result.guestPhone || result.user.phone })} just paid.${result.created ? " They are a new student." : ""}`,
-        details: [{ k: "Product", v: result.product.name }, { k: "Paid", v: formatPaise(result.amountPaise) }, { k: "Student", v: who({ name: result.user.name, email: result.user.email, phone: result.guestPhone || result.user.phone }) }],
+        details: [{ k: "Product", v: result.product.name }, { k: "Paid", v: formatPaise(result.amountPaise) }, { k: "Student", v: who({ name: result.user.name, email: result.user.email, phone: result.guestPhone || result.user.phone }) }, ...(hasMentorship(result.product.includes) ? [{ k: "Mentorship", v: `This pack promises WhatsApp and chat mentorship. Message them to start: ${result.guestPhone || result.user.phone || "no number given, use chat"}` }] : [])],
         href: `/admin/students/${result.user.id}`, isDemo: result.user.isDemo,
       });
       if (result.product.withAdmin || result.product.slug === PANEL_PI_SLUG) await alertAdminDirectRequest(result);

@@ -5,7 +5,7 @@ import { simpleParser, type AddressObject, type ParsedMail } from "mailparser";
 import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { db } from "@/lib/db";
-import { LOGO_CID, LOGO_URL, composeHtml, composeText, fileSizeLabel, fillMergeFields, formatAddress, type MergeFields, senderFor, signatureText, threadHeaders } from "@/lib/mailbox";
+import { LOGO_CID, LOGO_URL, composeHtml, composeText, fileSizeLabel, fillMergeFields, fillSubject, formatAddress, type MergeFields, senderFor, signatureText, threadHeaders } from "@/lib/mailbox";
 
 /** The website's mailbox, read over IMAP and written over SMTP with the same login the site already sends with. */
 export class MailboxError extends Error {}
@@ -313,7 +313,7 @@ export async function sendDirect(a: SendArgs): Promise<SendResult> {
     for (const to of a.recipients) {
       const who = a.fields?.[to] ?? a.names?.[to];
       const mine = fillMergeFields(body, who);
-      const subject = fillMergeFields(a.subject, who);
+      const subject = fillSubject(a.subject, who);
       const text = composeText(mine, signature);
       const html = composeHtml(mine, a.signature ? sender : null, logo ? `cid:${LOGO_CID}` : LOGO_URL);
       const logged = text + attachedNote;

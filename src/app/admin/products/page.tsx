@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Package, Sparkles, Tag, TicketPercent } from "lucide-react";
 import { Avatar, Empty, Kpi, KpiGrid, Panel } from "@/components/portal/ui";
-import { CouponForm, CouponToggle, ProductRow } from "@/components/admin/product-controls";
+import { CouponForm, CouponToggle, NewProductForm, ProductDetailsEditor, ProductRow } from "@/components/admin/product-controls";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
 import { earlyBirdTaken } from "@/lib/catalog";
@@ -13,7 +13,7 @@ const nm = (n?: string | null) => n?.replace(/\s*\(demo.*?\)/, "") ?? "—";
 
 export default async function ProductsPage() {
   const [products, coupons] = await Promise.all([
-    db.product.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { enrollments: true } } } }),
+    db.product.findMany({ orderBy: { sortOrder: "asc" }, include: { credits: true, _count: { select: { enrollments: true } } } }),
     // Every coupon, generic and mentor — one place to see every code and how much it's actually
     // been used, not split across pages. A mentor's own row still links to their full breakdown.
     db.coupon.findMany({ orderBy: [{ usedCount: "desc" }, { createdAt: "desc" }], include: { mentor: { include: { user: { select: { name: true } } } } } }),
@@ -35,6 +35,10 @@ export default async function ProductsPage() {
           </table>
         </div>
       </Panel>
+      <Panel title="Edit a product" flush={false}>
+        <ProductDetailsEditor products={products.map((p) => ({ id: p.id, slug: p.slug, name: p.name, summary: p.summary, includes: p.includes, badge: p.badge, sortOrder: p.sortOrder, credits: p.credits.map((c) => ({ kind: c.kind, quantity: c.quantity })) }))} />
+      </Panel>
+      <Panel title="Add a new product" flush={false}><NewProductForm /></Panel>
       <Panel title="Coupons">
         <div className="border-b border-line-soft p-3.5"><CouponForm /></div>
         {coupons.length === 0 ? <Empty>No coupons yet.</Empty> : (
