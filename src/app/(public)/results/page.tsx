@@ -60,7 +60,7 @@ export default async function ResultsPage() {
         <ul className="mt-1 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {WINS.map((w) => <li key={w.tag} className="h-full [&>figure]:h-full"><ReviewCard review={w} /></li>)}
         </ul>
-        <p className="mx-auto mt-6 max-w-[68ch] text-center text-[12px] leading-[1.7] text-dark-muted">Messages sent on WhatsApp to our founder, who mentored these students. Names are left out, and messages are trimmed and lightly tidied. Numbers are our founder&apos;s mentoring record. The Converts Club is independent and not affiliated with any college or institute.</p>
+        <p className="mx-auto mt-6 max-w-[68ch] text-center text-[12px] leading-[1.7] text-dark-muted">Messages sent on WhatsApp to our founder, who mentored these students. Only first names are shown, and messages are trimmed and lightly tidied. Numbers are our founder&apos;s mentoring record. The Converts Club is independent and not affiliated with any college or institute.</p>
       </section>
     </DarkPage>
   );
