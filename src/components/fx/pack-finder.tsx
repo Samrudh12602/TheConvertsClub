@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
 
 export interface FinderChoice { slug: string; name: string; href: string; price: React.ReactNode; blurb: string }
 
@@ -66,30 +66,34 @@ export function PackFinder({ choices }: { choices: Record<string, FinderChoice> 
   const step = answers.length;
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-surface text-ink shadow-[0_40px_90px_rgba(0,0,0,0.5)] ring-1 ring-black/10">
-      <div className="flex items-center justify-between bg-oxblood-deep px-5 py-3"><span className="text-[12px] font-bold text-white">Which package is for me?</span><span className="tnum text-[11px] font-bold text-white/80">{done ? "Your answer" : `Question ${step + 1}`}</span></div>
+    <div className="beam glass-dark relative overflow-hidden rounded-3xl text-surface ring-1 ring-gold/30">
+      <span aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full bg-gold/20 blur-3xl" />
+      <div className="relative flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-oxblood/70 to-oxblood-deep/40 px-5 py-3.5">
+        <span className="flex items-center gap-2 text-[12.5px] font-bold text-white"><Sparkles className="size-4 text-gold" aria-hidden />Which package is for me?</span>
+        <span className="tnum rounded-full bg-black/25 px-2.5 py-1 text-[11px] font-bold leading-none text-white/85">{done ? "Your answer" : `${step + 1} of ${total}`}</span>
+      </div>
       {!done && q ? (
-        <div key={q.id} className="animate-fade-up p-5 sm:p-6">
-          <p className="font-display text-[22px] font-bold leading-tight">{q.q}</p>
-          <ul className="mt-5 grid gap-2.5">
+        <div key={q.id} className="relative animate-fade-up p-5 sm:p-6">
+          <p className="font-display text-[23px] font-bold leading-tight text-surface">{q.q}</p>
+          <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
             {q.opts.map((o) => (
-              <li key={o.v}><button type="button" onClick={() => setAnswers([...answers, o.v])} data-track="packfinder_answer" className="flex min-h-[56px] w-full items-center rounded-xl border-2 border-line bg-white px-4 py-3 text-left text-[14.5px] font-medium text-ink transition hover:-translate-y-px hover:border-oxblood hover:bg-oxblood-tint hover:shadow-card active:scale-[0.99]">{o.t}</button></li>
+              <li key={o.v}><button type="button" onClick={() => setAnswers([...answers, o.v])} data-track="packfinder_answer" className="group flex min-h-[58px] w-full items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-4 py-3 text-left text-[13.5px] font-semibold leading-[1.35] text-surface ring-1 ring-white/12 transition hover:-translate-y-0.5 hover:bg-gold/12 hover:ring-gold/60 active:scale-[0.99]">{o.t}<ArrowRight className="size-4 flex-none text-gold opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden /></button></li>
             ))}
           </ul>
         </div>
       ) : rec ? (
-        <div className="animate-fade-up p-5 sm:p-6">
-          <p className="type-eyebrow text-oxblood">We suggest</p>
-          <p className="mt-2 font-display text-[28px] font-bold leading-tight">{rec.name}</p>
-          <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-line">{rec.price}</div>
-          <p className="mt-4 text-[14px] leading-[1.65] text-ink-2">{rec.blurb}</p>
+        <div className="relative animate-fade-up p-5 sm:p-6">
+          <p className="type-eyebrow text-gold">We suggest</p>
+          <p className="mt-2 font-display text-[30px] font-bold leading-tight text-surface">{rec.name}</p>
+          <div className="mt-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/12">{rec.price}</div>
+          <p className="mt-4 text-[14px] leading-[1.65] text-dark-body">{rec.blurb}</p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link href={rec.href} data-track={`packfinder_buy_${rec.slug}`} className="inline-flex min-h-[54px] items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 font-display text-[16px] font-extrabold text-[#16130F] no-underline shadow-card hover:no-underline hover:brightness-105">Get {rec.name}<ArrowRight className="size-4" aria-hidden /></Link>
-            <button type="button" onClick={() => setAnswers([])} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-ink-2 hover:bg-line-soft"><RotateCcw className="size-3.5" aria-hidden />Start again</button>
+            <Link href={rec.href} data-track={`packfinder_buy_${rec.slug}`} className="inline-flex min-h-[54px] items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 font-display text-[16px] font-extrabold text-[#16130F] no-underline shadow-[0_14px_36px_rgba(201,143,42,0.45)] hover:no-underline hover:brightness-105">Get {rec.name}<ArrowRight className="size-4" aria-hidden /></Link>
+            <button type="button" onClick={() => setAnswers([])} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-dark-text hover:bg-white/10"><RotateCcw className="size-3.5" aria-hidden />Start again</button>
           </div>
         </div>
       ) : null}
-      <div className="flex gap-1 bg-line-soft p-1.5">{Array.from({ length: total }).map((_, k) => <span key={k} className={clsx("h-1.5 flex-1 rounded-full transition-colors duration-500", k < step || done ? "bg-teal" : k === step ? "bg-oxblood" : "bg-line")} />)}</div>
+      <div className="relative flex gap-1 bg-black/25 p-1.5">{Array.from({ length: total }).map((_, k) => <span key={k} className={clsx("h-1.5 flex-1 rounded-full transition-colors duration-500", k < step || done ? "bg-teal" : k === step ? "bg-gold" : "bg-white/12")} />)}</div>
     </div>
   );
 }

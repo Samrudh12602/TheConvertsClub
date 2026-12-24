@@ -8,6 +8,7 @@ import { VaultScene } from "@/components/fx/vault-scene";
 import { AllPackagesList, FinderSection, InstituteSection, NeedsSection, PrepFaq, PrepFinal, PrepSteps, SeasonSection, SessionsSection } from "@/components/site/packages-v2";
 import { ReferralBanner } from "@/components/site/referral-banner";
 import { LivePacks } from "@/components/site/institute-logo";
+import { LaunchTicker } from "@/components/site/launch-ticker";
 import { INSTITUTES } from "@/lib/interview-prep";
 import { getProducts } from "@/lib/catalog";
 import { formatPaise } from "@/lib/money";
@@ -37,7 +38,7 @@ export default async function PackagesPage() {
       scene={<VaultScene chips={["PI", "GD", "WAT", "SOP"]} center={<span className="flex size-[110px] items-center justify-center rounded-[30px] bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F] shadow-[0_20px_50px_rgba(201,143,42,0.5)]"><Trophy className="size-14" strokeWidth={2.2} /></span>} />}
       rail={RAIL}
     >
-      <div className="mx-auto w-full max-w-[560px] rounded-2xl bg-card p-4 text-left text-ink shadow-pop"><ReferralBanner next="/packages" offerBox /></div>
+      <div className="flex flex-col gap-5"><LaunchTicker all={all} /><ReferralBanner next="/packages" offerBox tone="dark" /></div>
       <FinderSection all={all} />
       <SeasonSection all={all} />
       <InstituteSection all={all} />

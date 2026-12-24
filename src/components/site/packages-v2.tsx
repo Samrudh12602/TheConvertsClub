@@ -8,6 +8,7 @@ import { FlipCard } from "@/components/fx/flip-card";
 import { PackFinder, type FinderChoice } from "@/components/fx/pack-finder";
 import { Spot } from "@/components/site/fx";
 import { InstituteLogo } from "@/components/site/institute-logo";
+import { SaveLine } from "@/components/site/save-line";
 import { MentorshipTag } from "@/components/site/mentorship-tag";
 import { BigPacksGrid } from "@/components/site/big-packs";
 import { Head, HomeFaq } from "@/components/site/home-v2";
@@ -46,7 +47,7 @@ export function FinderSection({ all }: { all: CatalogProduct[] }) {
     const p = all.find((x) => x.slug === slug);
     if (!p) return null;
     const inst = INSTITUTES.find((i) => i.slug === slug);
-    return { slug, name: p.name, href: buyHref(p), price: <Price product={p} className="text-[30px]" />, blurb: inst ? `${inst.hook} This pack is built around that round.` : p.summary };
+    return { slug, name: p.name, href: buyHref(p), price: <div className={GOLD_PRICE}><Price product={p} className="text-[32px]" strikeClassName="text-dark-muted" onDark /></div>, blurb: inst ? `${inst.hook} This pack is built around that round.` : p.summary };
   }).filter((c): c is FinderChoice => c !== null);
   if (list.length === 0) return null;
   return (
@@ -79,7 +80,7 @@ export function NeedsSection({ all }: { all: CatalogProduct[] }) {
                   <div className={clsx("mt-4 border-t border-white/10 pt-3", GOLD_PRICE)}><Price product={p} className="text-[30px]" strikeClassName="text-dark-muted" onDark /></div>
                   <MentorshipTag includes={p.includes} className="mt-3" />
                   <ul className="mt-3 flex flex-1 flex-col gap-2">{plainIncludes(p.includes).slice(0, 4).map((b) => <li key={b} className="flex items-start gap-2 text-[12.5px] leading-[1.5] text-dark-text"><Check className="mt-0.5 size-3.5 flex-none text-teal-line" aria-hidden />{b}</li>)}</ul>
-                  {save && <p className="mt-3 text-[11.5px] leading-[1.5] text-gold">{save}</p>}
+                  {save && <SaveLine text={save} className="mt-3" />}
                   <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="mt-4 w-full rounded-xl" data-track={`need_buy_${p.slug}`}>Get {p.name}</ButtonLink>
                 </Spot>
               </Tilt3D>
@@ -105,7 +106,7 @@ export function AllPackagesList({ all }: { all: CatalogProduct[] }) {
             <li key={p.slug} className="grid items-center gap-3 px-5 py-4 sm:grid-cols-[1.1fr_2fr_auto_auto] sm:gap-5">
               <p className="font-display text-[16px] font-bold text-surface">{p.name}</p>
               <p className="flex flex-wrap gap-1.5">{p.credits.map((c) => <span key={c.kind} className="rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-dark-text">{describeCredit(c, "short")}</span>)}</p>
-              <div className={clsx(GOLD_PRICE, "sm:text-right")}><Price product={p} className="text-[22px]" strikeClassName="text-dark-muted" onDark /></div>
+              <div className={clsx(GOLD_PRICE, "sm:text-right")}><Price product={p} className="text-[22px]" strikeClassName="text-dark-muted" onDark compact /></div>
               <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="rounded-xl" data-track={`compare_buy_${p.slug}`}>Buy</ButtonLink>
             </li>
           ))}
@@ -137,7 +138,7 @@ function InstituteBack({ i, p, note }: { i: Institute; p: CatalogProduct; note: 
       <p className="type-eyebrow mt-5 text-teal-line">What the pack prepares you for</p>
       <ul className="mt-3 flex flex-col gap-2.5">{i.prep.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-dark-text"><Check className="mt-0.5 size-4 flex-none text-teal-line" aria-hidden />{b}</li>)}</ul>
       <p className="mt-5 text-[11.5px] leading-[1.6] text-dark-muted">{i.sourceNote}{i.sourceHref && <> <a href={i.sourceHref} target="_blank" rel="noopener noreferrer" className="text-dark-soft underline">Open the page</a>.</>}</p>
-      {note && <p className="mt-2 text-[12px] font-semibold text-gold">{note}</p>}
+      {note && <SaveLine text={note} className="mt-3" />}
       <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="mt-4 w-full rounded-xl" data-track={`inst_buy_back_${p.slug}`}>Get the {i.label} pack</ButtonLink>
     </article>
   );

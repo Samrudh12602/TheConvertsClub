@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
 import { Tilt3D } from "@/components/fx/tilt3d";
+import { SaveLine } from "@/components/site/save-line";
 import { MentorshipTag } from "@/components/site/mentorship-tag";
 import { Price, buyHref } from "@/components/site/price";
 import { plainIncludes } from "@/lib/interview-prep";
@@ -43,7 +44,7 @@ export function BigPacksGrid({ packs, notes, track, className }: { packs: Catalo
                 <div className={clsx("relative mt-4 border-t border-white/10 pt-4", GOLD_PRICE)}><Price product={p} className="text-[34px]" strikeClassName="text-dark-muted" onDark /></div>
                 <MentorshipTag includes={p.includes} className="relative mt-3" />
                 <ul className="relative mt-4 flex flex-1 flex-col gap-2">{plainIncludes(p.includes).map((b) => <li key={b} className="flex items-start gap-2.5 text-[12.5px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-4 flex-none items-center justify-center rounded-full bg-teal/30 text-teal-line"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
-                {notes[p.slug] && <p className="relative mt-3 text-[11.5px] leading-[1.5] text-gold">{notes[p.slug]}</p>}
+                {notes[p.slug] && <SaveLine text={notes[p.slug]!} className="relative mt-4" />}
                 <ButtonLink href={buyHref(p)} variant="onDark" size="lg" className="relative mt-5 w-full rounded-xl py-3.5" data-track={`${track}_${p.slug}`}>Get {p.name} <ArrowRight className="size-4" /></ButtonLink>
               </article>
             </Tilt3D>

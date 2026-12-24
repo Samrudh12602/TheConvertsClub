@@ -19,7 +19,7 @@ export function FactTicker() {
 export function StatsBand({ live, interviewLive = false }: { live: number; interviewLive?: boolean }) {
   const free = { v: 1 + (CAT_ON ? 1 : 0) + (SNAP_ON ? 1 : 0), label: `free test mock${CAT_ON || SNAP_ON ? "s" : ""} to begin`, sub: CAT_ON || SNAP_ON ? "One per exam. No card." : "Full length, on the real screen. No card." };
   const items: { v: number; label: string; sub: string }[] = interviewLive
-    ? [{ v: 3, label: "institute-round packs", sub: "GIM · GLIM · SPJIMR" }, { v: 24, label: "hours to written feedback", sub: "on every interview session" }, { v: live, label: "full-length mocks open now", sub: EXAMS_LABEL }, free]
+    ? [{ v: 7, label: "college interview packs", sub: "GIM · SPJIMR · GLIM · XLRI · XIM · IMT · TAPMI" }, { v: 24, label: "hours to written feedback", sub: "on every interview session" }, { v: live, label: "full-length mocks open now", sub: EXAMS_LABEL }, free]
     : [{ v: live, label: "full-length mocks open now", sub: EXAMS_LABEL }, { v: 170, label: "minutes on one Part 1 clock", sub: "XAT, on the real screen" }, { v: 95, label: "questions, 3 hours", sub: "XAT, with Decision Making" }, free];
   return (
     <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
