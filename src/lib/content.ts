@@ -120,44 +120,15 @@ export async function getPublicMentors(): Promise<PublicMentor[]> {
 }
 
 export interface ResultsContent {
-  stats: { value: string; label: string }[] | null;
+  stats: { value: string; label: string }[];
   testimonials: { quote: string; who: string }[];
-  /** True when any part of what's shown is still demo/placeholder, so the "replace before launch" notice should show. */
-  isDemo: boolean;
 }
 
-const DEMO_STATS = [
-  { value: "[ xx ]", label: "students prepared last season" },
-  { value: "[ xx ]", label: "converts across IIMs, XLRI, FMS" },
-  { value: "[ x.x ]", label: "average session rating out of 5" },
-  { value: "[ xxx ]", label: "mocks run between Dec and Mar" },
-];
-const DEMO_TESTIMONIALS = [
-  { quote: "Placeholder. Use a real student's words, with their permission, naming the institute they converted.", who: "— Name, converted [institute]" },
-  { quote: "Placeholder. The most useful testimonials name a specific thing that changed between mock one and the real interview.", who: "— Name, converted [institute]" },
-  { quote: "Placeholder. Keep them short. Two sentences beats a paragraph.", who: "— Name, converted [institute]" },
-  { quote: "Placeholder. One from someone who bought a single mock, not a package, balances the page.", who: "— Name, converted [institute]" },
-];
-
-/**
- * Stats (SeasonStat) and testimonials (Testimonial, Admin > Content) are independent: each shows real
- * content the moment any exists, and falls back to demo placeholders outside production only until
- * then — one being real doesn't require the other to be. In production with neither yet: null (honest
- * empty state) rather than a blank-looking page.
- */
-export async function getResults(): Promise<ResultsContent | null> {
-  const [realTestimonials, realStats] = await Promise.all([
+/** What an admin has added: season stats (SeasonStat) and published testimonials (Admin > Content). The Results page shows them with the reviews kept in code. */
+export async function getResults(): Promise<ResultsContent> {
+  const [testimonials, stats] = await Promise.all([
     db.testimonial.findMany({ where: { published: true }, orderBy: { createdAt: "desc" } }),
     db.seasonStat.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
-  const testimonialsAreReal = realTestimonials.length > 0;
-  const statsAreReal = realStats.length > 0;
-  const demo = await demoEnabled();
-  if (!testimonialsAreReal && !statsAreReal && !demo) return null;
-
-  return {
-    stats: statsAreReal ? realStats.map((s) => ({ value: s.value, label: s.label })) : demo ? DEMO_STATS : null,
-    testimonials: testimonialsAreReal ? realTestimonials.map((t) => ({ quote: t.quote, who: t.who })) : demo ? DEMO_TESTIMONIALS : [],
-    isDemo: (!testimonialsAreReal || !statsAreReal) && demo,
-  };
+  return { stats: stats.map((s) => ({ value: s.value, label: s.label })), testimonials: testimonials.map((t) => ({ quote: t.quote, who: t.who })) };
 }

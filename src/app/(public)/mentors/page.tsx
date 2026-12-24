@@ -3,13 +3,13 @@ import { gatedMetadata, gdpiComingSoon } from "@/server/site-mode";
 import type { Metadata } from "next";
 import { DarkPage } from "@/components/fx/dark-page";
 import { Tilt3D } from "@/components/fx/tilt3d";
-import { CountUp, Reveal } from "@/components/ui/motion";
+import { Reveal } from "@/components/ui/motion";
+import { ConvertsTiles } from "@/components/site/converts-tiles";
 import { getPublicMentors } from "@/lib/content";
 import { ButtonLink } from "@/components/ui/button";
 import { FounderCard, MentorCard, OpenMentorSlots } from "@/components/site/mentor-card";
 import { Head } from "@/components/site/home-v2";
 import { MENTORS_FOUNDER_ON } from "@/lib/about-flag";
-import { LAST_SEASON_CONVERTS } from "@/lib/owner-profile";
 
 export const generateMetadata = (): Promise<Metadata> => gatedMetadata({
   title: "Mentors",
@@ -47,16 +47,7 @@ export default async function MentorsPage() {
       </section>
       <section id="converts" aria-labelledby="converts-title" className="scroll-mt-24">
         <Head eyebrow="Last season" id="converts-title" title="Calls we helped *convert.*" center />
-        <ul className="flex flex-wrap justify-center gap-4">
-          {LAST_SEASON_CONVERTS.map((c, i) => (
-            <Reveal key={c.school} as="li" delay={i * 70} className="w-[calc(50%-8px)] sm:w-[200px]">
-              <div className="glass-dark flex h-full flex-col items-center gap-2 rounded-3xl px-4 py-6 text-center ring-1 ring-gold/30">
-                <p className="tnum bg-gradient-to-b from-white to-[#e3b35a] bg-clip-text font-display text-[46px] font-extrabold leading-none text-transparent"><CountUp value={c.n} />+</p>
-                <p className="text-[13.5px] font-semibold leading-[1.4] text-surface">{c.school}</p>
-              </div>
-            </Reveal>
-          ))}
-        </ul>
+        <ConvertsTiles />
         <p className="mt-5 text-center text-[12px] leading-[1.6] text-dark-muted">The Converts Club is independent and not affiliated with any college or institute.</p>
       </section>
     </DarkPage>

@@ -19,3 +19,11 @@ export const LAST_SEASON_CONVERTS: { school: string; n: number }[] = [
   { school: "NMIMS Mumbai", n: 5 },
   { school: "GLIM and other Tier 2 B-schools", n: 10 },
 ];
+
+/** The founder's track record as a mentor (each is "at least"). */
+export const TRACK_RECORD: { n: number; label: string }[] = [
+  { n: 100, label: "students mentored one to one" },
+  { n: 50, label: "of them converted their dream B-schools" },
+];
+/** Also named in students' messages, beyond the counts above. */
+export const ALSO_CONVERTED = ["XLRI", "SIBM Bengaluru", "IMT Hyderabad", "IFMR"];
