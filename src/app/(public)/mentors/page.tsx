@@ -6,7 +6,7 @@ import { Tilt3D } from "@/components/fx/tilt3d";
 import { Reveal } from "@/components/ui/motion";
 import { getPublicMentors } from "@/lib/content";
 import { ButtonLink } from "@/components/ui/button";
-import { FounderScene, FounderSection, OpenMentorSlots } from "@/components/site/founder-profile";
+import { FounderResults, FounderScene, FounderSection, OpenMentorSlots } from "@/components/site/founder-profile";
 import { Head } from "@/components/site/home-v2";
 import { MENTORS_FOUNDER_ON } from "@/lib/about-flag";
 import { OWNER } from "@/lib/owner-profile";
@@ -30,9 +30,10 @@ export default async function MentorsPage() {
       sub={MENTORS_FOUNDER_ON ? "Start with the founder, who takes the guidance calls and the one-to-one mock interviews himself. Then the mentors. We assign based on what you're preparing for and who is free." : "Everyone here converted a call in the last two seasons. We assign based on what you're preparing for and who is free."}
       actions={MENTORS_FOUNDER_ON ? <><ButtonLink href="/guidance" size="lg" className="min-h-[56px] rounded-2xl px-7" data-track="mentors_hero_call">Book a call with {OWNER.first}</ButtonLink><ButtonLink href="/become-a-mentor" variant="secondary" size="lg" className="min-h-[56px] rounded-2xl border-white/25 bg-white/10 px-6 text-surface hover:border-white/40 hover:bg-white/15 hover:text-surface" data-track="mentors_hero_join">Become a mentor</ButtonLink></> : undefined}
       scene={MENTORS_FOUNDER_ON ? <FounderScene /> : undefined}
-      rail={MENTORS_FOUNDER_ON ? [{ id: "top", label: "Start" }, { id: "founder", label: "Founder" }, { id: "team", label: "Mentors" }] : undefined}
+      rail={MENTORS_FOUNDER_ON ? [{ id: "top", label: "Start" }, { id: "founder", label: "Founder" }, { id: "converts", label: "Converts" }, { id: "team", label: "Mentors" }] : undefined}
     >
       {MENTORS_FOUNDER_ON && <FounderSection />}
+      {MENTORS_FOUNDER_ON && <FounderResults />}
       {demo && <p className="rounded-2xl bg-gold/10 px-5 py-4 text-[13px] leading-[1.6] text-gold ring-1 ring-gold/30">Demo profiles, shown outside production only. Real profiles come from the mentors table and expose photo, name, college, a short bio and, once earned, a rating and session count.</p>}
       <section id="team" aria-labelledby="team-title" className="scroll-mt-24">
       <Head eyebrow="The mentors" id="team-title" title="Everyone here *converted a call.*" body={mentors.length === 0 ? "Mentor profiles are published here as each mentor joins. The first places are open." : "Each of them converted a call in the last two seasons, and takes mocks, GDs and reviews with you."} center />

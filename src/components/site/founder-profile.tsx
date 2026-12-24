@@ -42,8 +42,8 @@ export function FounderScene() {
             </div>
             <div aria-hidden className="layer-3d absolute left-[1%] top-[37%]" style={{ ["--z" as string]: "160px", ["--dx" as string]: "36px", ["--dy" as string]: "18px" }}>
               <div className="animate-float rounded-2xl bg-white px-4 py-3 text-ink shadow-[0_24px_55px_rgba(0,0,0,0.5)] ring-1 ring-black/10">
-                <p className="font-display text-[26px] font-extrabold leading-none text-oxblood">50+</p>
-                <p className="mt-1 text-[10.5px] font-semibold leading-tight text-ink-body">mock PIs taken<br />as a mentor</p>
+                <p className="font-display text-[26px] font-extrabold leading-none text-oxblood">100+</p>
+                <p className="mt-1 text-[10.5px] font-semibold leading-tight text-ink-body">students<br />mentored</p>
               </div>
             </div>
             <div aria-hidden className="layer-3d absolute right-[3%] top-[50%]" style={{ ["--z" as string]: "130px", ["--dx" as string]: "30px", ["--dy" as string]: "16px" }}>
@@ -125,6 +125,45 @@ export function FounderSection() {
             </Reveal>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+/** The founder's own B-school calls and converts, and how many of his mentees converted where. Text only, as the owner asked. */
+export function FounderResults() {
+  const max = Math.max(...OWNER.menteeConverts.map((m) => m.n));
+  return (
+    <section id="converts" aria-labelledby="converts-title" className="relative scroll-mt-24">
+      <Head eyebrow="Calls and converts" id="converts-title" title="B-School *Calls & Converts*" body="The B-schools where I received interview calls or converted, and where the students I mentored converted." center />
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
+        <Reveal className="h-full">
+          <div className="glass-dark h-full rounded-3xl p-6 ring-1 ring-white/10">
+            <p className="type-eyebrow text-gold">My own calls</p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {OWNER.calls.map((c) => (
+                <li key={c.school} className="flex flex-col items-start gap-2.5 rounded-2xl bg-white/[0.06] px-4 py-3.5 ring-1 ring-white/10">
+                  <span><span className="block font-display text-[18px] font-bold leading-tight text-surface">{c.school}</span><span className="text-[12px] text-dark-soft">{c.place}</span></span>
+                  <span className="flex items-center gap-1 rounded-full bg-teal/25 px-2.5 py-1.5 text-[10.5px] font-extrabold uppercase leading-none tracking-wide text-teal-line ring-1 ring-teal/40"><Check className="size-3.5" aria-hidden />{c.status}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
+        <Reveal delay={100} className="h-full">
+          <div className="beam glass-dark relative h-full overflow-hidden rounded-3xl p-6 ring-1 ring-gold/40">
+            <span aria-hidden className="absolute -right-12 -top-12 size-48 rounded-full bg-gold/20 blur-3xl" />
+            <p className="relative type-eyebrow text-gold">Mentees who converted</p>
+            <ul className="relative mt-4 flex flex-col gap-4">
+              {OWNER.menteeConverts.map((m) => (
+                <li key={m.school}>
+                  <div className="flex items-baseline justify-between gap-3"><span className="text-[14px] font-semibold text-surface">{m.school}</span><span className="tnum font-display text-[20px] font-extrabold leading-none text-gold"><CountUp value={m.n} />+</span></div>
+                  <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-gradient-to-r from-[#C98F2A] via-[#E3B35A] to-[#d98a93]" style={{ width: `${Math.max(12, Math.round((m.n / max) * 100))}%` }} /></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
