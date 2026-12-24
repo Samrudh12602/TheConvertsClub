@@ -59,7 +59,7 @@ export function FounderScene() {
               </div>
             </div>
             <div aria-hidden className="layer-3d absolute bottom-[8%] right-[11%]" style={{ ["--z" as string]: "180px", ["--dx" as string]: "40px", ["--dy" as string]: "20px" }}>
-              <span className="anim-plus-one flex items-center gap-1.5 rounded-full bg-teal px-3.5 py-2 font-display text-[13px] font-extrabold text-white opacity-0 shadow-[0_12px_30px_rgba(23,102,95,0.55)]"><Check className="size-4" />Takes your calls</span>
+              <span className="anim-plus-one flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-3.5 py-2 font-display text-[13px] font-extrabold text-[#16130F] opacity-0 shadow-[0_12px_30px_rgba(201,143,42,0.5)]"><Check className="size-4" />Takes your calls</span>
             </div>
           </div>
         </div>
@@ -144,7 +144,7 @@ export function FounderResults() {
               {OWNER.calls.map((c) => (
                 <li key={c.school} className="flex flex-col items-start gap-2.5 rounded-2xl bg-white/[0.06] px-4 py-3.5 ring-1 ring-white/10">
                   <span><span className="block font-display text-[18px] font-bold leading-tight text-surface">{c.school}</span><span className="text-[12px] text-dark-soft">{c.place}</span></span>
-                  <span className="flex items-center gap-1 rounded-full bg-teal/25 px-2.5 py-1.5 text-[10.5px] font-extrabold uppercase leading-none tracking-wide text-teal-line ring-1 ring-teal/40"><Check className="size-3.5" aria-hidden />{c.status}</span>
+                  <span className="flex items-center gap-1 rounded-full bg-gold/25 px-2.5 py-1.5 text-[10.5px] font-extrabold uppercase leading-none tracking-wide text-gold ring-1 ring-gold/40"><Check className="size-3.5" aria-hidden />{c.status}</span>
                 </li>
               ))}
             </ul>

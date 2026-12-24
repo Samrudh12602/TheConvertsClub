@@ -12,10 +12,10 @@ export async function ReferralBanner({ next = "/packages", offerBox = false, ton
   if (!ref) return offerBox ? <ReferralBox tone={tone} /> : null;
   if (tone === "dark") {
     return (
-      <div role="status" className="relative mx-auto flex w-full max-w-[780px] flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-teal/25 to-teal/5 px-5 py-4 ring-1 ring-teal/50">
+      <div role="status" className="relative mx-auto flex w-full max-w-[780px] flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-gold/20 to-gold/5 px-5 py-4 ring-1 ring-gold/50">
         <span className="flex items-center gap-3.5">
-          <span className="flex size-10 flex-none items-center justify-center rounded-full bg-teal text-white"><Check className="size-5" aria-hidden /></span>
-          <span className="text-[13.5px] leading-[1.5] text-surface"><strong className="font-display text-[16px]">Code <span className="tnum tracking-[0.08em] text-teal-line">{ref.code}</span> applied</strong><br /><span className="text-dark-soft">From {ref.mentorFirst}. Prices below show what you pay with it.</span></span>
+          <span className="flex size-10 flex-none items-center justify-center rounded-full bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F]"><Check className="size-5" aria-hidden /></span>
+          <span className="text-[13.5px] leading-[1.5] text-surface"><strong className="font-display text-[16px]">Code <span className="tnum tracking-[0.08em] text-gold">{ref.code}</span> applied</strong><br /><span className="text-dark-soft">From {ref.mentorFirst}. Prices below show what you pay with it.</span></span>
         </span>
         <a href={`/api/referral/clear?next=${encodeURIComponent(next)}`} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-surface underline underline-offset-4 hover:bg-white/10">Remove</a>
       </div>

@@ -310,11 +310,11 @@ export function HomeGim({ d }: { d: HomeData }) {
               <span aria-hidden className="absolute -right-16 -top-16 size-64 rounded-full bg-gold/25 blur-3xl" />
               <div className="relative flex flex-wrap items-center gap-3">
                 <InstituteLogo i={inst} height={34} className="px-4 py-2.5 shadow-[0_14px_34px_rgba(0,0,0,0.5)]" />
-                <span className="flex items-center gap-1.5 rounded-full bg-teal/20 px-3 py-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-teal-line ring-1 ring-teal/40"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live now</span>
+                <span className="flex items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-gold ring-1 ring-gold/40"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-gold" />Live now</span>
               </div>
               <h2 id="gim-title" className="relative mt-5 font-display text-[30px] font-bold leading-[1.08] text-surface sm:text-[40px]">GIM <span className="bg-gradient-to-r from-[#f0c87a] via-[#e3b35a] to-[#d98a93] bg-clip-text text-transparent">Achievers Round</span> pack</h2>
               <p className="relative mt-3 max-w-[56ch] text-[15px] leading-[1.65] text-dark-body">{inst.hook} Prepare for it with mocks built around your own profile, not generic questions.</p>
-              <ul className="relative mt-5 flex flex-col gap-2.5">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal/30 text-teal-line"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
+              <ul className="relative mt-5 flex flex-col gap-2.5">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-gold/30 text-gold"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
               <div className="relative mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-white/10 pt-5">
                 <div>
                   <p className="flex items-baseline gap-2.5"><span className="tnum bg-gradient-to-b from-white to-[#e9d3a6] bg-clip-text font-display text-[44px] font-extrabold leading-none text-transparent">{formatPaise(v.payablePaise)}</span>{v.strikePaise !== null && <s className="text-[15px] text-dark-muted">{formatPaise(v.strikePaise)}</s>}</p>
@@ -335,7 +335,7 @@ export function HomeGim({ d }: { d: HomeData }) {
                 <Link href="/packages#institutes" data-track={`home_${o.id}_card`} className="glass-dark group relative flex h-full flex-col justify-between gap-4 overflow-hidden rounded-3xl p-5 no-underline ring-1 ring-white/15 hover:no-underline hover:ring-gold/40">
                   <div className="flex items-center justify-between gap-3">
                     <InstituteLogo i={o} height={26} className="px-3.5 py-2" />
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-teal-line"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live</span>
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-gold"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-gold" />Live</span>
                   </div>
                   <div>
                     <p className="font-display text-[19px] font-bold leading-tight text-surface">{o.round}</p>

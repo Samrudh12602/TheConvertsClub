@@ -47,13 +47,13 @@ export function FinderSection({ all }: { all: CatalogProduct[] }) {
     const p = all.find((x) => x.slug === slug);
     if (!p) return null;
     const inst = INSTITUTES.find((i) => i.slug === slug);
-    return { slug, name: p.name, href: buyHref(p), price: <div className={GOLD_PRICE}><Price product={p} className="text-[32px]" strikeClassName="text-dark-muted" onDark /></div>, blurb: inst ? `${inst.hook} This pack is built around that round.` : p.summary };
+    return { slug, name: p.name, href: buyHref(p), priceText: formatPaise(priceView(p).payablePaise), price: <div className={GOLD_PRICE}><Price product={p} className="text-[32px]" strikeClassName="text-dark-muted" onDark saveNote={savingsNote(p, all)} /></div>, blurb: inst ? `${inst.hook} This pack is built around that round.` : p.summary };
   }).filter((c): c is FinderChoice => c !== null);
   if (list.length === 0) return null;
   return (
     <section id="find" aria-labelledby="find-title" className="grid scroll-mt-24 items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
       <div>
-        <Head eyebrow="Not sure where to start?" id="find-title" title="Answer two questions. *Get your pack.*" body="Tell us what is coming up and what you need most, and we will point you to the one that fits. No sign-up, and you can still pick another." />
+        <Head eyebrow="Not sure where to start?" id="find-title" title="Two taps. *Your pack.*" body="Pick the colleges you are aiming for and what you need. We will point you to the pack that fits, and two others worth a look." />
       </div>
       <Reveal delay={120}><PackFinder choices={Object.fromEntries(list.map((c) => [c.slug, c]))} /></Reveal>
     </section>
@@ -75,12 +75,11 @@ export function NeedsSection({ all }: { all: CatalogProduct[] }) {
               <Tilt3D className="h-full">
                 <Spot className="glass-dark relative flex h-full flex-col rounded-3xl p-5 ring-1 ring-white/10">
                   <span className="inline-flex w-fit rounded-full bg-gold/15 px-2.5 py-1 text-[10.5px] font-extrabold uppercase leading-none tracking-wide text-gold ring-1 ring-gold/30">{n.who}</span>
-                  <h3 className="mt-3 font-display text-[21px] font-bold leading-tight text-surface">{p.name}</h3>
-                  <p className="mt-1.5 text-[12.5px] leading-[1.55] text-dark-soft">{p.summary}</p>
-                  <div className={clsx("mt-4 border-t border-white/10 pt-3", GOLD_PRICE)}><Price product={p} className="text-[30px]" strikeClassName="text-dark-muted" onDark /></div>
+                  <h3 className="mt-3 min-h-[52px] font-display text-[21px] font-bold leading-tight text-surface">{p.name}</h3>
+                  <p className="mt-1.5 min-h-[76px] text-[12.5px] leading-[1.55] text-dark-soft">{p.summary}</p>
+                  <div className={clsx("mt-4 min-h-[96px] border-t border-white/10 pt-3", GOLD_PRICE)}><Price product={p} className="text-[30px]" strikeClassName="text-dark-muted" onDark saveNote={save} /></div>
                   <MentorshipTag includes={p.includes} className="mt-3" />
-                  <ul className="mt-3 flex flex-1 flex-col gap-2">{plainIncludes(p.includes).slice(0, 4).map((b) => <li key={b} className="flex items-start gap-2 text-[12.5px] leading-[1.5] text-dark-text"><Check className="mt-0.5 size-3.5 flex-none text-teal-line" aria-hidden />{b}</li>)}</ul>
-                  {save && <SaveLine text={save} className="mt-3" />}
+                  <ul className="mt-3 flex flex-1 flex-col gap-2">{plainIncludes(p.includes).slice(0, 4).map((b) => <li key={b} className="flex items-start gap-2 text-[12.5px] leading-[1.5] text-dark-text"><Check className="mt-0.5 size-3.5 flex-none text-gold" aria-hidden />{b}</li>)}</ul>
                   <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="mt-4 w-full rounded-xl" data-track={`need_buy_${p.slug}`}>Get {p.name}</ButtonLink>
                 </Spot>
               </Tilt3D>
@@ -116,15 +115,15 @@ export function AllPackagesList({ all }: { all: CatalogProduct[] }) {
   );
 }
 
-function InstituteFront({ i, p }: { i: Institute; p: CatalogProduct }) {
+function InstituteFront({ i, p, note }: { i: Institute; p: CatalogProduct; note: string | null }) {
   return (
     <article className="beam glass-dark relative flex h-full flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-gold/30">
       <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
       <InstituteLogo i={i} height={32} className="relative h-14 w-fit max-w-full self-start shadow-[0_14px_34px_rgba(0,0,0,0.5)]" />
       <div className="relative mt-4 min-w-0"><p className="font-display text-[20px] font-bold leading-tight text-surface">{i.round}</p><p className="text-[12.5px] leading-snug text-dark-soft">{i.name} · {i.place}</p></div>
       <p className="relative mt-4 text-[13.5px] leading-[1.6] text-dark-body">{i.hook}</p>
-      <div className={clsx("relative mt-4 border-t border-white/10 pt-4", GOLD_PRICE)}><Price product={p} className="text-[34px]" strikeClassName="text-dark-muted" onDark /></div>
-      <ul className="relative mt-4 flex flex-1 flex-col gap-2">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal/30 text-teal-line"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
+      <div className={clsx("relative mt-4 border-t border-white/10 pt-4", GOLD_PRICE)}><Price product={p} className="text-[34px]" strikeClassName="text-dark-muted" onDark saveNote={note} /></div>
+      <ul className="relative mt-4 flex flex-1 flex-col gap-2">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-gold/30 text-gold"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
       <ButtonLink href={buyHref(p)} variant="onDark" size="lg" className="relative mt-5 w-full rounded-xl py-3.5" data-track={`inst_buy_${p.slug}`}>Get the {i.label} pack <ArrowRight className="size-4" /></ButtonLink>
     </article>
   );
@@ -135,8 +134,8 @@ function InstituteBack({ i, p, note }: { i: Institute; p: CatalogProduct; note: 
     <article className="glass-dark relative flex h-full flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-white/15">
       <p className="type-eyebrow text-gold">How the {i.label} round works</p>
       <ul className="mt-3 flex flex-col gap-2.5">{i.how.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-dark-text"><span aria-hidden className="mt-[7px] size-1.5 flex-none rounded-full bg-gold" />{b}</li>)}</ul>
-      <p className="type-eyebrow mt-5 text-teal-line">What the pack prepares you for</p>
-      <ul className="mt-3 flex flex-col gap-2.5">{i.prep.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-dark-text"><Check className="mt-0.5 size-4 flex-none text-teal-line" aria-hidden />{b}</li>)}</ul>
+      <p className="type-eyebrow mt-5 text-gold">What the pack prepares you for</p>
+      <ul className="mt-3 flex flex-col gap-2.5">{i.prep.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-dark-text"><Check className="mt-0.5 size-4 flex-none text-gold" aria-hidden />{b}</li>)}</ul>
       <p className="mt-5 text-[11.5px] leading-[1.6] text-dark-muted">{i.sourceNote}{i.sourceHref && <> <a href={i.sourceHref} target="_blank" rel="noopener noreferrer" className="text-dark-soft underline">Open the page</a>.</>}</p>
       {note && <SaveLine text={note} className="mt-3" />}
       <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="mt-4 w-full rounded-xl" data-track={`inst_buy_back_${p.slug}`}>Get the {i.label} pack</ButtonLink>
@@ -155,7 +154,7 @@ export function InstituteSection({ all }: { all: CatalogProduct[] }) {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:[&>*:last-child:nth-child(3n+1)]:col-start-2">
         {rows.map(({ i, p }, k) => (
           <Reveal key={i.id} delay={k * 110} className="h-full">
-            <FlipCard front={<InstituteFront i={i} p={p} />} back={<InstituteBack i={i} p={p} note={savingsNote(p, all)} />} />
+            <FlipCard front={<InstituteFront i={i} p={p} note={savingsNote(p, all)} />} back={<InstituteBack i={i} p={p} note={savingsNote(p, all)} />} />
           </Reveal>
         ))}
       </div>
@@ -204,7 +203,7 @@ export function SessionsSection({ all }: { all: CatalogProduct[] }) {
                   </div>
                   <h3 className="font-display text-[19px] font-bold leading-tight text-surface">{s.title}</h3>
                   <p className="flex-1 text-[13px] leading-[1.6] text-dark-soft">{s.what}</p>
-                  <p className="text-[12px] font-medium text-teal-line">{s.you}</p>
+                  <p className="text-[12px] font-medium text-gold">{s.you}</p>
                   <div className={clsx("border-t border-white/10 pt-3", GOLD_PRICE)}><Price product={p} className="text-[26px]" strikeClassName="text-dark-muted" onDark /></div>
                   {isPubliclyPurchasable(p) ? <ButtonLink href={buyHref(p)} variant="onDark" aria-label={buyLabel(p, "long")} className="rounded-xl text-[13px]" data-track={`pkg_single_${p.slug}`}>{buyLabel(p)}</ButtonLink> : <EnrolledOnlyNote className="rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center text-[11.5px] leading-[1.4] text-dark-muted" />}
                 </Spot>

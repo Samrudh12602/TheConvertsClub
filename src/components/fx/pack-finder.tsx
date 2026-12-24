@@ -3,97 +3,140 @@
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Sparkles } from "lucide-react";
 
-export interface FinderChoice { slug: string; name: string; href: string; price: React.ReactNode; blurb: string }
+export interface FinderChoice { slug: string; name: string; href: string; price: React.ReactNode; priceText: string; blurb: string }
 
-type Q = { id: string; q: string; opts: { t: string; v: string }[] };
-const Q1: Q = { id: "where", q: "What is coming up for you?", opts: [
-  { t: "An interview call from GIM", v: "gim" },
-  { t: "An interview call from GLIM", v: "glim" },
-  { t: "An interview call from SPJIMR", v: "spjimr" },
-  { t: "An interview call from XLRI", v: "xlri" },
-  { t: "An interview call from XIM", v: "xim" },
-  { t: "An interview call from IMT Ghaziabad", v: "imt" },
-  { t: "An interview call from TAPMI", v: "tapmi" },
-  { t: "I am sitting XAT and want mocks and interview prep", v: "xat" },
-  { t: "An interview within a week", v: "week" },
-  { t: "Other calls, or none yet", v: "other" },
-] };
-const Q2: Q = { id: "need", q: "What do you need the most?", opts: [
-  { t: "Mock interviews (PI practice)", v: "pi" },
-  { t: "Group discussions", v: "gd" },
-  { t: "The written part: WAT and SOP", v: "written" },
-  { t: "I have work experience and need to tell my story", v: "workex" },
-  { t: "I am a fresher or final-year student", v: "fresher" },
-  { t: "A bit of everything, to start", v: "starter" },
-  { t: "Lots of mock interviews, six or more", v: "many" },
-  { t: "The whole season, every round", v: "full" },
-] };
-const Q3: Q = { id: "panel", q: "Do you want a Panel PI, with three interviewers at once?", opts: [
-  { t: "Yes, I want the closest thing to the real panel", v: "yes" },
-  { t: "No, the standard mock interviews are enough", v: "no" },
-] };
+type Opt = { v: string; t: string; sub?: string };
 
-const DIRECT: Record<string, string> = { gim: "gim-achievers-pack", glim: "glim-interview-pack", spjimr: "spjimr-interview-pack", xlri: "xlri-interview-pack", xim: "xim-interview-pack", imt: "imt-interview-pack", tapmi: "tapmi-interview-pack", xat: "score-to-call", week: "interview-sprint" };
-const BY_NEED: Record<string, string> = { pi: "pi-power-pack", gd: "gd-sprint", written: "written-round-kit", workex: "workex-kit", fresher: "fresher-kit", starter: "interview-starter", many: "six-rounds-pack" };
+/** Step 1: which calls or colleges. Pick any number. */
+const COLLEGES: Opt[] = [
+  { v: "blacki", t: "IIMs: B, L, A, C, K, I", sub: "Bangalore, Lucknow, Ahmedabad, Calcutta, Kozhikode, Indore" },
+  { v: "iimcap", t: "Other IIMs (CAP)" },
+  { v: "gim", t: "GIM Goa" },
+  { v: "spjimr", t: "SPJIMR" },
+  { v: "xlri", t: "XLRI" },
+  { v: "xim", t: "XIM" },
+  { v: "imt", t: "IMT Ghaziabad" },
+  { v: "tapmi", t: "TAPMI" },
+  { v: "glim", t: "GLIM" },
+  { v: "tier2", t: "Other Tier 2 colleges" },
+  { v: "expecting", t: "Expecting calls, none yet" },
+];
+/** Step 2: what they need. Pick any number. */
+const NEEDS: Opt[] = [
+  { v: "week", t: "A call within a week" },
+  { v: "pi", t: "Lots of mock interviews" },
+  { v: "gd", t: "Group discussions" },
+  { v: "written", t: "WAT and SOP" },
+  { v: "workex", t: "I have work experience" },
+  { v: "fresher", t: "I am a fresher" },
+  { v: "xat", t: "XAT mocks and interviews together" },
+  { v: "starter", t: "A bit of everything" },
+];
+
+const COLLEGE_PACK: Record<string, string> = { gim: "gim-achievers-pack", spjimr: "spjimr-interview-pack", xlri: "xlri-interview-pack", xim: "xim-interview-pack", imt: "imt-interview-pack", tapmi: "tapmi-interview-pack", glim: "glim-interview-pack" };
+const NEED_PACK: [string, string][] = [["week", "interview-sprint"], ["xat", "score-to-call"], ["workex", "workex-kit"], ["fresher", "fresher-kit"], ["pi", "pi-power-pack"], ["gd", "gd-sprint"], ["written", "written-round-kit"], ["starter", "interview-starter"]];
+
+/** The best pack for what was picked, then up to two others worth a look. A pack that is not on sale is skipped. */
+export function recommend(colleges: string[], needs: string[], has: (slug: string) => boolean): { primary: string | null; also: string[] } {
+  const picked = colleges.map((c) => COLLEGE_PACK[c]).filter(Boolean);
+  const needPacks = NEED_PACK.filter(([k]) => needs.includes(k)).map(([, s]) => s);
+  const iim = colleges.includes("blacki") || colleges.includes("iimcap");
+  const order: string[] = [];
+  if (iim) order.push("call-convert-plus");
+  if (picked.length >= 2) order.push("six-rounds-pack");
+  else if (picked.length === 1) order.push(picked[0]);
+  order.push(...needPacks);
+  if (needs.includes("pi") && !order.includes("six-rounds-pack")) order.push("six-rounds-pack");
+  order.push("interview-starter", "call-convert");
+  if (picked.length >= 2) order.push(...picked);
+  const list = [...new Set(order)].filter(has);
+  return { primary: list[0] ?? null, also: list.slice(1, 3) };
+}
+
+function Chips({ opts, picked, toggle }: { opts: Opt[]; picked: string[]; toggle: (v: string) => void }) {
+  return (
+    <ul className="mt-4 flex flex-wrap gap-2">
+      {opts.map((o) => {
+        const on = picked.includes(o.v);
+        return (
+          <li key={o.v}>
+            <button type="button" aria-pressed={on} onClick={() => toggle(o.v)} data-track="packfinder_pick" title={o.sub} className={clsx("flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold leading-tight transition active:scale-[0.97]", on ? "bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] text-[#16130F] shadow-[0_8px_22px_rgba(201,143,42,0.35)]" : "bg-white/[0.07] text-surface ring-1 ring-white/15 hover:bg-white/12 hover:ring-gold/50")}>
+              {on && <Check className="size-4 flex-none" aria-hidden />}{o.t}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
- * "Which package is for me?" Two or three short questions, then one recommendation with its real price and the button to buy it. Someone with a
- * call from one of the colleges, an XAT score to lift (or an interview within a week) goes straight to that pack; anyone else is asked what they need most. Prices are drawn on the
- * server and passed in. If a pack is not on sale the answer falls back to a single mock interview.
+ * "Which package is for me?" Two quick steps, tap as many as apply: the colleges or calls you are aiming for (IIMs, XLRI, GIM, Tier 2 and more), then what
+ * you need. Then one pack to start with and two others worth a look, each with its real price. Prices are drawn on the server and passed in.
  */
 export function PackFinder({ choices }: { choices: Record<string, FinderChoice> }) {
-  const [answers, setAnswers] = useState<string[]>([]);
-  const path: Q[] = (() => {
-    const p: Q[] = [Q1];
-    if (answers[0] && DIRECT[answers[0]]) return p;
-    if (answers.length >= 1) p.push(Q2);
-    if (answers[1] === "full") p.push(Q3);
-    return p;
-  })();
-  const done = answers.length >= path.length && answers.length > 0;
-  const q = path[answers.length] ?? null;
-
-  const slug = (() => {
-    const [where, amount, panel] = answers;
-    if (DIRECT[where]) return DIRECT[where];
-    if (BY_NEED[amount]) return BY_NEED[amount];
-    return panel === "yes" ? "call-convert-plus" : "call-convert";
-  })();
-  const rec = choices[slug] ?? choices["mock-pi"] ?? Object.values(choices)[0];
-  const total = Math.max(path.length, 2);
-  const step = answers.length;
+  const [step, setStep] = useState(0);
+  const [colleges, setColleges] = useState<string[]>([]);
+  const [needs, setNeeds] = useState<string[]>([]);
+  const toggle = (set: React.Dispatch<React.SetStateAction<string[]>>) => (v: string) => set((list) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]));
+  const rec = step === 2 ? recommend(colleges, needs, (s) => Boolean(choices[s])) : null;
+  const primary = rec?.primary ? choices[rec.primary] : choices["mock-pi"] ?? Object.values(choices)[0];
+  const reset = () => { setStep(0); setColleges([]); setNeeds([]); };
 
   return (
     <div className="beam glass-dark relative overflow-hidden rounded-3xl text-surface ring-1 ring-gold/30">
       <span aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full bg-gold/20 blur-3xl" />
       <div className="relative flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-oxblood/70 to-oxblood-deep/40 px-5 py-3.5">
-        <span className="flex items-center gap-2 text-[12.5px] font-bold text-white"><Sparkles className="size-4 text-gold" aria-hidden />Which package is for me?</span>
-        <span className="tnum rounded-full bg-black/25 px-2.5 py-1 text-[11px] font-bold leading-none text-white/85">{done ? "Your answer" : `${step + 1} of ${total}`}</span>
+        <span className="flex items-center gap-2 text-[12.5px] font-bold text-white"><Sparkles className="size-4 text-gold" aria-hidden />Find my pack</span>
+        <span className="flex gap-1.5" aria-label={step < 2 ? `Step ${step + 1} of 2` : "Your answer"}>{[0, 1, 2].map((k) => <span key={k} className={clsx("h-1.5 w-7 rounded-full transition-colors duration-500", k <= step ? "bg-gold" : "bg-white/20")} />)}</span>
       </div>
-      {!done && q ? (
-        <div key={q.id} className="relative animate-fade-up p-5 sm:p-6">
-          <p className="font-display text-[23px] font-bold leading-tight text-surface">{q.q}</p>
-          <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
-            {q.opts.map((o) => (
-              <li key={o.v}><button type="button" onClick={() => setAnswers([...answers, o.v])} data-track="packfinder_answer" className="group flex min-h-[58px] w-full items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-4 py-3 text-left text-[13.5px] font-semibold leading-[1.35] text-surface ring-1 ring-white/12 transition hover:-translate-y-0.5 hover:bg-gold/12 hover:ring-gold/60 active:scale-[0.99]">{o.t}<ArrowRight className="size-4 flex-none text-gold opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden /></button></li>
-            ))}
-          </ul>
-        </div>
-      ) : rec ? (
-        <div className="relative animate-fade-up p-5 sm:p-6">
-          <p className="type-eyebrow text-gold">We suggest</p>
-          <p className="mt-2 font-display text-[30px] font-bold leading-tight text-surface">{rec.name}</p>
-          <div className="mt-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/12">{rec.price}</div>
-          <p className="mt-4 text-[14px] leading-[1.65] text-dark-body">{rec.blurb}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link href={rec.href} data-track={`packfinder_buy_${rec.slug}`} className="inline-flex min-h-[54px] items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 font-display text-[16px] font-extrabold text-[#16130F] no-underline shadow-[0_14px_36px_rgba(201,143,42,0.45)] hover:no-underline hover:brightness-105">Get {rec.name}<ArrowRight className="size-4" aria-hidden /></Link>
-            <button type="button" onClick={() => setAnswers([])} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-dark-text hover:bg-white/10"><RotateCcw className="size-3.5" aria-hidden />Start again</button>
+
+      {step === 0 && (
+        <div key="s0" className="relative animate-fade-up p-5 sm:p-6">
+          <p className="font-display text-[22px] font-bold leading-tight">Which calls or colleges are you aiming for?</p>
+          <p className="mt-1 text-[12.5px] text-dark-soft">Tap all that apply.</p>
+          <Chips opts={COLLEGES} picked={colleges} toggle={toggle(setColleges)} />
+          <div className="mt-6 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => { setColleges(["expecting"]); setStep(1); }} className="text-[12.5px] font-semibold text-dark-soft underline underline-offset-4 hover:text-surface">Skip this</button>
+            <button type="button" disabled={colleges.length === 0} onClick={() => setStep(1)} data-track="packfinder_next" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 font-display text-[15px] font-extrabold text-[#16130F] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40">Next<ArrowRight className="size-4" aria-hidden /></button>
           </div>
         </div>
-      ) : null}
-      <div className="relative flex gap-1 bg-black/25 p-1.5">{Array.from({ length: total }).map((_, k) => <span key={k} className={clsx("h-1.5 flex-1 rounded-full transition-colors duration-500", k < step || done ? "bg-teal" : k === step ? "bg-gold" : "bg-white/12")} />)}</div>
+      )}
+
+      {step === 1 && (
+        <div key="s1" className="relative animate-fade-up p-5 sm:p-6">
+          <p className="font-display text-[22px] font-bold leading-tight">What do you need most?</p>
+          <p className="mt-1 text-[12.5px] text-dark-soft">Tap all that apply.</p>
+          <Chips opts={NEEDS} picked={needs} toggle={toggle(setNeeds)} />
+          <div className="mt-6 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setStep(0)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-dark-text hover:bg-white/10"><ArrowLeft className="size-4" aria-hidden />Back</button>
+            <button type="button" onClick={() => setStep(2)} data-track="packfinder_result" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 font-display text-[15px] font-extrabold text-[#16130F] transition hover:brightness-105">Show my pack<ArrowRight className="size-4" aria-hidden /></button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && primary && (
+        <div key="s2" className="relative animate-fade-up p-5 sm:p-6">
+          <p className="type-eyebrow text-gold">Start with</p>
+          <p className="mt-2 font-display text-[28px] font-bold leading-tight">{primary.name}</p>
+          <div className="mt-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/12">{primary.price}</div>
+          <p className="mt-4 text-[13.5px] leading-[1.65] text-dark-body">{primary.blurb}</p>
+          <Link href={primary.href} data-track={`packfinder_buy_${primary.slug}`} className="mt-5 inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-6 font-display text-[16px] font-extrabold text-[#16130F] no-underline shadow-[0_14px_36px_rgba(201,143,42,0.45)] hover:no-underline hover:brightness-105">Get {primary.name}<ArrowRight className="size-4" aria-hidden /></Link>
+          {rec && rec.also.length > 0 && (
+            <div className="mt-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-dark-muted">Also worth a look</p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {rec.also.map((s) => choices[s] && (
+                  <li key={s}><Link href={choices[s].href} data-track={`packfinder_also_${s}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.05] px-4 py-3 text-[13.5px] font-semibold text-surface no-underline ring-1 ring-white/10 hover:bg-white/10 hover:no-underline"><span>{choices[s].name}</span><span className="tnum flex items-center gap-2 text-gold">{choices[s].priceText}<ArrowRight className="size-4" aria-hidden /></span></Link></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <button type="button" onClick={reset} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-dark-text hover:bg-white/10"><RotateCcw className="size-3.5" aria-hidden />Start again</button>
+        </div>
+      )}
     </div>
   );
 }

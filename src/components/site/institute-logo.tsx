@@ -34,7 +34,7 @@ export function LivePacks({ institutes = INSTITUTES, className, onTrack = "live_
           <Link href="/packages#institutes" data-track={`${onTrack}_${i.id}`} className="group flex items-center gap-2.5 rounded-full bg-white/[0.07] py-1.5 pl-1.5 pr-3.5 no-underline ring-1 ring-white/15 transition hover:bg-white/[0.12] hover:no-underline hover:ring-gold/50">
             <InstituteLogo i={i} height={22} className="rounded-full px-3.5 py-1.5" />
             {i.id === "gim" && <span className="text-[12.5px] font-semibold leading-none text-surface">Achievers Round</span>}
-            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-teal-line"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live</span>
+            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-gold"><span aria-hidden className="anim-pulse-soft size-1.5 rounded-full bg-gold" />Live</span>
           </Link>
         </li>
       ))}

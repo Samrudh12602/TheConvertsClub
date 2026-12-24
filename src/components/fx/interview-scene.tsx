@@ -21,7 +21,7 @@ export function InterviewScene({ guidancePrice, institutes = [] }: { guidancePri
             {/* the mock interview window */}
             <div className="layer-3d absolute left-[3%] top-[9%] w-[64%]" style={{ ["--z" as string]: "30px", ["--dx" as string]: "10px", ["--dy" as string]: "6px" }}>
               <div className="animate-float overflow-hidden rounded-2xl bg-[#14100c] text-surface shadow-[0_30px_70px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5"><span className="flex items-center gap-1.5 text-[10.5px] font-semibold"><Video className="size-3.5 text-gold" />Mock PI · 1 hour</span><span className="flex items-center gap-1.5 text-[10px] font-semibold text-teal-line"><span className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Live</span></div>
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5"><span className="flex items-center gap-1.5 text-[10.5px] font-semibold"><Video className="size-3.5 text-gold" />Mock PI · 1 hour</span><span className="flex items-center gap-1.5 text-[10px] font-semibold text-gold"><span className="anim-pulse-soft size-1.5 rounded-full bg-gold" />Live</span></div>
                 <div className="grid grid-cols-2 gap-2 p-3">
                   {["You", "Panel"].map((n, i) => <div key={n} className={`relative flex h-[84px] items-end rounded-xl p-2 ${i ? "bg-gradient-to-br from-oxblood to-oxblood-deep" : "bg-gradient-to-br from-white/15 to-white/5"}`}><span className="absolute left-1/2 top-1/2 flex size-9 -translate-x-1/2 -translate-y-[60%] items-center justify-center rounded-full bg-white/20 text-[12px] font-bold">{n[0]}</span><span className="text-[9.5px] font-semibold text-white/85">{n}</span></div>)}
                 </div>
@@ -33,7 +33,7 @@ export function InterviewScene({ guidancePrice, institutes = [] }: { guidancePri
             <div className="layer-3d absolute right-[1%] top-[5%] w-[33%]" style={{ ["--z" as string]: "90px", ["--dx" as string]: "22px", ["--dy" as string]: "12px" }}>
               <div className="animate-float-slow rounded-2xl bg-surface p-3 text-ink shadow-[0_26px_60px_rgba(0,0,0,0.6)] ring-1 ring-black/10">
                 <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-oxblood">Written feedback</p>
-                <ul className="mt-2 space-y-1.5">{["Clear, structured answers", "Strong opening on achievements", "Tighten the why-this-institute answer"].map((t, i) => <li key={t} className="flex items-start gap-1.5 text-[10px] font-medium leading-[1.35]"><span className={`mt-0.5 flex size-3.5 flex-none items-center justify-center rounded-full text-white ${i === 2 ? "bg-gold" : "bg-teal"}`}><Check className="size-2.5" /></span>{t}</li>)}</ul>
+                <ul className="mt-2 space-y-1.5">{["Clear, structured answers", "Strong opening on achievements", "Tighten the why-this-institute answer"].map((t, i) => <li key={t} className="flex items-start gap-1.5 text-[10px] font-medium leading-[1.35]"><span className={`mt-0.5 flex size-3.5 flex-none items-center justify-center rounded-full text-white ${i === 2 ? "bg-gold" : "bg-oxblood"}`}><Check className="size-2.5" /></span>{t}</li>)}</ul>
                 <p className="mt-2 rounded-md bg-gold-tint px-2 py-1 text-[8.5px] font-semibold text-gold-deep">Illustration</p>
               </div>
             </div>
@@ -42,14 +42,14 @@ export function InterviewScene({ guidancePrice, institutes = [] }: { guidancePri
             {institutes.length > 0 && (
               <div className="layer-3d absolute bottom-[8%] left-[0%] w-[46%]" style={{ ["--z" as string]: "150px", ["--dx" as string]: "34px", ["--dy" as string]: "18px" }}>
                 <div className="animate-float rounded-2xl bg-[#14100c] p-3 text-surface shadow-[0_26px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
-                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-teal-line"><span className="anim-pulse-soft size-1.5 rounded-full bg-teal" />Interview packs live</p>
+                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-gold"><span className="anim-pulse-soft size-1.5 rounded-full bg-gold" />Interview packs live</p>
                   <div className="mt-2 flex gap-1.5">{byLiveOrder(institutes.filter((i) => i.featured)).map((i) => <InstituteLogo key={i.id} i={i} height={15} className="h-9 flex-1 rounded-lg px-1.5 py-0" />)}</div>
                 </div>
               </div>
             )}
 
             <div className="layer-3d absolute right-[8%] top-[47%]" style={{ ["--z" as string]: "200px", ["--dx" as string]: "44px", ["--dy" as string]: "22px" }}>
-              <span className="anim-plus-one flex items-center gap-1.5 rounded-full bg-teal px-3.5 py-2 font-display text-[14px] font-extrabold text-white opacity-0 shadow-[0_12px_30px_rgba(23,102,95,0.55)]"><Check className="size-4" />24h feedback</span>
+              <span className="anim-plus-one flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#E3B35A] to-[#C98F2A] px-3.5 py-2 font-display text-[14px] font-extrabold text-[#16130F] opacity-0 shadow-[0_12px_30px_rgba(201,143,42,0.5)]"><Check className="size-4" />24h feedback</span>
             </div>
             <div className="layer-3d absolute bottom-[4%] right-[0%] w-[38%]" style={{ ["--z" as string]: "170px", ["--dx" as string]: "38px", ["--dy" as string]: "20px" }}>
               <div className="animate-float-slow rounded-2xl bg-gradient-to-br from-[#E3B35A] to-[#C98F2A] p-3 text-[#16130F] shadow-[0_26px_60px_rgba(0,0,0,0.5)]">

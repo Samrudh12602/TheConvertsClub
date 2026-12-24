@@ -21,7 +21,7 @@ export function LaunchTicker({ all }: { all: CatalogProduct[] }) {
               <span className="font-semibold text-surface">{i.name}</span>
               <span className="tnum font-display font-bold text-gold">{i.price}</span>
               <s className="tnum text-[12px] text-dark-muted">{i.was}</s>
-              <span className="rounded-full bg-white/10 px-2 py-1 text-[11px] font-bold leading-none text-teal-line">{i.left} left</span>
+              <span className="rounded-full bg-white/10 px-2 py-1 text-[11px] font-bold leading-none text-gold">{i.left} left</span>
               <span className="ml-6 size-1.5 rounded-full bg-gold/70" />
             </li>
           ))}
