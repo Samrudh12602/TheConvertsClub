@@ -1,6 +1,5 @@
 import clsx from "clsx";
 import { Ticket } from "lucide-react";
-import { OfferDialog } from "@/components/site/offer-dialog";
 import { priceView, type CatalogProduct } from "@/lib/pricing";
 import { formatPaise } from "@/lib/money";
 import { getReferral, referralPrice } from "@/server/referral";
@@ -33,7 +32,6 @@ export async function Price({
   strikeSize = "text-[12.5px]",
   onDark = false,
   compact = false,
-  saveNote,
 }: {
   product: CatalogProduct;
   className?: string;
@@ -42,8 +40,6 @@ export async function Price({
   onDark?: boolean;
   /** On dark pages: price, struck price and the percentage off only (no seat meter or code line). For list rows. */
   compact?: boolean;
-  /** "Bought one by one: ₹X. You save ₹Y." for the offers popup, when the caller has worked it out. */
-  saveNote?: string | null;
 }) {
   const v = priceView(product);
   // Only a visitor who has entered a mentor's code sees the mentor price.
@@ -53,31 +49,26 @@ export async function Price({
     const off = v.strikePaise !== null && v.strikePaise > v.payablePaise ? Math.round(((v.strikePaise - v.payablePaise) / v.strikePaise) * 100) : 0;
     const eb = product.earlyBird && product.earlyBird.seatsLeft > 0 ? product.earlyBird : null;
     const mentorOffer = !ref && !product.withAdmin && product.mentorPricePaise !== null;
-    const hasOffers = Boolean(eb) || withCode !== null || mentorOffer || Boolean(saveNote) || v.strikePaise !== null;
     const pay = withCode !== null ? withCode : v.payablePaise;
     return (
       <div>
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className={clsx("tnum font-display font-bold leading-none", className)}>{formatPaise(pay)}</span>
           {(withCode !== null || v.strikePaise !== null) && (
-            <span className={clsx("tnum leading-none line-through", strikeSize, strikeClassName ?? "text-dark-muted")}><span className="sr-only">was </span>{formatPaise(withCode !== null ? v.payablePaise : v.strikePaise!)}</span>
+            <span className={clsx("tnum leading-none line-through decoration-2", strikeSize, strikeClassName ?? "text-dark-muted")}><span className="sr-only">was </span>{formatPaise(withCode !== null ? v.payablePaise : v.strikePaise!)}</span>
           )}
           {off > 0 && withCode === null && compact && <span className="self-center rounded-md bg-gold/15 px-1.5 py-1 text-[11px] font-extrabold leading-none text-gold ring-1 ring-gold/30"><span className="sr-only">{off} percent off</span><span aria-hidden>−{off}%</span></span>}
         </div>
-        {eb && <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold leading-none text-gold"><span aria-hidden className="anim-pulse-soft size-1.5 flex-none rounded-full bg-gold" />Launch price · {eb.seatsLeft} left</p>}
-        {withCode !== null && ref && <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold leading-none text-gold"><Ticket className="size-3.5 flex-none" aria-hidden />Code {ref.code} applied</p>}
-        {!compact && hasOffers && (
-          <OfferDialog info={{
-            name: product.name,
-            href: buyHref(product),
-            mrp: product.mrpPaise !== null && product.mrpPaise > product.pricePaise ? formatPaise(product.mrpPaise) : null,
-            normal: formatPaise(product.pricePaise),
-            launch: eb ? { price: formatPaise(eb.pricePaise), left: eb.seatsLeft, limit: eb.limit } : null,
-            mentor: mentorOffer ? formatPaise(product.mentorPricePaise!) : null,
-            code: withCode !== null && ref ? { code: ref.code, price: formatPaise(withCode) } : null,
-            save: saveNote ?? null,
-            pay: formatPaise(pay),
-          }} />
+        {eb && <p className={clsx("mt-2 font-semibold leading-[1.35] text-blush", compact ? "text-[11.5px]" : "text-[14px]")}>Launch price · {eb.seatsLeft} of {eb.limit} seats left</p>}
+        {!compact && withCode !== null && ref && (
+          <p className="tnum mt-3 flex items-center gap-2 rounded-xl bg-gold/15 px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-surface ring-1 ring-gold/50"><Ticket className="size-4 flex-none text-gold" aria-hidden />Code {ref.code} applied: you pay <span className="font-extrabold text-gold">{formatPaise(withCode)}</span></p>
+        )}
+        {!compact && mentorOffer && (
+          <p className="relative mt-3 flex items-center gap-2.5 overflow-hidden rounded-xl border border-dashed border-gold/60 bg-gold/10 px-3.5 py-2.5 text-[13px] leading-snug text-dark-text">
+            <span aria-hidden className="anim-shine pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-white/10 blur-md" />
+            <Ticket className="relative size-4 flex-none text-gold" aria-hidden />
+            <span className="relative">With a mentor code you pay <span className="tnum text-[16px] font-extrabold text-gold">{formatPaise(product.mentorPricePaise!)}</span></span>
+          </p>
         )}
       </div>
     );

@@ -9,11 +9,10 @@ import { PackFinder, type FinderChoice } from "@/components/fx/pack-finder";
 import { Spot } from "@/components/site/fx";
 import { InstituteLogo } from "@/components/site/institute-logo";
 import { SaveLine } from "@/components/site/save-line";
-import { MentorshipTag } from "@/components/site/mentorship-tag";
-import { BigPacksGrid } from "@/components/site/big-packs";
+import { BigPacksGrid, PackBullets, PackCard } from "@/components/site/big-packs";
 import { Head, HomeFaq } from "@/components/site/home-v2";
 import { EnrolledOnlyNote, Price, buyHref, buyLabel, isPubliclyPurchasable } from "@/components/site/price";
-import { INSTITUTES, NEED_PACKS, PREP_FAQS, SEASON_SLUGS, SEPARATE_SLUG, SESSION_INFO, XAT_MOCK_PACK, plainIncludes, type Institute } from "@/lib/interview-prep";
+import { INSTITUTES, NEED_PACKS, PREP_FAQS, SEASON_SLUGS, SEPARATE_SLUG, SESSION_INFO, XAT_MOCK_PACK, type Institute } from "@/lib/interview-prep";
 import { formatPaise } from "@/lib/money";
 import { describeCredit, priceView, type CatalogProduct } from "@/lib/pricing";
 
@@ -47,7 +46,7 @@ export function FinderSection({ all }: { all: CatalogProduct[] }) {
     const p = all.find((x) => x.slug === slug);
     if (!p) return null;
     const inst = INSTITUTES.find((i) => i.slug === slug);
-    return { slug, name: p.name, href: buyHref(p), priceText: formatPaise(priceView(p).payablePaise), price: <div className={GOLD_PRICE}><Price product={p} className="text-[32px]" strikeClassName="text-dark-muted" onDark saveNote={savingsNote(p, all)} /></div>, blurb: inst ? `${inst.hook} This pack is built around that round.` : p.summary };
+    return { slug, name: p.name, href: buyHref(p), priceText: formatPaise(priceView(p).payablePaise), price: <div className={GOLD_PRICE}><Price product={p} className="text-[32px]" strikeClassName="text-dark-muted" onDark /></div>, blurb: inst ? `${inst.hook} This pack is built around that round.` : p.summary };
   }).filter((c): c is FinderChoice => c !== null);
   if (list.length === 0) return null;
   return (
@@ -60,32 +59,23 @@ export function FinderSection({ all }: { all: CatalogProduct[] }) {
   );
 }
 
-/** Packages built around a need: freshers, work-ex, PI or GD practice, the written round, a panel, an interview a week away. */
+/** Packages built around a need: freshers, work-ex, PI or GD practice, the written round, a panel, an interview a week away. Three wide cards across. */
 export function NeedsSection({ all }: { all: CatalogProduct[] }) {
   const rows = NEED_PACKS.map((n) => ({ n, p: all.find((x) => x.slug === n.slug) })).filter((r): r is { n: (typeof NEED_PACKS)[number]; p: CatalogProduct } => Boolean(r.p));
   if (rows.length === 0) return null;
+  // Six columns, two per card, so a last row of two sits in the middle.
+  const lone = rows.length % 3 === 2 ? rows.length - 2 : -1;
   return (
     <section id="needs" aria-labelledby="needs-title" className="scroll-mt-24">
       <Head eyebrow="Packages for your need" id="needs-title" title="Pick the pack that *fits you.*" body="Not everyone needs the same practice. Each pack is a set of sessions chosen for one kind of student or one kind of problem, priced below buying the sessions one by one." center />
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {rows.map(({ n, p }, i) => {
-          const save = savingsNote(p, all);
-          return (
-            <Reveal key={p.slug} delay={(i % 4) * 80} className="h-full">
-              <Tilt3D className="h-full">
-                <Spot className="glass-dark relative flex h-full flex-col rounded-3xl p-5 ring-1 ring-white/10">
-                  <span className="inline-flex w-fit rounded-full bg-gold/15 px-2.5 py-1 text-[10.5px] font-extrabold uppercase leading-none tracking-wide text-gold ring-1 ring-gold/30">{n.who}</span>
-                  <h3 className="mt-3 min-h-[52px] font-display text-[21px] font-bold leading-tight text-surface">{p.name}</h3>
-                  <p className="mt-1.5 min-h-[76px] text-[12.5px] leading-[1.55] text-dark-soft">{p.summary}</p>
-                  <div className={clsx("mt-4 min-h-[96px] border-t border-white/10 pt-3", GOLD_PRICE)}><Price product={p} className="text-[30px]" strikeClassName="text-dark-muted" onDark saveNote={save} /></div>
-                  <MentorshipTag includes={p.includes} className="mt-3" />
-                  <ul className="mt-3 flex flex-1 flex-col gap-2">{plainIncludes(p.includes).slice(0, 4).map((b) => <li key={b} className="flex items-start gap-2 text-[12.5px] leading-[1.5] text-dark-text"><Check className="mt-0.5 size-3.5 flex-none text-gold" aria-hidden />{b}</li>)}</ul>
-                  <ButtonLink href={buyHref(p)} variant="onDark" size="sm" className="mt-4 w-full rounded-xl" data-track={`need_buy_${p.slug}`}>Get {p.name}</ButtonLink>
-                </Spot>
-              </Tilt3D>
-            </Reveal>
-          );
-        })}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-6">
+        {rows.map(({ n, p }, i) => (
+          <Reveal key={p.slug} delay={(i % 3) * 90} className={clsx("h-full lg:col-span-2", i === lone && "lg:col-start-2")}>
+            <Tilt3D className="h-full" max={4}>
+              <PackCard product={p} kicker={n.who} summary={p.summary} note={savingsNote(p, all)} track={`need_buy_${p.slug}`} tall priceMin="min-h-[104px]" />
+            </Tilt3D>
+          </Reveal>
+        ))}
       </div>
     </section>
   );
@@ -117,13 +107,14 @@ export function AllPackagesList({ all }: { all: CatalogProduct[] }) {
 
 function InstituteFront({ i, p, note }: { i: Institute; p: CatalogProduct; note: string | null }) {
   return (
-    <article className="beam glass-dark relative flex h-full flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-gold/30">
+    <article className="beam glass-dark relative flex h-full flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-gold/30 sm:p-7">
       <span aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-gold/25 blur-3xl" />
       <InstituteLogo i={i} height={32} className="relative h-14 w-fit max-w-full self-start shadow-[0_14px_34px_rgba(0,0,0,0.5)]" />
       <div className="relative mt-4 min-w-0"><p className="font-display text-[20px] font-bold leading-tight text-surface">{i.round}</p><p className="text-[12.5px] leading-snug text-dark-soft">{i.name} · {i.place}</p></div>
       <p className="relative mt-4 text-[13.5px] leading-[1.6] text-dark-body">{i.hook}</p>
-      <div className={clsx("relative mt-4 border-t border-white/10 pt-4", GOLD_PRICE)}><Price product={p} className="text-[34px]" strikeClassName="text-dark-muted" onDark saveNote={note} /></div>
-      <ul className="relative mt-4 flex flex-1 flex-col gap-2">{p.includes.map((b) => <li key={b} className="flex items-start gap-2.5 text-[13px] leading-[1.5] text-dark-text"><span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-gold/30 text-gold"><Check className="size-3" aria-hidden /></span>{b}</li>)}</ul>
+      <div className={clsx("relative mt-5 border-t border-white/10 pt-5", GOLD_PRICE)}><Price product={p} className="text-[38px]" strikeSize="text-[16px]" strikeClassName="text-dark-muted" onDark /></div>
+      <PackBullets includes={p.includes} className="relative mt-5 flex-1" />
+      {note && <SaveLine text={note} className="relative mt-5" />}
       <ButtonLink href={buyHref(p)} variant="onDark" size="lg" className="relative mt-5 w-full rounded-xl py-3.5" data-track={`inst_buy_${p.slug}`}>Get the {i.label} pack <ArrowRight className="size-4" /></ButtonLink>
     </article>
   );
