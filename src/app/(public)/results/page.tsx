@@ -9,7 +9,7 @@ import { ReviewCard } from "@/components/site/review-card";
 import { Head } from "@/components/site/home-v2";
 import { getResults } from "@/lib/content";
 import { ALSO_CONVERTED, TRACK_RECORD } from "@/lib/owner-profile";
-import { REVIEWS, WINS } from "@/lib/reviews";
+import { REVIEW_GROUPS } from "@/lib/reviews";
 
 export const generateMetadata = (): Promise<Metadata> => gatedMetadata({ title: "Results and reviews", description: "Calls converted last season by students our founder mentored, and what they wrote afterwards." });
 export const dynamic = "force-dynamic";
@@ -48,18 +48,30 @@ export default async function ResultsPage() {
 
       <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-24">
         <Head eyebrow="Reviews" id="reviews-title" title="What students *wrote back.*" center />
-        <div className="gap-5 sm:columns-2 lg:columns-3">
-          {REVIEWS.map((r, i) => <div key={i} className="mb-5 break-inside-avoid"><ReviewCard review={r} /></div>)}
-          {testimonials.map((t) => (
-            <figure key={t.quote} className="glass-dark mb-5 break-inside-avoid rounded-3xl p-5 ring-1 ring-gold/25">
-              <blockquote className="text-pretty text-[14.5px] leading-[1.65] text-surface">{t.quote}</blockquote>
-              <figcaption className="mt-3 border-t border-white/10 pt-3 text-[12px] font-semibold text-gold">{t.who}</figcaption>
-            </figure>
+        <div className="flex flex-col gap-12">
+          {REVIEW_GROUPS.map((g) => (
+            <div key={g.id}>
+              <h3 className="mb-5 flex items-center gap-4 font-display text-[22px] font-bold leading-tight text-surface sm:text-[26px]">
+                <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/50" />{g.title}<span aria-hidden className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/50" />
+              </h3>
+              <ul className="flex flex-wrap justify-center gap-5">
+                {g.reviews.map((r, i) => <li key={i} className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]"><ReviewCard review={r} /></li>)}
+              </ul>
+            </div>
           ))}
+          {testimonials.length > 0 && (
+            <ul className="flex flex-wrap justify-center gap-5">
+              {testimonials.map((t) => (
+                <li key={t.quote} className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]">
+                  <figure className="glass-dark h-full rounded-3xl p-5 ring-1 ring-gold/25">
+                    <blockquote className="text-pretty text-[14.5px] leading-[1.65] text-surface">{t.quote}</blockquote>
+                    <figcaption className="mt-3 border-t border-white/10 pt-3 text-[12px] font-semibold text-gold">{t.who}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <ul className="mt-1 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {WINS.map((w) => <li key={w.tag} className="h-full [&>figure]:h-full"><ReviewCard review={w} /></li>)}
-        </ul>
         <p className="mx-auto mt-6 max-w-[68ch] text-center text-[12px] leading-[1.7] text-dark-muted">Messages sent on WhatsApp to our founder, who mentored these students. Only first names are shown, and messages are trimmed and lightly tidied. Numbers are our founder&apos;s mentoring record. The Converts Club is independent and not affiliated with any college or institute.</p>
       </section>
     </DarkPage>
