@@ -2,6 +2,8 @@ import { guardGdpi } from "@/server/gdpi-guard";
 import { notFound } from "next/navigation";
 import { PortalPage } from "@/components/portal/portal-page";
 import { BookFlow } from "@/components/student/book-flow";
+import { RequestFlow } from "@/components/student/request-flow";
+import { getSettings } from "@/lib/settings-db";
 import { db } from "@/lib/db";
 import { getProduct } from "@/lib/catalog";
 import { formatPaise } from "@/lib/money";
@@ -17,7 +19,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   await guardGdpi("book");
   const user = await requireStudent();
   const { reschedule: rid, mentor: mentorParam, type: typeParam, focus: focusParam } = await searchParams;
-  const [bal, guidance] = await Promise.all([getBalances(db, user.id), getProduct("quick-guidance")]);
+  const [bal, guidance, settings] = await Promise.all([getBalances(db, user.id), getProduct("quick-guidance"), getSettings()]);
   const credits = Object.fromEntries(Object.entries(bal).map(([k, v]) => [k, v?.available ?? 0]));
 
   let reschedule;
@@ -36,7 +38,9 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const initialFocus = ["HR_PROFILE", "ACADEMICS", "STRESS", "INSTITUTE_FINAL", "CURRENT_AFFAIRS", "CROSS_QUESTIONING"].includes(focusParam ?? "") ? focusParam : undefined;
   return (
     <PortalPage>
-      <BookFlow credits={credits} guidancePrice={guidance ? formatPaise(guidance.pricePaise) : "₹299"} reschedule={reschedule} rebook={rebook} initialType={initialType} initialFocus={initialFocus} />
+      {settings.bookingMode === "ADMIN_APPROVAL" ? (
+        <RequestFlow credits={credits} reschedule={reschedule} initialType={initialType} initialFocus={initialFocus} minLeadHours={settings.minLeadHours} />
+      ) : <BookFlow credits={credits} guidancePrice={guidance ? formatPaise(guidance.pricePaise) : "₹299"} reschedule={reschedule} rebook={rebook} initialType={initialType} initialFocus={initialFocus} />}
     </PortalPage>
   );
 }

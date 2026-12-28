@@ -4,6 +4,8 @@ import { PortalPage } from "@/components/portal/portal-page";
 import { Avatar, Empty, Flash, StatusPill } from "@/components/portal/ui";
 import { fmtDayNum, fmtMon, fmtTime } from "@/lib/format";
 import { AdminCancelButton, AssignPicker, ConfirmButton } from "@/components/admin/assign-controls";
+import { RequestControls } from "@/components/admin/request-controls";
+import { secondChoice } from "@/lib/request-times";
 import { adminDb } from "@/server/demo";
 import { fmtWhen } from "@/lib/format";
 import { sessionTitle } from "@/lib/labels";
@@ -23,11 +25,15 @@ const nm = (n?: string | null) => n?.replace(/\s*\(demo.*?\)/, "") ?? "—";
 export default async function SchedulerPage() {
   const db = await adminDb();
   const now = new Date();
-  const [unassigned, upcoming, settings] = await Promise.all([
+  const [unassignedAll, upcomingAll, settings, requests] = await Promise.all([
     db.session.findMany({ where: { status: { in: ["CONFIRMED", "REQUESTED"] }, mentorId: null, startsAt: { gt: now } }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
     db.session.findMany({ where: { status: { in: ["CONFIRMED", "REQUESTED"] }, mentorId: { not: null }, startsAt: { gt: now, lt: new Date(now.getTime() + 7 * 86_400_000) } }, orderBy: { startsAt: "asc" }, take: 40, include: { student: { select: { name: true } }, mentor: { include: { user: { select: { name: true } } } } } }),
     getSettings(),
+    // Every request still waiting, however far off (or already past), so none slips out of sight.
+    db.session.findMany({ where: { status: "REQUESTED" }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true, phone: true } } } }),
   ]);
+  const unassigned = unassignedAll.filter((s) => s.status !== "REQUESTED");
+  const upcoming = upcomingAll.filter((s) => s.status !== "REQUESTED");
   const mentors = await db.mentorProfile.findMany({ where: { status: "ACTIVE" }, include: { user: { select: { name: true } } } });
   // Panel PIs need the owner to pick two more panelists, whenever they fall (not just in the next 7 days).
   const panels = await db.session.findMany({
@@ -57,6 +63,23 @@ export default async function SchedulerPage() {
   return (
     <PortalPage width="max-w-[1000px]">
       <ScheduleTabs active="assign" />
+      {requests.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Requests waiting for you">
+          <h2 className="type-label text-ink-faint">Requests waiting for you · {requests.length}</h2>
+          {requests.map((s) => {
+            const times = [s.startsAt, secondChoice(s.notes)].map((t, i) => (t ? { choice: i + 1, label: fmtWhen(t), past: t.getTime() <= now.getTime() } : null)).filter((t) => t !== null);
+            return (
+              <div key={s.id} className="flex flex-col gap-3 rounded-2xl border border-gold-line bg-card p-4 shadow-card">
+                <div className="flex items-center gap-3">
+                  <Avatar name={nm(s.student?.name)} />
+                  <div className="min-w-0 flex-1"><p className="text-[13.5px] font-semibold text-ink">{nm(s.student?.name)} · {sessionTitle(s.type, s.focus)}</p><p className="mt-0.5 text-[11.5px] text-ink-faint">{s.student?.phone ?? "No phone given"}</p></div>
+                </div>
+                <RequestControls sessionId={s.id} times={times} mentors={[...options(s.type, s.focus)].sort((a, b) => Number(mentors.find((m) => m.id === b.id)?.isAdminMentor) - Number(mentors.find((m) => m.id === a.id)?.isAdminMentor))} />
+              </div>
+            );
+          })}
+        </section>
+      )}
       {panels.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="Panel PIs to staff">
           <h2 className="type-label text-ink-faint">Panel PIs · pick two panelists for each</h2>

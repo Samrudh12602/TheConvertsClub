@@ -69,7 +69,7 @@ export async function adminBookFor(actor: Actor, studentId: string, type: Sessio
   if (Number.isNaN(startsAt.getTime())) throw new AdminError("Pick a time.");
   const held = await holdSlot(studentId, type, focus, startsAt);
   try {
-    const session = await confirmBooking(studentId, held.slotId, type, focus);
+    const session = await confirmBooking(studentId, held.slotId, type, focus, true);
     await audit({ actorId: actor.id, action: "session.booked_by_admin", entity: "Session", entityId: session.id, after: { studentId, type, startsAt: startsAtIso } });
     return session;
   } catch (e) {

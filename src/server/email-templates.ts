@@ -6,7 +6,7 @@ import type { EmailProps } from "@/emails/transactional";
  * Tier is never a variable: no student-facing email can mention it.
  */
 export type TemplateKey =
-  | "magic_link" | "welcome" | "welcome_account" | "verify_email" | "booking_confirmed" | "booking_requested" | "reminder_24h" | "reminder_1h"
+  | "magic_link" | "welcome" | "welcome_account" | "verify_email" | "booking_confirmed" | "booking_requested" | "booking_declined" | "reminder_24h" | "reminder_1h"
   | "session_cancelled" | "session_rescheduled" | "feedback_published" | "review_completed"
   | "mentor_invite" | "mentor_added" | "mentor_assignment" | "mentor_availability_change"
   | "application_received" | "application_admin_alert"
@@ -30,6 +30,7 @@ export const TEMPLATES: Record<TemplateKey, TemplateDef> = {
   application_received: { subject: "We've got your mentor application", head: "Application received", body: "Our team reviews every application personally. If it's a fit, you'll hear back with next steps — otherwise, thanks for your time.", footer: "Reply to this email if you'd like to add anything." },
   application_admin_alert: { subject: "New mentor application: {name}", head: "New mentor application", body: "{name} ({institute}) just applied. LinkedIn and a photo are on file.", cta: "Review the application" },
   booking_confirmed: { subject: "Your {session} is confirmed — {when}", head: "You're booked", body: "Your mentor has your profile and will have read it before you join. Arrive two minutes early and treat it like the real thing.", cta: "Join link and details", footer: "Need to move it? Free until {deadline}, from your sessions page." },
+  booking_declined: { subject: "About your {session} request — let's find another time", head: "That time doesn't work", body: "{detail}", cta: "Pick new times" },
   booking_requested: { subject: "We've got your request — {session}, {when}", head: "Request received", body: "We'll confirm your slot shortly and email you the moment it's approved. Your credit is held until then.", cta: "See my sessions" },
   reminder_24h: { subject: "Tomorrow: {session} at {time}", head: "Your session is tomorrow", body: "A quick reminder. Have your resume and application form ready.", cta: "Session details", footer: "Need to move it? Free until {deadline}." },
   reminder_1h: { subject: "In an hour: {session}", head: "Starts at {time}", body: "Have your resume and application form open. Somewhere quiet, camera on, laptop not phone.", cta: "Join now", footer: "If something's gone wrong, reply to this email." },

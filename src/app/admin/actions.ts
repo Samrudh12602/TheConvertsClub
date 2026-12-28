@@ -14,6 +14,7 @@ import { sha256 } from "@/server/crypto";
 import { appUrl } from "@/lib/env";
 import { AdminError, approveAccruals, approveBonuses, assertConfigWritable, assignSession, confirmRequested, createPayoutRun, markPayoutPaid, previewBonuses, type Actor } from "@/server/admin";
 import { cancelSession, BookingError } from "@/server/booking";
+import { approveRequest, declineRequest } from "@/server/requests";
 import { AvailabilityError } from "@/server/availability";
 import { adminAddHours, adminBookFor, adminBookSlot, adminTimesFor, enableAdminMentor, pauseAdminMentor } from "@/server/admin-mentor";
 import { refundOrder, CheckoutError } from "@/server/checkout";
@@ -84,6 +85,19 @@ export async function setPanelistsAction(sessionId: string, mentorIds: string[])
 
 export async function confirmRequestedAction(sessionId: string): Promise<Result> {
   try { const actor = await guard("confirm"); await confirmRequested(actor, sessionId); refreshAll(); return { ok: true, message: "Confirmed." }; } catch (e) { return fail(e); }
+}
+
+export async function approveRequestAction(sessionId: string, choice: number, mentorId: string): Promise<Result> {
+  try { const actor = await guard("confirm"); await approveRequest(actor, sessionId, choice === 2 ? 2 : 1, mentorId); refreshAll(); return { ok: true, message: "Confirmed." }; } catch (e) { return fail(e); }
+}
+
+export async function declineRequestAction(sessionId: string, message: string): Promise<Result> {
+  try {
+    const actor = await guard("cancel");
+    const note = z.string().trim().min(5, "Write a short message.").max(600).parse(message);
+    await declineRequest(actor, sessionId, note); refreshAll();
+    return { ok: true, message: "Sent." };
+  } catch (e) { return fail(e); }
 }
 
 export async function adminCancelSessionAction(sessionId: string): Promise<Result> {

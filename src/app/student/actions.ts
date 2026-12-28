@@ -9,6 +9,7 @@ import { rateLimit } from "@/server/ratelimit";
 import { audit } from "@/server/audit";
 import { notify } from "@/server/notify";
 import { availableTimesRange, BookingError, cancelSession, confirmBooking, holdSlot, joinGd, leaveGd, releaseHold, rescheduleSession } from "@/server/booking";
+import { moveRequest, requestSession } from "@/server/requests";
 import { HOUR } from "@/server/scheduling";
 
 type Ok<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -61,6 +62,21 @@ export async function confirmBookingAction(slotId: string, type: string, focus: 
     const s = await confirmBooking(user.id, slotId, t as SessionType, focusSchema.parse(t === "MOCK_PI" ? focus : null) as PiFocus | null);
     revalidatePath("/student", "layout");
     return { ok: true, sessionId: s.id, status: s.status };
+  } catch (e) { return fail(e); }
+}
+
+/** Booking needs approval: the student asks for two times (a new session, or a move of an existing one). */
+export async function requestSessionAction(type: string, focus: string | null, first: string, second: string, sessionId?: string | null): Promise<Ok<{ sessionId: string }>> {
+  try {
+    const user = await guard("book");
+    let id = sessionId ? z.string().max(40).parse(sessionId) : null;
+    if (id) await moveRequest(user.id, id, first, second);
+    else {
+      const t = typeSchema.parse(type);
+      id = (await requestSession(user.id, t as SessionType, focusSchema.parse(t === "MOCK_PI" ? focus : null) as PiFocus | null, first, second)).id;
+    }
+    revalidatePath("/student", "layout");
+    return { ok: true, sessionId: id };
   } catch (e) { return fail(e); }
 }
 

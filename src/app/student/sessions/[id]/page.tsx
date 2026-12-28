@@ -12,6 +12,7 @@ import { RUBRIC, SESSION_STATUS, scoreTone, sessionTitle } from "@/lib/labels";
 import { getSettings } from "@/lib/settings-db";
 import { requireStudent } from "@/server/session";
 import { canReschedule, cancelOutcome } from "@/server/scheduling";
+import { secondChoice } from "@/lib/request-times";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Session" };
@@ -66,6 +67,7 @@ export default async function SessionDetail({ params, searchParams }: { params: 
   return (
     <PortalPage width="max-w-[920px]">
       {sp.booked && <Flash tone="green">{s.status === "REQUESTED" ? "Request received. We\u2019ll confirm shortly." : "You\u2019re booked. A confirmation is on its way to your inbox."}</Flash>}
+      {s.status === "REQUESTED" && s.startsAt && secondChoice(s.notes) && <Flash tone="amber">You asked for {fmtWhen(s.startsAt)} or {fmtWhen(secondChoice(s.notes)!)} IST. We&apos;ll confirm one of them by email.</Flash>}
       {sp.moved && <Flash tone="green">Session moved. We&apos;ve told your mentor.</Flash>}
       {header}
 

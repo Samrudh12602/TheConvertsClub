@@ -115,7 +115,7 @@ export async function releaseHold(studentId: string, slotId: string) {
 }
 
 /** Step 2: confirm a held slot. Reserves the credit, creates the session, then auto-confirms or queues for approval. */
-export async function confirmBooking(studentId: string, slotId: string, type: SessionType, focus: PiFocus | null) {
+export async function confirmBooking(studentId: string, slotId: string, type: SessionType, focus: PiFocus | null, byAdmin = false) {
   const s = await getSettings();
   const session = await db.$transaction(async (tx) => {
     await lockUser(tx, studentId);
@@ -127,7 +127,7 @@ export async function confirmBooking(studentId: string, slotId: string, type: Se
       const created = await tx.session.create({
         data: {
           type, focus, studentId, mentorId: slot.mentorId, slotId: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt,
-          meetingUrl: slot.mentor.meetingUrl, status: s.bookingMode === "AUTO_CONFIRM" ? "CONFIRMED" : "REQUESTED",
+          meetingUrl: slot.mentor.meetingUrl, status: byAdmin || s.bookingMode === "AUTO_CONFIRM" ? "CONFIRMED" : "REQUESTED",
         },
       });
       await reserveCredit(tx, { userId: studentId, kind: sessionCreditKind(type), sessionId: created.id });
@@ -172,7 +172,7 @@ export async function bookSpecificSlot(studentId: string, slotId: string, type: 
     if (r.count !== 1) throw new BookingError("Someone just took that slot.", "TAKEN");
   });
   try {
-    return await confirmBooking(studentId, slotId, type, focus);
+    return await confirmBooking(studentId, slotId, type, focus, true);
   } catch (e) {
     await releaseHold(studentId, slotId);
     throw e;
@@ -217,7 +217,7 @@ async function afterBooked(sessionId: string, kind: "new" | "moved") {
 }
 
 /** `byStaff`: we (admin) cancelled, not the student, so the credit always comes back, however late. */
-export async function cancelSession(studentId: string, sessionId: string, opts: { byStaff?: boolean } = {}) {
+export async function cancelSession(studentId: string, sessionId: string, opts: { byStaff?: boolean; note?: string } = {}) {
   const s = await getSettings();
   const t = now();
   const result = await db.$transaction(async (tx) => {
@@ -227,7 +227,7 @@ export async function cancelSession(studentId: string, sessionId: string, opts: 
     if (sess.status !== "CONFIRMED" && sess.status !== "REQUESTED") throw new BookingError("This session can't be cancelled.", "NOT_ALLOWED");
     if (!sess.startsAt) throw new BookingError("Session has no time.", "NOT_ALLOWED");
     if (sess.type === "PANEL_PI" && !opts.byStaff) throw new BookingError("A Panel PI can't be cancelled once it's booked, because three people hold that hour. If something urgent comes up, message us and we'll sort it out.", "NOT_ALLOWED");
-    const outcome = opts.byStaff ? "RELEASE" : cancelOutcome(sess.startsAt, t, s.cancelNoticeHours);
+    const outcome = opts.byStaff || sess.status === "REQUESTED" ? "RELEASE" : cancelOutcome(sess.startsAt, t, s.cancelNoticeHours);
     const kind = sessionCreditKind(sess.type);
     await tx.session.update({ where: { id: sess.id }, data: { status: "CANCELLED", cancelledAt: t } });
     if (sess.slotId) await tx.slot.update({ where: { id: sess.slotId }, data: { status: "OPEN", heldById: null, heldUntil: null } });
@@ -237,18 +237,19 @@ export async function cancelSession(studentId: string, sessionId: string, opts: 
     if (sess.gdBatchId) await tx.gdParticipant.updateMany({ where: { batchId: sess.gdBatchId, studentId }, data: { status: "LEFT" } });
     return { sess, outcome };
   });
-  await afterCancel(result.sess.id, result.outcome);
+  await afterCancel(result.sess.id, result.outcome, opts.note);
   if (result.sess.gdBatchId) await promoteWaitlist(result.sess.gdBatchId);
   return result.outcome;
 }
 
-async function afterCancel(sessionId: string, outcome: "RELEASE" | "CONSUME") {
+async function afterCancel(sessionId: string, outcome: "RELEASE" | "CONSUME", note?: string) {
   const s = await db.session.findUnique({ where: { id: sessionId }, include: { student: true, mentor: { include: { user: true } } } });
   if (!s?.startsAt || !s.student) return;
   const title = sessionTitle(s.type, s.focus);
   const settings = await getSettings();
-  await alertOwner({ title: `Session cancelled: ${s.student.name ?? s.student.email}, ${fmtWhen(s.startsAt)}`, body: `${who(s.student)} cancelled ${title}. ${outcome === "RELEASE" ? "The credit was returned." : "Cancelled late, so the credit was used."}`, href: "/admin/sessions", isDemo: s.student.isDemo });
-  await sendEmail({ template: "session_cancelled", to: s.student.email, vars: { session: title, when: fmtWhen(s.startsAt), detail: outcome === "RELEASE" ? "Your credit has been returned." : `Cancelled under ${settings.cancelNoticeHours} hours before the start, so the credit was used.` }, url: "/student/book" });
+  // A note means the admin closed it themselves, so there is nothing to tell them.
+  if (!note) await alertOwner({ title: `Session cancelled: ${s.student.name ?? s.student.email}, ${fmtWhen(s.startsAt)}`, body: `${who(s.student)} cancelled ${title}. ${outcome === "RELEASE" ? "The credit was returned." : "Cancelled late, so the credit was used."}`, href: "/admin/sessions", isDemo: s.student.isDemo });
+  await sendEmail({ template: note ? "booking_declined" : "session_cancelled", to: s.student.email, vars: { session: title, when: fmtWhen(s.startsAt), detail: note ? note : outcome === "RELEASE" ? "Your credit has been returned." : `Cancelled under ${settings.cancelNoticeHours} hours before the start, so the credit was used.` }, url: "/student/book" });
   if (s.mentor?.user.role === "ADMIN" && s.endsAt) {
     await addToOwnerCalendar({ uid: `session-${s.id}`, title: `${title}: ${s.student.name ?? "student"} (cancelled)`, startsAt: s.startsAt, endsAt: s.endsAt, url: s.meetingUrl, status: "CANCELLED", isDemo: s.student.isDemo });
   }
