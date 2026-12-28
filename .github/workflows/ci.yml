@@ -17,9 +17,5 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm run build
-        env:
-          APP_ENV: production
-          # Placeholders so route modules can load during page-data collection; the build never connects.
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-          AUTH_SECRET: ci-placeholder-secret-not-used-at-runtime
+      # No build step here: pages read site settings from the database while building, and CI has none.
+      # Vercel builds every push and pull request with the real configuration.
