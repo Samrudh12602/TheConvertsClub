@@ -40,7 +40,7 @@ async function tell(sessionId: string, moved: boolean) {
     href: "/admin/scheduler", isDemo: s.student.isDemo,
   });
   const admins = await db.user.findMany({ where: { role: "ADMIN", status: "ACTIVE", isDemo: s.student.isDemo }, select: { id: true } });
-  await Promise.all(admins.map((a) => notify(a.id, { title: `Approve ${title} for ${s.student!.name ?? "a student"}`, href: "/admin/scheduler" })));
+  await Promise.all(admins.map((a) => notify(a.id, { title: `Approve ${title} for ${s.student!.name ?? "a student"}`, href: "/admin/scheduler" }, { email: false })));
 }
 
 /** A student asks for a session at one of two times. The credit is held until the admin answers. */

@@ -6,7 +6,8 @@ const FILE = "/Users/samrudhdhaimodkar/Downloads/CAT_2026_Mock_1.docx";
 
 // Runs against the real CAT paper when it is on this machine; skipped elsewhere (CI has no copy).
 describe.skipIf(!existsSync(FILE))("CAT mock 1 (the real paper)", () => {
-  const p = parseMockDocx(new Uint8Array(readFileSync(FILE)), { exam: "CAT" });
+  // A skipped suite still runs this body, so only read the paper when it is there.
+  const p = existsSync(FILE) ? parseMockDocx(new Uint8Array(readFileSync(FILE)), { exam: "CAT" }) : (undefined as unknown as ReturnType<typeof parseMockDocx>);
   it("reads 68 questions in three sections of 24, 22 and 22, with no problems", () => {
     expect(p.problems).toEqual([]);
     expect(p.total).toBe(68);

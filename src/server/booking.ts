@@ -202,7 +202,8 @@ async function afterBooked(sessionId: string, kind: "new" | "moved") {
   });
   await notify(s.student.id, { title: s.status === "CONFIRMED" ? `${title} confirmed — ${vars.when}` : `Request received — ${title}, ${vars.when}`, href: `/student/sessions/${s.id}` });
   if (s.mentor && s.status === "CONFIRMED") {
-    await sendEmail({ template: "mentor_assignment", to: s.mentor.user.email, vars: { student: s.student.name ?? "A student", when: vars.when, detail: `${title} with ${s.student.name ?? "a student"}, ${vars.when} IST. Feedback is due ${settings.feedbackDueHours} hours after the session.` }, url: `/mentor/sessions/${s.id}`,
+    // The owner already has the booking alert above and gets a calendar invitation below.
+    if (s.mentor.user.role !== "ADMIN") await sendEmail({ template: "mentor_assignment", to: s.mentor.user.email, vars: { student: s.student.name ?? "A student", when: vars.when, detail: `${title} with ${s.student.name ?? "a student"}, ${vars.when} IST. Feedback is due ${settings.feedbackDueHours} hours after the session.` }, url: `/mentor/sessions/${s.id}`,
       attachments: s.endsAt ? [icsAttachment({ uid: s.id, title: `${title} with ${s.student.name ?? "a student"}`, startsAt: s.startsAt, endsAt: s.endsAt, url: s.meetingUrl })] : undefined });
     await notify(s.mentor.userId, { title: `New session: ${s.student.name ?? "Student"}, ${vars.when}`, href: `/mentor/sessions/${s.id}` });
     // The owner's own sessions go straight onto their Google Calendar (a move updates the same event).
@@ -254,7 +255,8 @@ async function afterCancel(sessionId: string, outcome: "RELEASE" | "CONSUME", no
     await addToOwnerCalendar({ uid: `session-${s.id}`, title: `${title}: ${s.student.name ?? "student"} (cancelled)`, startsAt: s.startsAt, endsAt: s.endsAt, url: s.meetingUrl, status: "CANCELLED", isDemo: s.student.isDemo });
   }
   if (s.mentor) {
-    await sendEmail({ template: "mentor_availability_change", to: s.mentor.user.email, vars: { when: fmtWhen(s.startsAt), detail: `${s.student.name ?? "A student"} cancelled ${title} on ${fmtWhen(s.startsAt)}. The slot is open again.` }, url: "/mentor/availability" });
+    // The owner gets the cancellation alert and the calendar update above, so no third email as the mentor.
+    if (s.mentor.user.role !== "ADMIN") await sendEmail({ template: "mentor_availability_change", to: s.mentor.user.email, vars: { when: fmtWhen(s.startsAt), detail: `${s.student.name ?? "A student"} cancelled ${title} on ${fmtWhen(s.startsAt)}. The slot is open again.` }, url: "/mentor/availability" });
     await notify(s.mentor.userId, { title: `Cancelled: ${s.student.name ?? "student"}, ${fmtWhen(s.startsAt)}`, href: "/mentor/sessions" });
   }
   if (s.type === "PANEL_PI") {

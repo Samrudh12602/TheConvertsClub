@@ -266,7 +266,7 @@ async function alertAdminDirectRequest(r: { orderId: string; user: { id: string;
       });
     }
     const admins = await db.user.findMany({ where: { role: "ADMIN", status: "ACTIVE", isDemo: r.user.isDemo }, select: { id: true } });
-    await Promise.all(admins.map((a) => notify(a.id, { title: isGuidanceSlug(r.product.slug) ? `Call ${r.user.name ?? "a student"}: ${label}` : `${r.user.name ?? "A student"} asked for: ${label}`, body: isGuidanceSlug(r.product.slug) ? `Phone ${callNumber ?? "(no number given)"}` : "They'll book a slot with you next.", href: isGuidanceSlug(r.product.slug) ? "/admin/inbox" : `/admin/students/${r.user.id}` })));
+    await Promise.all(admins.map((a) => notify(a.id, { title: isGuidanceSlug(r.product.slug) ? `Call ${r.user.name ?? "a student"}: ${label}` : `${r.user.name ?? "A student"} asked for: ${label}`, body: isGuidanceSlug(r.product.slug) ? `Phone ${callNumber ?? "(no number given)"}` : "They'll book a slot with you next.", href: isGuidanceSlug(r.product.slug) ? "/admin/inbox" : `/admin/students/${r.user.id}` }, { email: false }))); // the payment alert already reached the owner
   } catch (e) { console.error("direct request alert failed", e); }
 }
 

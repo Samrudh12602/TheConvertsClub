@@ -46,6 +46,7 @@ export async function assignSession(actor: Actor, sessionId: string, mentorId: s
     const s = await tx.session.findUnique({ where: { id: sessionId }, include: { student: true } });
     if (!s?.startsAt || !s.endsAt) throw new AdminError("Session not found.");
     if (!["CONFIRMED", "REQUESTED"].includes(s.status)) throw new AdminError("Only upcoming sessions can be assigned.");
+    if (s.status === "CONFIRMED" && s.mentorId === mentorId) return null; // already theirs: nothing to do, nobody to email
     if (s.type === "PANEL_PI") throw new AdminError("A Panel PI is staffed automatically (you plus two mentors). To change it, cancel it and let the student rebook.");
     const mentor = await tx.mentorProfile.findUnique({ where: { id: mentorId }, include: { user: true } });
     if (!mentor || mentor.status !== "ACTIVE") throw new AdminError("That mentor isn't active.");
@@ -61,10 +62,12 @@ export async function assignSession(actor: Actor, sessionId: string, mentorId: s
     const old = oldMentorId && oldMentorId !== mentorId ? await tx.mentorProfile.findUnique({ where: { id: oldMentorId }, include: { user: true } }) : null;
     return { s, mentor, old };
   });
+  if (!out) return;
   await ensureMeetingUrl(out.s.id);
   const title = sessionTitle(out.s.type, out.s.focus);
   const when = fmtWhen(out.s.startsAt!);
-  await sendEmail({ template: "mentor_assignment", to: out.mentor.user.email, vars: { student: out.s.student?.name ?? "A student", when, detail: `${title} with ${out.s.student?.name ?? "a student"}, ${when} IST.` }, url: `/mentor/sessions/${out.s.id}` });
+  // Taking it yourself needs no "assigned to you" email: the calendar invitation below is enough.
+  if (out.mentor.userId !== actor.id) await sendEmail({ template: "mentor_assignment", to: out.mentor.user.email, vars: { student: out.s.student?.name ?? "A student", when, detail: `${title} with ${out.s.student?.name ?? "a student"}, ${when} IST.` }, url: `/mentor/sessions/${out.s.id}` });
   await notify(out.mentor.userId, { title: `Assigned: ${out.s.student?.name ?? "session"}, ${when}`, href: `/mentor/sessions/${out.s.id}` });
   if (out.mentor.user.role === "ADMIN" && out.s.startsAt && out.s.endsAt) {
     const fresh = await db.session.findUnique({ where: { id: out.s.id }, select: { meetingUrl: true } });

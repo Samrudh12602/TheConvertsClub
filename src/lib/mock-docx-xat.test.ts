@@ -31,7 +31,8 @@ describe("XAT paper format", () => {
 
 // Runs against the real XAT paper when it is on this machine; skipped elsewhere (CI has no copy).
 describe.skipIf(!existsSync(FILE))("XAT mock 1 (the real paper)", () => {
-  const p = parseMockDocx(new Uint8Array(readFileSync(FILE)), { exam: "XAT" });
+  // A skipped suite still runs this body, so only read the paper when it is there.
+  const p = existsSync(FILE) ? parseMockDocx(new Uint8Array(readFileSync(FILE)), { exam: "XAT" }) : (undefined as unknown as ReturnType<typeof parseMockDocx>);
   it("reads 95 questions in sections of 26, 21, 28 and 20 with no problems or warnings", () => {
     expect(p.problems).toEqual([]);
     expect(p.warnings).toEqual([]);
