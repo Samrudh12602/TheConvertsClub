@@ -16,9 +16,11 @@ export async function loadInbox(isDemoViewer: boolean, now = new Date()): Promis
   const db = await adminDb();
   const settings = await getSettings();
   const cutoff = new Date(now.getTime() - settings.feedbackDueHours * HOUR);
-  const [overdue, unassigned, applications, reviews, unspent, convos, failed, panels, deletions] = await Promise.all([
+  const [requests, calls, overdue, unassigned, applications, reviews, unspent, convos, failed, panels, deletions] = await Promise.all([
+    db.session.findMany({ where: { status: "REQUESTED" }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
+    db.session.findMany({ where: { status: "CONFIRMED", type: { in: CALL_TYPES }, startsAt: { lte: now } }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
     db.session.findMany({ where: { status: "CONFIRMED", type: { notIn: CALL_TYPES }, feedback: null, startsAt: { lt: cutoff } }, orderBy: { startsAt: "asc" }, take: 200, include: { mentor: { include: { user: { select: { name: true } } } }, student: { select: { name: true } } } }),
-    db.session.findMany({ where: { status: { in: ["CONFIRMED", "REQUESTED"] }, mentorId: null, startsAt: { gt: now } }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
+    db.session.findMany({ where: { status: "CONFIRMED", mentorId: null, startsAt: { gt: now } }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
     db.mentorApplication.findMany({ where: { stage: { in: ["NEW", "SCREENING", "TRIAL_MOCK"] } }, orderBy: { createdAt: "asc" } }),
     db.review.findMany({ where: { status: "SUBMITTED" }, orderBy: { submittedAt: "asc" }, include: { student: { select: { name: true } } } }),
     // Students who paid for a session with the owner (trial or direct) and haven't booked it yet.
@@ -36,7 +38,13 @@ export async function loadInbox(isDemoViewer: boolean, now = new Date()): Promis
   const waitingDeletion = deletions.filter((d) => d.actor && !d.actor.deletedAt);
 
   const needPanel = panels.filter((p) => p.panelists.filter((x) => x.status === "ACCEPTED").length < 2);
+  const when = (d: Date | null) => (d ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(d) : "");
+  const kind = (t: string) => t.replace(/_/g, " ").toLowerCase();
   const groups: InboxGroup[] = [
+    { key: "requests", label: "Booking requests waiting for you", href: "/admin/scheduler", cta: "Answer requests", icon: "calendar", total: requests.length,
+      items: requests.slice(0, 6).map((s) => ({ id: s.id, title: `${nm(s.student?.name)} · ${kind(s.type)}`, meta: when(s.startsAt), href: "/admin/scheduler", tone: "oxblood" as const })) },
+    { key: "calls", label: "Calls to mark done or not done", href: "/admin/sessions?filter=close", cta: "Close them", icon: "clock", total: calls.length,
+      items: calls.slice(0, 6).map((s) => ({ id: s.id, title: `${nm(s.student?.name)} · ${kind(s.type)}`, meta: when(s.startsAt), href: "/admin/sessions?filter=close", tone: "amber" as const })) },
     { key: "panels", label: "Panel PIs waiting on panelists", href: "/admin/scheduler", cta: "Pick panelists", icon: "gift", total: needPanel.length,
       items: needPanel.slice(0, 6).map((p) => ({ id: p.id, title: `${nm(p.student?.name)} · Panel PI`, meta: `${p.panelists.filter((x) => x.status === "ACCEPTED").length}/2 accepted · ${p.startsAt ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(p.startsAt) : ""}`, href: "/admin/scheduler", tone: "oxblood" as const })) },
     { key: "overdue", label: "Mentor feedback overdue", href: "/admin/sessions", cta: "Open sessions", icon: "clock", total: overdue.length,

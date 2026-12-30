@@ -3,21 +3,27 @@ import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, StatusPill } from "@/components/portal/ui";
 import { StageSelect } from "@/components/admin/application-stage-select";
 import { PromoteButton } from "@/components/admin/promote-application";
+import { FilterTabs } from "@/components/admin/filter-tabs";
 import { adminDb } from "@/server/demo";
 import { fmtDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mentor applications" };
 
-export default async function ApplicationsPage() {
+const STAGES = [["all", "Everyone"], ["NEW", "New"], ["SCREENING", "Screening"], ["TRIAL_MOCK", "Trial mock"], ["OFFER", "Offer"], ["ACCEPTED", "Accepted"], ["REJECTED", "Rejected"]] as const;
+
+export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<{ stage?: string }> }) {
   const db = await adminDb();
-  const apps = await db.mentorApplication.findMany({ orderBy: { createdAt: "desc" } });
+  const { stage = "all" } = await searchParams;
+  const all = await db.mentorApplication.findMany({ orderBy: { createdAt: "desc" } });
+  const apps = stage === "all" ? all : all.filter((a) => a.stage === stage);
   return (
     <PortalPage>
-      {apps.length === 0 ? <Empty>No applications yet. Point people to /become-a-mentor.</Empty> : (
+      {all.length > 0 && <FilterTabs label="Stage" current={stage} tabs={STAGES.map(([id, label]) => ({ id, label, href: id === "all" ? "/admin/applications" : `/admin/applications?stage=${id}`, count: id === "all" ? all.length : all.filter((a) => a.stage === id).length }))} />}
+      {apps.length === 0 ? <Empty>{all.length === 0 ? "No applications yet. Point people to /become-a-mentor." : "No one is at this stage."}</Empty> : (
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
           {apps.map((a) => (
-            <div key={a.id} className="flex flex-col gap-2 rounded-[11px] border border-line bg-card p-4">
+            <div key={a.id} data-item className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4 shadow-card">
               <div className="flex items-start gap-3">
                 {a.photoKey ? (
                   // eslint-disable-next-line @next/next/no-img-element -- private admin-only file, not an optimizable static asset

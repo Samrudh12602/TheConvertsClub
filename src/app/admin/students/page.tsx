@@ -4,6 +4,7 @@ import { ChevronRight, GraduationCap, MailOpen, MessageCircle, Search, UserPlus,
 import { PortalPage } from "@/components/portal/portal-page";
 import { Avatar, Empty, StatusPill } from "@/components/portal/ui";
 import { ExportLinks } from "@/components/admin/reassign-all";
+import { ContactActions } from "@/components/admin/contact-actions";
 import { StatTile } from "@/components/admin/viz/stat-tile";
 import { nowMs } from "@/lib/datetime";
 import { fmtTime, fmtWhen, relative } from "@/lib/format";
@@ -133,7 +134,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         <span className="ml-auto"><ExportLinks types={[{ type: "students", label: "Export students (CSV)" }, { type: "payments", label: "Export payments (CSV)" }]} /></span>
       </form>
 
-      <nav aria-label="Views" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+      <nav aria-label="Views" className="admin-tabs -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
         {VIEWS.map((v) => {
           const n = v.key === "all" ? total : rows.filter((r) => inView(r, v.key)).length;
           const hot = v.key === "waiting" && n > 0;
@@ -150,7 +151,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             const exam = r.from?.exam || s.studentProfile?.examsAppearing?.join(" + ") || "";
             const from = r.from?.campaign || r.from?.source || (r.from?.fbclid ? "Meta ad" : "");
             return (
-              <li key={s.id}>
+              <li key={s.id} data-item className="group/row relative rounded-2xl">
                 <Link href={`/admin/students/${s.id}`} prefetch={false} className="group grid items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-card p-3.5 text-inherit no-underline shadow-card transition-all hover:-translate-y-px hover:border-oxblood-line hover:shadow-lift hover:no-underline md:grid-cols-[minmax(230px,1.3fr)_minmax(210px,1.2fr)_minmax(120px,0.7fr)_minmax(120px,0.6fr)_auto]">
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="relative flex-none"><Avatar name={label} size={44} />{r.waiting && <span aria-label="Awaiting your reply" className="absolute -right-0.5 -top-0.5 size-3.5 rounded-full border-2 border-card bg-oxblood" />}</span>
@@ -176,6 +177,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   </span>
                   <span className="flex items-center gap-2 md:justify-end">{s.status !== "ACTIVE" && <StatusPill tone="oxblood">Suspended</StatusPill>}<ChevronRight aria-hidden className="size-4 flex-none text-ink-faint transition-transform group-hover:translate-x-0.5" /></span>
                 </Link>
+                <ContactActions name={label} email={s.email} phone={s.phone} />
               </li>
             );
           })}

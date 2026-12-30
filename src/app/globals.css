@@ -391,3 +391,77 @@ details[open] > .faq-body { animation: faq-open 0.35s ease both; }
 .anim-spin-38-rev { animation: spin-slow-rev 38s linear infinite; }
 @keyframes shackle { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-5px); } 90% { transform: translateY(0); } }
 .anim-shackle { animation: shackle 4.5s ease-in-out infinite; }
+
+/* ------------------------------------------------------------------ admin console: the look the owner picks
+ * Everything is scoped to [data-admin] (components/admin/shell/look.tsx), so nothing here reaches students or mentors.
+ * Spacing, corners and colours are variables the utilities already read, so changing them restyles every tab at once. */
+[data-admin] { --admin-solid: #7a1f2b; }
+[data-admin][data-accent="blue"] { --admin-solid: #1d4f91; --color-oxblood: #1d4f91; --color-oxblood-deep: #163d70; --color-oxblood-hover: #2660ad; --color-oxblood-tint: #e8eff9; --color-oxblood-line: #c5d6ee; --color-oxblood-pale: #d3e0f1; }
+[data-admin][data-accent="indigo"] { --admin-solid: #3f3a9e; --color-oxblood: #3f3a9e; --color-oxblood-deep: #2f2b7d; --color-oxblood-hover: #4f49b8; --color-oxblood-tint: #eeedfa; --color-oxblood-line: #d2d0f0; --color-oxblood-pale: #dcdaf3; }
+[data-admin][data-accent="plum"] { --admin-solid: #6d2c63; --color-oxblood: #6d2c63; --color-oxblood-deep: #54214c; --color-oxblood-hover: #83387a; --color-oxblood-tint: #f4e9f2; --color-oxblood-line: #e3cbdf; --color-oxblood-pale: #e9d6e5; }
+[data-admin][data-accent="amber"] { --admin-solid: #96480d; --color-oxblood: #96480d; --color-oxblood-deep: #743709; --color-oxblood-hover: #ad5612; --color-oxblood-tint: #faefe4; --color-oxblood-line: #ecd2b7; --color-oxblood-pale: #f0dcc6; }
+[data-admin][data-accent="graphite"] { --admin-solid: #35302b; --color-oxblood: #35302b; --color-oxblood-deep: #1f1c19; --color-oxblood-hover: #4a433c; --color-oxblood-tint: #eeebe6; --color-oxblood-line: #d8d2c9; --color-oxblood-pale: #e0dbd3; }
+:root[data-theme="dark"] [data-admin][data-accent="blue"] { --color-oxblood: #7eaae8; --color-oxblood-deep: #a3c3f1; --color-oxblood-hover: #92b9ee; --color-oxblood-tint: #1b2739; --color-oxblood-line: #2f4466; --color-oxblood-pale: #26374f; }
+:root[data-theme="dark"] [data-admin][data-accent="indigo"] { --color-oxblood: #a19ef4; --color-oxblood-deep: #bdbbf8; --color-oxblood-hover: #b0adf6; --color-oxblood-tint: #25243f; --color-oxblood-line: #413e6b; --color-oxblood-pale: #333154; }
+:root[data-theme="dark"] [data-admin][data-accent="plum"] { --color-oxblood: #d68ecd; --color-oxblood-deep: #e5aede; --color-oxblood-hover: #de9ed6; --color-oxblood-tint: #35213a; --color-oxblood-line: #583660; --color-oxblood-pale: #462b4c; }
+:root[data-theme="dark"] [data-admin][data-accent="amber"] { --color-oxblood: #e6a063; --color-oxblood-deep: #f0bb8b; --color-oxblood-hover: #ecad76; --color-oxblood-tint: #372616; --color-oxblood-line: #5d3f22; --color-oxblood-pale: #49321b; }
+:root[data-theme="dark"] [data-admin][data-accent="graphite"] { --color-oxblood: #cfc7bb; --color-oxblood-deep: #e8e2d8; --color-oxblood-hover: #ddd6ca; --color-oxblood-tint: #2f2a25; --color-oxblood-line: #4a433b; --color-oxblood-pale: #3b352f; }
+
+:root [data-admin] .bg-brand { background: linear-gradient(180deg, color-mix(in srgb, var(--admin-solid) 88%, white) 0%, var(--admin-solid) 100%); }
+[data-admin] .shadow-glow { box-shadow: 0 6px 18px color-mix(in srgb, var(--admin-solid) 32%, transparent); }
+[data-admin] .bg-night { background: radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--admin-solid) 55%, transparent), transparent 60%), radial-gradient(70% 60% at 0% 100%, rgba(176, 122, 30, 0.18), transparent 60%), linear-gradient(160deg, #1d1712 0%, #0f0c09 100%); }
+
+/* Dark mode: a selected chip is light, so its text must be dark; and the big number tiles stay deep enough to read white on. */
+:root[data-theme="dark"] [data-admin] .bg-ink.text-white, :root[data-theme="dark"] [data-admin] .bg-ink.text-white span { color: var(--color-paper); }
+:root[data-theme="dark"] [data-admin] .admin-tile { box-shadow: inset 0 0 0 100vmax rgba(12, 9, 7, 0.5); }
+
+[data-admin][data-density="compact"] { --spacing: 0.208rem; }
+[data-admin][data-density="roomy"] { --spacing: 0.286rem; }
+[data-admin][data-corners="sharp"] { --radius-md: 2px; --radius-lg: 3px; --radius-xl: 4px; --radius-2xl: 5px; --radius-3xl: 6px; }
+[data-admin][data-corners="round"] { --radius-md: 10px; --radius-lg: 14px; --radius-xl: 20px; --radius-2xl: 26px; --radius-3xl: 34px; }
+[data-admin][data-text="small"] .admin-content { zoom: 0.93; }
+[data-admin][data-text="large"] .admin-content { zoom: 1.1; }
+[data-admin][data-cards="flat"] :is(.shadow-card, .shadow-lift, .shadow-xs), [data-admin][data-cards="flat"] .admin-content section.rounded-xl:hover { box-shadow: none; }
+
+[data-admin] .admin-content > div { margin-inline: auto; }
+[data-admin][data-width="wide"] .admin-content > div { max-width: none; }
+[data-admin][data-backdrop="glow"] .admin-main { background: radial-gradient(1100px 420px at 85% -80px, color-mix(in srgb, var(--admin-solid) 11%, transparent), transparent 70%), radial-gradient(900px 500px at -5% 40%, rgba(176, 122, 30, 0.08), transparent 70%); }
+[data-admin][data-backdrop="grid"] .admin-main { background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 13%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+
+/* Sidebar colours */
+[data-admin] .admin-nav { --nav-text: #b5ada2; --nav-strong: #fbf9f6; --nav-label: #8c8377; --nav-active: rgba(255, 255, 255, 0.1); --nav-hover: rgba(255, 255, 255, 0.06); --nav-line: rgba(255, 255, 255, 0.1); --nav-mark: color-mix(in srgb, var(--admin-solid) 55%, white); --nav-badge: #fbf9f6; --nav-badge-text: #16130f; background: linear-gradient(170deg, #1d1712 0%, #0f0c09 100%); }
+[data-admin][data-tone="light"] .admin-nav { --nav-text: var(--color-ink-muted); --nav-strong: var(--color-ink); --nav-label: var(--color-ink-faint); --nav-active: var(--color-oxblood-tint); --nav-hover: var(--color-line-soft); --nav-line: var(--color-line); --nav-mark: var(--color-oxblood); --nav-badge: var(--admin-solid); --nav-badge-text: #fff; background: var(--color-card); box-shadow: 1px 0 0 var(--color-line); }
+[data-admin][data-tone="accent"] .admin-nav { --nav-text: rgba(255, 255, 255, 0.78); --nav-strong: #fff; --nav-label: rgba(255, 255, 255, 0.6); --nav-active: rgba(255, 255, 255, 0.18); --nav-hover: rgba(255, 255, 255, 0.1); --nav-line: rgba(255, 255, 255, 0.18); --nav-mark: #fff; --nav-badge: #fff; --nav-badge-text: var(--admin-solid); background: linear-gradient(175deg, var(--admin-solid) 0%, color-mix(in srgb, var(--admin-solid) 55%, black) 100%); }
+
+/* Tables: the header row stays put and the row under the pointer lights up, on every tab. */
+[data-admin] .admin-content tbody tr { transition: background-color 0.15s ease; }
+[data-admin] .admin-content tbody tr:hover { background: color-mix(in srgb, var(--color-oxblood-tint) 45%, transparent); }
+[data-admin] [data-filtered] { display: none !important; }
+[data-admin] .dash-item { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); min-width: 0; }
+
+/* Motion on every tab: the page's blocks arrive one after another. "backwards" leaves no transform behind, so menus and pop-ups
+ * are not trapped under the block that follows them. */
+/* A card with nothing to show (no mock running, say) takes no room. */
+[data-admin] .dash-item:has(> div:only-child:empty) { display: none; }
+[data-admin] .admin-content > div > * { animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+[data-admin] .admin-content > div > :nth-child(2) { animation-delay: 60ms; }
+[data-admin] .admin-content > div > :nth-child(3) { animation-delay: 120ms; }
+[data-admin] .admin-content > div > :nth-child(4) { animation-delay: 180ms; }
+[data-admin] .admin-content > div > :nth-child(5) { animation-delay: 230ms; }
+[data-admin] .admin-content > div > :nth-child(n + 6) { animation-delay: 280ms; }
+
+/* Panels: deeper corners, an accent mark by the heading, and a gentle lift under the pointer. */
+[data-admin] .admin-content section.rounded-xl { border-radius: var(--radius-2xl); transition: box-shadow 0.25s ease, border-color 0.25s ease; }
+[data-admin] .admin-content section.rounded-xl:hover { box-shadow: var(--shadow-lift); border-color: var(--color-oxblood-line); }
+[data-admin] .admin-content section > header h2 { display: flex; align-items: center; gap: 0.55rem; }
+[data-admin] .admin-content section > header h2::before { content: ""; width: 4px; height: 1.05em; border-radius: 4px; background: linear-gradient(180deg, var(--color-oxblood), var(--color-gold)); }
+
+/* Lists and cards move when you point at them. */
+[data-admin] .admin-content [data-item] { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.15s ease; }
+[data-admin] .admin-content [data-item].rounded-2xl:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); border-color: var(--color-oxblood-line); }
+[data-admin] .admin-content thead tr { background: linear-gradient(180deg, var(--color-oxblood-tint), transparent); }
+[data-admin] .admin-content :is(input, select, textarea) { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+[data-admin] .admin-content :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { border-color: var(--color-oxblood); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-oxblood) 18%, transparent); }
+[data-admin] .admin-content button:not(:disabled):active { transform: scale(0.97); }
+[data-admin] .admin-content .admin-tabs a { transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+[data-admin] .admin-content .admin-tabs a:hover { transform: translateY(-1px); }

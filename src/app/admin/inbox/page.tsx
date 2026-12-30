@@ -64,7 +64,7 @@ export default async function AdminInbox() {
 function Group({ g }: { g: InboxGroup }) {
   const Icon = ICON[g.icon];
   return (
-    <section className="flex flex-col rounded-2xl border border-line bg-card shadow-card">
+    <section className="flex flex-col rounded-2xl border border-line bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
       <div className="flex items-center gap-3 border-b border-line-soft px-4 py-3.5">
         <span className="flex size-9 flex-none items-center justify-center rounded-xl bg-oxblood-tint text-oxblood"><Icon aria-hidden className="size-[18px]" /></span>
         <h2 className="min-w-0 flex-1 text-[13.5px] font-bold leading-[1.3] text-ink">{g.label}</h2>
@@ -72,7 +72,7 @@ function Group({ g }: { g: InboxGroup }) {
       </div>
       <ul className="flex-1">
         {g.items.map((i) => (
-          <li key={i.id} className="border-b border-line-soft last:border-b-0">
+          <li key={i.id} data-item className="border-b border-line-soft last:border-b-0">
             <Link href={i.href} className="flex items-center gap-3 px-4 py-2.5 text-inherit no-underline transition-colors hover:bg-surface hover:no-underline">
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-body">{i.title}</span>
               <span className={`flex-none rounded-full px-2.5 py-1 text-[10.5px] font-semibold leading-none ${TONE[i.tone ?? "indigo"]}`}>{i.meta}</span>

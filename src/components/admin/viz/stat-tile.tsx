@@ -1,4 +1,6 @@
 import clsx from "clsx";
+import { Tilt3D } from "@/components/fx/tilt3d";
+import { CountUp } from "@/components/ui/motion";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { TILE, type Tone } from "./palette";
 
@@ -20,7 +22,8 @@ function MiniArea({ data, w = 120, h = 40 }: { data: number[]; w?: number; h?: n
 /** A coloured headline number with its change since the period before and a little trend line. */
 export function StatTile({ label, value, pct, sub, icon, tone, series, className }: { label: string; value: React.ReactNode; pct?: number | null; sub?: React.ReactNode; icon: React.ReactNode; tone: Tone; series?: number[]; className?: string }) {
   return (
-    <div className={clsx("group relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-white shadow-card ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift", TILE[tone], className)}>
+    <Tilt3D max={6} className={clsx("rounded-2xl", className)}>
+    <div className={clsx("admin-tile group relative h-full overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-white shadow-card ring-1 ring-black/5 transition-all duration-300 hover:shadow-lift", TILE[tone])}>
       <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-125" />
       <span aria-hidden className="pointer-events-none absolute -bottom-14 -left-8 size-32 rounded-full bg-black/10 blur-2xl" />
       <div className="relative flex items-start justify-between gap-2">
@@ -28,7 +31,7 @@ export function StatTile({ label, value, pct, sub, icon, tone, series, className
         <span className="flex size-8 flex-none items-center justify-center rounded-xl bg-white/15 [&>svg]:size-[17px]">{icon}</span>
       </div>
       <div className="relative mt-3 flex items-end justify-between gap-3">
-        <p className="tnum font-display text-[30px] font-bold leading-none">{value}</p>
+        <p className="tnum font-display text-[30px] font-bold leading-none">{typeof value === "number" ? <CountUp value={value} /> : value}</p>
         {series && <MiniArea data={series} w={132} h={46} />}
       </div>
       <div className="relative mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[1.35] text-white/85">
@@ -41,5 +44,6 @@ export function StatTile({ label, value, pct, sub, icon, tone, series, className
         {sub && <span>{sub}</span>}
       </div>
     </div>
+    </Tilt3D>
   );
 }

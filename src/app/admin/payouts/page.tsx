@@ -42,7 +42,7 @@ export default async function PayoutsPage() {
 
       <Panel title="Accrued & approved, awaiting a run">
         {accrualRows.length === 0 ? <Empty>Nothing pending.</Empty> : accrualRows.map((a) => (
-          <div key={a.id} className="flex items-center justify-between gap-3 border-b border-line-soft px-3.5 py-2.5 text-[12.5px] transition-colors last:border-b-0 hover:bg-surface">
+          <div key={a.id} data-item className="flex items-center justify-between gap-3 border-b border-line-soft px-3.5 py-2.5 text-[12.5px] transition-colors last:border-b-0 hover:bg-surface">
             <span className="flex min-w-0 items-center gap-2.5 text-ink-body"><Avatar name={nm(a.mentor.user.name)} size={30} /><span className="min-w-0 truncate"><span className="font-medium text-ink">{nm(a.mentor.user.name)}</span> · {SERVICE[a.service]} · {fmtDate(a.createdAt)}</span></span>
             <div className="flex items-center gap-2.5"><span className="tnum font-semibold text-ink">{formatPaise(a.amountPaise)}</span><StatusPill tone={ACCRUAL_STATUS[a.status].tone}>{ACCRUAL_STATUS[a.status].label}</StatusPill></div>
           </div>

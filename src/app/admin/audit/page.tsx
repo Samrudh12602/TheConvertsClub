@@ -12,7 +12,7 @@ export default async function AuditPage() {
   return (
     <PortalPage width="max-w-[1000px]">
       {rows.length === 0 ? <Empty>Nothing recorded yet.</Empty> : (
-        <div className="overflow-x-auto rounded-[10px] border border-line bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-card">
           <table className="w-full min-w-[720px] border-collapse text-left text-[12px]">
             <thead><tr className="border-b border-line">{["When", "Actor", "Action", "Entity"].map((h) => <th key={h} className="type-label px-3 py-2.5 text-ink-faint">{h}</th>)}</tr></thead>
             <tbody>

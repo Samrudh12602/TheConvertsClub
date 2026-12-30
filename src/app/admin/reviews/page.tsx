@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Empty, StatusPill } from "@/components/portal/ui";
 import { ReviewAssignPicker } from "@/components/admin/review-assign";
+import { FilterTabs } from "@/components/admin/filter-tabs";
 import { adminDb } from "@/server/demo";
 import { relative } from "@/lib/format";
 import { REVIEW_LABEL, REVIEW_STATUS } from "@/lib/labels";
@@ -21,6 +21,7 @@ export default async function AdminReviews({ searchParams }: { searchParams: Pro
     orderBy: { dueAt: "asc" },
     include: { student: { select: { name: true } }, assignedMentor: { include: { user: { select: { name: true } } } } },
   });
+  const [openCount, overdueCount] = await Promise.all([db.review.count({ where: { status: { not: "COMPLETED" } } }), db.review.count({ where: { status: { not: "COMPLETED" }, dueAt: { lt: now } } })]);
   const mentorRows = await db.mentorProfile.findMany({ where: { status: "ACTIVE" }, include: { user: { select: { name: true } } } });
   const rates = await db.payRate.findMany();
   const eligible = (kind: (typeof reviews)[number]["kind"]) => {
@@ -31,14 +32,12 @@ export default async function AdminReviews({ searchParams }: { searchParams: Pro
 
   return (
     <PortalPage width="max-w-[900px]">
-      <div className="flex gap-2" role="tablist" aria-label="Filter">
-        {FILTERS.map(([id, label]) => <Link key={id} href={`/admin/reviews?filter=${id}`} role="tab" aria-selected={filter === id} className={`rounded-full border px-3.5 py-2 text-xs font-medium no-underline ${filter === id ? "border-ink bg-ink text-surface hover:text-surface" : "border-line-strong bg-white text-ink-2"}`}>{label}</Link>)}
-      </div>
+      <FilterTabs label="Filter" current={filter} tabs={FILTERS.map(([id, label]) => ({ id, label, href: `/admin/reviews?filter=${id}`, count: id === "all" ? openCount : overdueCount, hot: id === "overdue" && overdueCount > 0 }))} />
       {reviews.length === 0 ? <Empty>Nothing here.</Empty> : reviews.map((r) => {
         const overdue = r.dueAt < now;
         const st = overdue ? { label: "Overdue", tone: "oxblood" as const } : REVIEW_STATUS[r.status];
         return (
-          <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-card p-3.5">
+          <div key={r.id} data-item className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-card">
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold text-ink">{nm(r.student.name)} · {REVIEW_LABEL[r.kind]}</p>
               <p className="mt-0.5 text-[11.5px] text-ink-faint">{r.fileName ?? "Pasted text"} · due {relative(r.dueAt)}{r.assignedMentor ? ` · assigned to ${nm(r.assignedMentor.user.name)}` : ""}</p>

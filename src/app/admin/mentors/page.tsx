@@ -1,6 +1,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { ChevronDown, Clock, Gift, Search, Star, UserPlus, Users, Wallet } from "lucide-react";
+import { Tilt3D } from "@/components/fx/tilt3d";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Avatar, Empty, Panel, StatusPill } from "@/components/portal/ui";
 import { AddMentorTabs } from "@/components/admin/add-mentor-tabs";
@@ -85,7 +86,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="min-h-11 rounded-xl bg-ink px-5 text-[12.5px] font-semibold text-white shadow-xs hover:bg-ink-2">Search</button>
         {q && <Link href="/admin/mentors" className="inline-flex min-h-11 items-center px-2 text-[12.5px] font-medium text-ink-faint no-underline">Clear</Link>}
       </form>
-      <nav aria-label="Views" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+      <nav aria-label="Views" className="admin-tabs -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
         {VIEWS.map((v) => <Link key={v.key} href={href(v.key)} prefetch={false} aria-current={view === v.key ? "page" : undefined} className={clsx("whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-semibold leading-none no-underline hover:no-underline", view === v.key ? "bg-ink text-white" : "border border-line bg-card text-ink-muted hover:border-ink")}>{v.label} <span className={view === v.key ? "text-white/70" : "text-ink-faint"}>{count(v.key)}</span></Link>)}
       </nav>
 
@@ -96,7 +97,8 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
             const hasPhoto = m.photoKey || m.photoUrl;
             const onTime = ql && ql.feedbackTotal ? Math.round((ql.feedbackOnTime / ql.feedbackTotal) * 100) : null;
             return (
-              <Link key={m.id} href={`/admin/mentors/${m.id}`} prefetch={false} className="group flex flex-col gap-3.5 overflow-hidden rounded-2xl border border-line bg-card p-4 text-inherit no-underline shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-oxblood-line hover:shadow-lift hover:no-underline">
+              <Tilt3D key={m.id} max={4} className="rounded-2xl">
+              <Link data-item href={`/admin/mentors/${m.id}`} prefetch={false} className="group flex h-full flex-col gap-3.5 overflow-hidden rounded-2xl border border-line bg-card p-4 text-inherit no-underline shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-oxblood-line hover:shadow-lift hover:no-underline">
                 <div className="flex items-start gap-3">
                   {hasPhoto ? (
                     // eslint-disable-next-line @next/next/no-img-element -- private/dynamic source, not an optimizable static asset
@@ -129,6 +131,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
                 </div>
                 {flags.length > 0 && <div className="flex flex-wrap gap-1.5">{flags.map((f) => <StatusPill key={f} tone="amber">{f}</StatusPill>)}</div>}
               </Link>
+              </Tilt3D>
             );
           })}
         </div>
