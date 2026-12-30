@@ -1,3 +1,4 @@
+import { isCallType } from "@/lib/session-kind";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CalendarClock, Repeat, CheckCircle2, Lightbulb, PlayCircle, Sparkles, Target, TrendingDown, TrendingUp, Video } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
@@ -157,7 +158,7 @@ export default async function SessionDetail({ params, searchParams }: { params: 
           <ButtonLink href={`/student/book?mentor=${s.mentorId}&type=${s.type}${s.focus ? `&focus=${s.focus}` : ""}`}>Book {mentor.split(" ")[0]} again</ButtonLink>
         </div>
       )}
-      {s.status === "COMPLETED" && !f && <Flash>Your mentor is writing up feedback. It&apos;s due {settings.feedbackDueHours} hours after the session.</Flash>}
+      {s.status === "COMPLETED" && !f && !isCallType(s.type) && <Flash>Your mentor is writing up feedback. It&apos;s due {settings.feedbackDueHours} hours after the session.</Flash>}
     </PortalPage>
   );
 }

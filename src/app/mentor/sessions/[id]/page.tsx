@@ -3,6 +3,8 @@ import { nowMs } from "@/lib/datetime";
 import { PortalPage } from "@/components/portal/portal-page";
 import { Insight, Panel, StatusPill } from "@/components/portal/ui";
 import { NoShowButton } from "@/components/mentor/session-buttons";
+import { CallOutcome } from "@/components/portal/call-outcome";
+import { isCallType } from "@/lib/session-kind";
 import { PanelResponse } from "@/components/mentor/panel-response";
 import { ButtonLink } from "@/components/ui/button";
 import { db } from "@/lib/db";
@@ -37,8 +39,9 @@ export default async function MentorSession({ params }: { params: Promise<{ id: 
         </div>
         <div className="flex flex-wrap gap-2">
           {s.status === "CONFIRMED" && s.meetingUrl && <a href={s.meetingUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium leading-none text-ink-2 no-underline hover:border-ink hover:text-ink hover:no-underline">Join meeting</a>}
-          {isLead && s.status === "CONFIRMED" && <ButtonLink href={`/mentor/feedback/${s.id}`}>{started ? "Complete session" : "Complete early"}</ButtonLink>}
-          {isLead && s.status === "CONFIRMED" && started && <NoShowButton sessionId={s.id} />}
+          {isLead && s.status === "CONFIRMED" && isCallType(s.type) && <CallOutcome as="mentor" sessionId={s.id} started={started} needsRecording={!mentor.isAdminMentor} />}
+          {isLead && s.status === "CONFIRMED" && !isCallType(s.type) && <ButtonLink href={`/mentor/feedback/${s.id}`}>{started ? "Complete session" : "Complete early"}</ButtonLink>}
+          {isLead && s.status === "CONFIRMED" && !isCallType(s.type) && started && <NoShowButton sessionId={s.id} />}
         </div>
       </div>
 

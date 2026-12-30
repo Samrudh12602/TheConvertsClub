@@ -1,3 +1,4 @@
+import { CALL_TYPES } from "@/lib/session-kind";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings-db";
 import { fmtTime, fmtWhen } from "@/lib/format";
@@ -42,5 +43,5 @@ export async function sendReminders(now = new Date()) {
 export async function overdueFeedback(now = new Date(), client: typeof db = db) {
   const settings = await getSettings();
   const cutoff = new Date(now.getTime() - settings.feedbackDueHours * HOUR);
-  return client.session.findMany({ where: { status: "CONFIRMED", startsAt: { lt: cutoff }, feedback: null }, include: { mentor: { include: { user: { select: { name: true } } } }, student: { select: { name: true } } }, orderBy: { startsAt: "asc" } });
+  return client.session.findMany({ where: { status: "CONFIRMED", type: { notIn: CALL_TYPES }, startsAt: { lt: cutoff }, feedback: null }, include: { mentor: { include: { user: { select: { name: true } } } }, student: { select: { name: true } } }, orderBy: { startsAt: "asc" } });
 }

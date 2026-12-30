@@ -1,3 +1,4 @@
+import { isCallType } from "@/lib/session-kind";
 import Link from "next/link";
 import { AlarmClock, CalendarCheck, ChevronRight, IndianRupee, Medal, Star, Trophy, Users } from "lucide-react";
 import { Sparkline } from "@/components/ui/charts";
@@ -95,13 +96,13 @@ export default async function MentorDashboard() {
       ) : <Panel><Empty art="calendar">No sessions assigned right now.</Empty></Panel>}
 
       {needFeedback.length > 0 && (
-        <Panel title={`Feedback due \u00b7 ${needFeedback.length}`} action={<Link href="/mentor/sessions" className="text-xs font-semibold">All sessions</Link>}>
+        <Panel title={`To finish \u00b7 ${needFeedback.length}`} action={<Link href="/mentor/sessions" className="text-xs font-semibold">All sessions</Link>}>
           {needFeedback.map((a) => {
             const left = (a.startsAt ? a.startsAt.getTime() : now.getTime()) + dueMs - now.getTime();
             const late = left < 0;
             const hrs = Math.abs(Math.round(left / 3_600_000));
             return (
-              <Row key={a.id} href={`/mentor/feedback/${a.id}`}>
+              <Row key={a.id} href={isCallType(a.type) ? `/mentor/sessions/${a.id}` : `/mentor/feedback/${a.id}`}>
                 <span className={`flex size-9 flex-none items-center justify-center rounded-xl ${late ? "bg-oxblood-tint text-oxblood" : "bg-gold-tint text-gold-deep"}`}><AlarmClock aria-hidden className="size-[18px]" /></span>
                 <div className="min-w-0 flex-1"><p className="text-[13px] font-medium leading-[1.3] text-ink-body">{nm(a.student?.name)}</p><p className="mt-0.5 text-[11.5px] leading-[1.35] text-ink-faint">{sessionTitle(a.type, a.focus)}</p></div>
                 <span className={`tnum flex-none rounded-full px-2.5 py-1 text-[11px] font-semibold ${late ? "bg-oxblood-tint text-oxblood" : "bg-gold-tint text-gold-deep"}`}>{(() => { const t = hrs >= 48 ? `${Math.round(hrs / 24)}d` : `${hrs}h`; return late ? `${t} overdue` : `${t} left`; })()}</span>

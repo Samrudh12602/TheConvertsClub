@@ -15,6 +15,8 @@ import { appUrl } from "@/lib/env";
 import { AdminError, approveAccruals, approveBonuses, assertConfigWritable, assignSession, confirmRequested, createPayoutRun, markPayoutPaid, previewBonuses, type Actor } from "@/server/admin";
 import { cancelSession, BookingError } from "@/server/booking";
 import { approveRequest, declineRequest } from "@/server/requests";
+import { markCallDone, markCallNotDone } from "@/server/calls";
+import { FeedbackError } from "@/server/feedback";
 import { AvailabilityError } from "@/server/availability";
 import { adminAddHours, adminBookFor, adminBookSlot, adminTimesFor, enableAdminMentor, pauseAdminMentor } from "@/server/admin-mentor";
 import { refundOrder, CheckoutError } from "@/server/checkout";
@@ -28,7 +30,7 @@ import type { Settings } from "@/lib/settings";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 const fail = (e: unknown): Result => {
-  if (e instanceof AdminError || e instanceof BookingError || e instanceof CheckoutError || e instanceof MentorAdminError || e instanceof AvailabilityError || e instanceof PanelError || e instanceof MockImportError) return { ok: false, error: e.message };
+  if (e instanceof AdminError || e instanceof BookingError || e instanceof CheckoutError || e instanceof MentorAdminError || e instanceof AvailabilityError || e instanceof PanelError || e instanceof MockImportError || e instanceof FeedbackError) return { ok: false, error: e.message };
   console.error(e);
   return { ok: false, error: "Something went wrong. Please try again." };
 };
@@ -45,6 +47,14 @@ async function guard(scope: string): Promise<Actor> {
 const refreshAll = () => { revalidatePath("/admin", "layout"); revalidatePath("/student", "layout"); revalidatePath("/mentor", "layout"); };
 
 // ───────────── Scheduling ─────────────
+
+export async function adminCallDoneAction(sessionId: string): Promise<Result> {
+  try { const actor = await guard("confirm"); await markCallDone(sessionId, { isAdmin: true, isDemo: actor.isDemo }); await audit({ actorId: actor.id, action: "session.call_done", entity: "Session", entityId: sessionId }); refreshAll(); return { ok: true }; } catch (e) { return fail(e); }
+}
+
+export async function adminCallNotDoneAction(sessionId: string): Promise<Result> {
+  try { const actor = await guard("confirm"); await markCallNotDone(sessionId, { isAdmin: true, isDemo: actor.isDemo }); await audit({ actorId: actor.id, action: "session.call_not_done", entity: "Session", entityId: sessionId }); refreshAll(); return { ok: true }; } catch (e) { return fail(e); }
+}
 
 export async function assignSessionAction(sessionId: string, mentorId: string): Promise<Result> {
   try { const actor = await guard("assign"); await assignSession(actor, sessionId, mentorId); refreshAll(); return { ok: true, message: "Assigned." }; } catch (e) { return fail(e); }

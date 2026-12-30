@@ -1,3 +1,4 @@
+import { CALL_TYPES } from "@/lib/session-kind";
 import { db as realDb } from "@/lib/db";
 import { getSettings } from "@/lib/settings-db";
 import { HOUR } from "@/server/scheduling";
@@ -16,7 +17,7 @@ export async function loadInbox(isDemoViewer: boolean, now = new Date()): Promis
   const settings = await getSettings();
   const cutoff = new Date(now.getTime() - settings.feedbackDueHours * HOUR);
   const [overdue, unassigned, applications, reviews, unspent, convos, failed, panels, deletions] = await Promise.all([
-    db.session.findMany({ where: { status: "CONFIRMED", feedback: null, startsAt: { lt: cutoff } }, orderBy: { startsAt: "asc" }, take: 200, include: { mentor: { include: { user: { select: { name: true } } } }, student: { select: { name: true } } } }),
+    db.session.findMany({ where: { status: "CONFIRMED", type: { notIn: CALL_TYPES }, feedback: null, startsAt: { lt: cutoff } }, orderBy: { startsAt: "asc" }, take: 200, include: { mentor: { include: { user: { select: { name: true } } } }, student: { select: { name: true } } } }),
     db.session.findMany({ where: { status: { in: ["CONFIRMED", "REQUESTED"] }, mentorId: null, startsAt: { gt: now } }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
     db.mentorApplication.findMany({ where: { stage: { in: ["NEW", "SCREENING", "TRIAL_MOCK"] } }, orderBy: { createdAt: "asc" } }),
     db.review.findMany({ where: { status: "SUBMITTED" }, orderBy: { submittedAt: "asc" }, include: { student: { select: { name: true } } } }),

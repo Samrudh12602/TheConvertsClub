@@ -7,6 +7,7 @@ import { fmtWhen, relative } from "@/lib/format";
 import { REVIEW_LABEL, sessionTitle } from "@/lib/labels";
 import { formatPaise } from "@/lib/money";
 import { getSettings } from "@/lib/settings-db";
+import { isCallType } from "@/lib/session-kind";
 import { serviceForReview, serviceForSession } from "@/server/payroll";
 import { requireMentor } from "@/server/session";
 
@@ -23,6 +24,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
   const review = session ? null : await db.review.findUnique({ where: { id }, include: { student: true, feedback: true } });
   const mine = session ? session.mentorId === mentor.id : review?.assignedMentorId === mentor.id;
   if (!mine || (!session && !review)) notFound();
+  if (session && isCallType(session.type)) redirect(`/mentor/sessions/${id}`); // calls are just done or not done
   if ((session?.feedback ?? review?.feedback)) redirect(session ? `/mentor/sessions/${id}` : "/mentor/reviews");
 
   // One recording usually covers a whole GD batch: offer it to the other participants' sessions.

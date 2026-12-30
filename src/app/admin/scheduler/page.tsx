@@ -4,6 +4,8 @@ import { PortalPage } from "@/components/portal/portal-page";
 import { Avatar, Empty, Flash, StatusPill } from "@/components/portal/ui";
 import { fmtDayNum, fmtMon, fmtTime } from "@/lib/format";
 import { AdminCancelButton, AssignPicker, ConfirmButton } from "@/components/admin/assign-controls";
+import { CallOutcome } from "@/components/portal/call-outcome";
+import { CALL_TYPES } from "@/lib/session-kind";
 import { RequestControls } from "@/components/admin/request-controls";
 import { secondChoice } from "@/lib/request-times";
 import { adminDb } from "@/server/demo";
@@ -25,12 +27,14 @@ const nm = (n?: string | null) => n?.replace(/\s*\(demo.*?\)/, "") ?? "—";
 export default async function SchedulerPage() {
   const db = await adminDb();
   const now = new Date();
-  const [unassignedAll, upcomingAll, settings, requests] = await Promise.all([
+  const [unassignedAll, upcomingAll, settings, requests, toClose] = await Promise.all([
     db.session.findMany({ where: { status: { in: ["CONFIRMED", "REQUESTED"] }, mentorId: null, startsAt: { gt: now } }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true } } } }),
     db.session.findMany({ where: { status: { in: ["CONFIRMED", "REQUESTED"] }, mentorId: { not: null }, startsAt: { gt: now, lt: new Date(now.getTime() + 7 * 86_400_000) } }, orderBy: { startsAt: "asc" }, take: 40, include: { student: { select: { name: true } }, mentor: { include: { user: { select: { name: true } } } } } }),
     getSettings(),
     // Every request still waiting, however far off (or already past), so none slips out of sight.
     db.session.findMany({ where: { status: "REQUESTED" }, orderBy: { startsAt: "asc" }, include: { student: { select: { name: true, phone: true } } } }),
+    // Calls whose time has passed: each only needs a Done or Not done.
+    db.session.findMany({ where: { status: "CONFIRMED", type: { in: CALL_TYPES }, startsAt: { lte: now } }, orderBy: { startsAt: "asc" }, take: 40, include: { student: { select: { name: true } } } }),
   ]);
   const unassigned = unassignedAll.filter((s) => s.status !== "REQUESTED");
   const upcoming = upcomingAll.filter((s) => s.status !== "REQUESTED");
@@ -78,6 +82,18 @@ export default async function SchedulerPage() {
               </div>
             );
           })}
+        </section>
+      )}
+      {toClose.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Did these calls happen?">
+          <h2 className="type-label text-ink-faint">Did these calls happen? · {toClose.length}</h2>
+          {toClose.map((s) => (
+            <div key={s.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-card">
+              <Avatar name={nm(s.student?.name)} />
+              <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold text-ink">{nm(s.student?.name)} · {sessionTitle(s.type, s.focus)}</p><p className="mt-0.5 text-[11.5px] text-ink-faint">{s.startsAt ? fmtWhen(s.startsAt) : ""}</p></div>
+              <CallOutcome as="admin" sessionId={s.id} started small />
+            </div>
+          ))}
         </section>
       )}
       {panels.length > 0 && (

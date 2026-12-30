@@ -1,3 +1,4 @@
+import { isCallType } from "@/lib/session-kind";
 import Link from "next/link";
 import { AlarmClock, CheckCircle2, ChevronRight, Layers } from "lucide-react";
 import { nowMs } from "@/lib/datetime";
@@ -34,21 +35,21 @@ export default async function MentorSessions({ searchParams }: { searchParams: P
   return (
     <PortalPage width="max-w-[900px]">
       <KpiGrid>
-        <Kpi label="Feedback due" value={dueCount} note={dueCount ? "Waiting on you" : "All caught up"} noteTone={dueCount ? "oxblood" : "green"} icon={<AlarmClock />} accent={dueCount ? "oxblood" : "teal"} />
-        <Kpi label="Completed" value={doneCount} note="Feedback submitted" icon={<CheckCircle2 />} accent="teal" />
-        <Kpi label="Shown" value={rows.length} note={dueOnly ? "Needing feedback" : "Most recent 100"} icon={<Layers />} accent="indigo" />
+        <Kpi label="To finish" value={dueCount} note={dueCount ? "Waiting on you" : "All caught up"} noteTone={dueCount ? "oxblood" : "green"} icon={<AlarmClock />} accent={dueCount ? "oxblood" : "teal"} />
+        <Kpi label="Completed" value={doneCount} note="Sessions done" icon={<CheckCircle2 />} accent="teal" />
+        <Kpi label="Shown" value={rows.length} note={dueOnly ? "Waiting on you" : "Most recent 100"} icon={<Layers />} accent="indigo" />
       </KpiGrid>
       <div className="flex w-fit gap-1 rounded-xl bg-line-soft p-1" role="tablist" aria-label="Filter">
         <Link href="/mentor/sessions" role="tab" aria-selected={!dueOnly} className={tab(!dueOnly)}>All sessions</Link>
-        <Link href="/mentor/sessions?status=feedback-due" role="tab" aria-selected={dueOnly} className={tab(dueOnly)}>Feedback due{dueCount > 0 && <span className="tnum rounded-full bg-oxblood px-1.5 py-0.5 text-[10.5px] leading-none text-white">{dueCount}</span>}</Link>
+        <Link href="/mentor/sessions?status=feedback-due" role="tab" aria-selected={dueOnly} className={tab(dueOnly)}>To finish{dueCount > 0 && <span className="tnum rounded-full bg-oxblood px-1.5 py-0.5 text-[10.5px] leading-none text-white">{dueCount}</span>}</Link>
       </div>
-      {rows.length === 0 ? <Empty art="sessions">{dueOnly ? "You're all caught up on feedback." : "No sessions assigned yet."}</Empty> : groups.map((g) => (
+      {rows.length === 0 ? <Empty art="sessions">{dueOnly ? "You're all caught up." : "No sessions assigned yet."}</Empty> : groups.map((g) => (
         <section key={g.m} className="flex flex-col gap-2.5">
           <h2 className="type-label sticky top-[60px] z-[1] bg-surface/90 py-1 text-ink-faint backdrop-blur">{g.m}</h2>
           {g.items.map((s) => {
             const lead = s.mentorId === mentor.id;
             const overdue = lead && s.status === "CONFIRMED" && !s.feedback && s.startsAt!.getTime() + settings.feedbackDueHours * 3_600_000 < now;
-            const st = !lead && s.status === "CONFIRMED" ? { label: "On the panel", tone: "indigo" as const } : s.status === "COMPLETED" ? { label: lead ? "Submitted" : "Done", tone: "stone" as const } : overdue ? { label: "Feedback overdue", tone: "oxblood" as const } : lead && s.status === "CONFIRMED" && s.startsAt!.getTime() < now ? { label: "Feedback due", tone: "amber" as const } : SESSION_STATUS[s.status];
+            const st = !lead && s.status === "CONFIRMED" ? { label: "On the panel", tone: "indigo" as const } : s.status === "COMPLETED" ? { label: lead && !isCallType(s.type) ? "Submitted" : "Done", tone: "stone" as const } : overdue ? { label: isCallType(s.type) ? "Mark done or not" : "Feedback overdue", tone: "oxblood" as const } : lead && s.status === "CONFIRMED" && s.startsAt!.getTime() < now ? { label: isCallType(s.type) ? "Mark done or not" : "Feedback due", tone: "amber" as const } : SESSION_STATUS[s.status];
             const name = s.type === "GD_BATCH" ? "GD batch" : s.student?.name?.replace(/\s*\(demo\)/, "") ?? "Student";
             const edge = st.tone === "oxblood" ? "bg-oxblood" : st.tone === "amber" ? "bg-gold" : st.tone === "green" ? "bg-teal" : "bg-line-strong";
             return (

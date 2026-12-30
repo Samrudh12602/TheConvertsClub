@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PortalPage } from "@/components/portal/portal-page";
 import { AdminCancelButton } from "@/components/admin/assign-controls";
+import { CallOutcome } from "@/components/portal/call-outcome";
+import { CALL_TYPES, isCallType } from "@/lib/session-kind";
 import { Empty, StatusPill } from "@/components/portal/ui";
 import type { Prisma } from "@/generated/prisma/client";
 import { adminDb } from "@/server/demo";
@@ -11,7 +13,7 @@ import { getSettings } from "@/lib/settings-db";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "All sessions" };
 const nm = (n?: string | null) => n?.replace(/\s*\(demo.*?\)/, "") ?? "—";
-const FILTERS = [["all", "All"], ["upcoming", "Upcoming"], ["overdue", "Feedback overdue"], ["completed", "Completed"]] as const;
+const FILTERS = [["all", "All"], ["upcoming", "Upcoming"], ["close", "Calls to close"], ["overdue", "Feedback overdue"], ["completed", "Completed"]] as const;
 
 export default async function AllSessionsPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const db = await adminDb();
@@ -19,7 +21,8 @@ export default async function AllSessionsPage({ searchParams }: { searchParams: 
   const settings = await getSettings();
   const now = new Date();
   let where: Prisma.SessionWhereInput = {};
-  if (filter === "overdue") where = { status: "CONFIRMED", startsAt: { lt: new Date(now.getTime() - settings.feedbackDueHours * 3_600_000) }, feedback: null };
+  if (filter === "close") where = { status: "CONFIRMED", type: { in: CALL_TYPES }, startsAt: { lte: now } };
+  else if (filter === "overdue") where = { status: "CONFIRMED", type: { notIn: CALL_TYPES }, startsAt: { lt: new Date(now.getTime() - settings.feedbackDueHours * 3_600_000) }, feedback: null };
   else if (filter === "completed") where = { status: "COMPLETED" };
   else if (filter === "upcoming") where = { status: { in: ["CONFIRMED", "REQUESTED"] }, startsAt: { gt: now } };
   const sessions = await db.session.findMany({ where, orderBy: { startsAt: filter === "completed" ? "desc" : "asc" }, take: 100, include: { student: { select: { name: true } }, mentor: { include: { user: { select: { name: true } } } }, feedback: { select: { id: true } } } });
@@ -35,7 +38,7 @@ export default async function AllSessionsPage({ searchParams }: { searchParams: 
             <thead><tr className="border-b border-line">{["When", "Student", "Type", "Mentor", "Status", ""].map((h) => <th key={h} className="type-label px-3 py-2.5 text-ink-faint">{h}</th>)}</tr></thead>
             <tbody>
               {sessions.map((s) => {
-                const st = s.status === "CONFIRMED" && !s.feedback && s.startsAt! < now ? { label: "Feedback due", tone: "amber" as const } : SESSION_STATUS[s.status];
+                const st = s.status === "CONFIRMED" && !s.feedback && s.startsAt! < now ? { label: isCallType(s.type) ? "Done or not?" : "Feedback due", tone: "amber" as const } : SESSION_STATUS[s.status];
                 return (
                   <tr key={s.id} className="border-b border-line-soft last:border-b-0 hover:bg-surface">
                     <td className="tnum px-3 py-2.5 text-ink-2">{s.startsAt ? fmtWhen(s.startsAt) : "—"}</td>
@@ -43,7 +46,7 @@ export default async function AllSessionsPage({ searchParams }: { searchParams: 
                     <td className="px-3 py-2.5 text-ink-muted">{sessionTitle(s.type, s.focus)}</td>
                     <td className="px-3 py-2.5 text-ink-muted">{s.mentor ? nm(s.mentor.user.name) : "—"}</td>
                     <td className="px-3 py-2.5"><StatusPill tone={st.tone}>{st.label}</StatusPill>{s.recordingUrl && <a href={s.recordingUrl} target="_blank" rel="noreferrer" className="ml-2 text-[11.5px] font-semibold">Recording ↗</a>}</td>
-                    <td className="px-3 py-2.5">{["CONFIRMED", "REQUESTED"].includes(s.status) && <AdminCancelButton sessionId={s.id} />}</td>
+                    <td className="px-3 py-2.5">{s.status === "CONFIRMED" && isCallType(s.type) && s.startsAt! <= now ? <CallOutcome as="admin" sessionId={s.id} started small /> : ["CONFIRMED", "REQUESTED"].includes(s.status) && <AdminCancelButton sessionId={s.id} />}</td>
                   </tr>
                 );
               })}

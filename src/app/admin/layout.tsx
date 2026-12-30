@@ -1,3 +1,4 @@
+import { CALL_TYPES } from "@/lib/session-kind";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { enterStudentModeAction } from "@/app/student-mode-actions";
@@ -13,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requireAdmin();
   const now = new Date();
   const [overdueCount, overdueReviewCount] = await Promise.all([
-    db.session.count({ where: { status: "CONFIRMED", startsAt: { lt: now }, feedback: null } }),
+    db.session.count({ where: { status: "CONFIRMED", type: { notIn: CALL_TYPES }, startsAt: { lt: now }, feedback: null } }),
     db.review.count({ where: { status: { not: "COMPLETED" }, dueAt: { lt: now } } }),
   ]);
 

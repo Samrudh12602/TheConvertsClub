@@ -1,3 +1,4 @@
+import { CALL_TYPES } from "@/lib/session-kind";
 import { db } from "@/lib/db";
 import { CAT_ON, XAT_ADDON_SLUG, isCatProduct } from "@/lib/cat";
 import { getSettings } from "@/lib/settings-db";
@@ -91,7 +92,7 @@ export async function chaseMentorFeedback(now = new Date()) {
   const settings = await getSettings();
   const out = { reminded: 0, overdue: 0, escalated: 0 };
   const sessions = await db.session.findMany({
-    where: { status: "CONFIRMED", feedback: null, mentorId: { not: null }, startsAt: { lt: new Date(now.getTime() - 12 * HOUR), gt: new Date(now.getTime() - 14 * 24 * HOUR) }, mentor: { isAdminMentor: false, user: { isDemo: false, status: "ACTIVE" } } },
+    where: { status: "CONFIRMED", type: { notIn: CALL_TYPES }, feedback: null, mentorId: { not: null }, startsAt: { lt: new Date(now.getTime() - 12 * HOUR), gt: new Date(now.getTime() - 14 * 24 * HOUR) }, mentor: { isAdminMentor: false, user: { isDemo: false, status: "ACTIVE" } } },
     include: { mentor: { include: { user: { select: { id: true, name: true, email: true } } } }, student: { select: { name: true } } },
     orderBy: { startsAt: "asc" },
   });
@@ -354,7 +355,7 @@ export async function weeklyDigestData(now = new Date()) {
     db.order.count({ where: { status: "FAILED", createdAt: { gte: since } } }),
   ]);
   const settings = await getSettings();
-  const overdue = await db.session.count({ where: { status: "CONFIRMED", feedback: null, startsAt: { lt: new Date(now.getTime() - settings.feedbackDueHours * HOUR) }, student: { isDemo: false }, mentor: { isAdminMentor: false } } });
+  const overdue = await db.session.count({ where: { status: "CONFIRMED", type: { notIn: CALL_TYPES }, feedback: null, startsAt: { lt: new Date(now.getTime() - settings.feedbackDueHours * HOUR) }, student: { isDemo: false }, mentor: { isAdminMentor: false } } });
   const trialsThisWeek = trialOrders.filter((t) => t.createdAt >= since).length;
   const emails = [...new Set(trialOrders.map((t) => t.guestEmail.toLowerCase()))];
   let converted = 0;

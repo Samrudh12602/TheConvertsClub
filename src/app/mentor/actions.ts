@@ -7,6 +7,7 @@ import { requireMentor } from "@/server/session";
 import { rateLimit } from "@/server/ratelimit";
 import { AvailabilityError, addWindow, blockDate, copyPreviousWeek, toggleSlot, unblockDate } from "@/server/availability";
 import { FeedbackError, markNoShow, submitReviewFeedback, submitSessionFeedback, type FeedbackInput } from "@/server/feedback";
+import { markCallDone, markCallNotDone } from "@/server/calls";
 import { encryptJson } from "@/server/crypto";
 import { audit } from "@/server/audit";
 import { respondToPanel } from "@/server/panel";
@@ -77,6 +78,14 @@ export async function submitFeedbackAction(id: string, input: FeedbackInput): Pr
 
 export async function noShowAction(sessionId: string): Promise<Result> {
   try { const { mentor } = await guard(); await markNoShow(sessionId, { mentorId: mentor.id }); refresh(); return { ok: true }; } catch (e) { return fail(e); }
+}
+
+export async function callDoneAction(sessionId: string, recordingLink?: string): Promise<Result> {
+  try { const { mentor } = await guard(); await markCallDone(sessionId, { mentorId: mentor.id }, z.string().max(500).optional().parse(recordingLink)); refresh(); revalidatePath("/admin", "layout"); return { ok: true }; } catch (e) { return fail(e); }
+}
+
+export async function callNotDoneAction(sessionId: string): Promise<Result> {
+  try { const { mentor } = await guard(); await markCallNotDone(sessionId, { mentorId: mentor.id }); refresh(); revalidatePath("/admin", "layout"); return { ok: true }; } catch (e) { return fail(e); }
 }
 
 const profile = z.object({ bio: z.string().max(300), meetingUrl: z.string().url().max(300).or(z.literal("")), status: z.enum(["ACTIVE", "PAUSED"]), upi: z.string().max(80).optional(), accountName: z.string().max(80).optional(), accountNumber: z.string().max(30).optional(), ifsc: z.string().max(15).optional() });

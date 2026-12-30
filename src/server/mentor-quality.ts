@@ -1,3 +1,4 @@
+import { CALL_TYPES } from "@/lib/session-kind";
 import { db } from "@/lib/db";
 
 export interface Quality { mentorId: string; name: string; completed: number; ratingAvg: number | null; ratings: number; feedbackTotal: number; feedbackOnTime: number; overdueNow: number }
@@ -24,7 +25,7 @@ export async function mentorQuality(forDemo: boolean, dueHours: number, days = 3
     db.session.groupBy({ by: ["mentorId"], where: { mentorId: { in: ids }, status: "COMPLETED", startsAt: { gte: since } }, _count: true }),
     db.sessionRating.findMany({ where: { session: { mentorId: { in: ids }, startsAt: { gte: since } } }, select: { rating: true, session: { select: { mentorId: true } } } }),
     db.feedback.findMany({ where: { mentorId: { in: ids }, submittedAt: { gte: since } }, select: { mentorId: true, submittedAt: true, session: { select: { startsAt: true } } } }),
-    db.session.groupBy({ by: ["mentorId"], where: { mentorId: { in: ids }, status: "CONFIRMED", feedback: null, startsAt: { lt: new Date(now.getTime() - due) } }, _count: true }),
+    db.session.groupBy({ by: ["mentorId"], where: { mentorId: { in: ids }, status: "CONFIRMED", type: { notIn: CALL_TYPES }, feedback: null, startsAt: { lt: new Date(now.getTime() - due) } }, _count: true }),
   ]);
   return mentors.map((m) => {
     const rs = ratings.filter((r) => r.session.mentorId === m.id);

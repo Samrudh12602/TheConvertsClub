@@ -1,3 +1,4 @@
+import { isCallType } from "@/lib/session-kind";
 import type { Recommendation } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings-db";
@@ -68,6 +69,7 @@ export async function submitSessionFeedback(mentorId: string, sessionId: string,
     const s = await tx.session.findUnique({ where: { id: sessionId }, include: { mentor: true, feedback: true } });
     if (!s || s.mentorId !== mentorId || !s.studentId) throw new FeedbackError("Session not found.");
     if (s.feedback) throw new FeedbackError("Feedback was already submitted for this session.");
+    if (isCallType(s.type)) throw new FeedbackError("This call has no feedback form: mark it done or not done.");
     if (s.status !== "CONFIRMED" && s.status !== "IN_PROGRESS") throw new FeedbackError("Only confirmed sessions can be completed.");
     // No time restriction on purpose: a session can be completed before, during or long after its booked slot (it may
     // have happened early, late or on a different day). What is required is the proof and the feedback.
