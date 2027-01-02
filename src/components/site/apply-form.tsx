@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Check, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { BIO_MAX, HIGHLIGHT_MAX } from "@/lib/mentor-card";
 import { mentorApplicationSchema, type MentorApplicationInput } from "@/lib/validation/forms";
 
 export function ApplyForm() {
@@ -21,7 +22,9 @@ export function ApplyForm() {
     formState: { errors },
     reset,
     setValue,
-  } = useForm<MentorApplicationInput>({ resolver: zodResolver(mentorApplicationSchema), mode: "onTouched" });
+    control,
+  } = useForm<MentorApplicationInput>({ resolver: zodResolver(mentorApplicationSchema), mode: "onTouched", defaultValues: { bio: "", highlight1: "", highlight2: "", highlight3: "" } });
+  const bio = useWatch({ control, name: "bio" });
 
   // The hours picker above sends its total here.
   useEffect(() => {
@@ -90,7 +93,22 @@ export function ApplyForm() {
             </div>
           </fieldset>
           <fieldset>
-            <legend className={group}>3 · Your time and photo</legend>
+            <legend className={group}>3 · Your card on our Mentors page</legend>
+            <p className="-mt-1 mb-3 text-[12.5px] leading-[1.55] text-ink-muted">If you are accepted, students see these words next to your photo. You can change them later from your portal.</p>
+            <label htmlFor="apply-bio" className="type-label mb-1.5 block text-ink-faint">Short bio</label>
+            <textarea id="apply-bio" rows={3} maxLength={BIO_MAX} placeholder="e.g. Engineer and MBA student. I take stress rounds and help freshers tell their story well." aria-invalid={errors.bio ? true : undefined} className={`w-full rounded-lg border bg-white p-3 text-base leading-normal text-ink placeholder:text-ink-faint md:text-[13px] ${errors.bio ? "border-oxblood" : "border-line-strong"}`} {...register("bio")} />
+            <div className="mt-1.5 flex justify-between gap-3 text-xs">
+              <p role={errors.bio ? "alert" : undefined} className={errors.bio ? "text-oxblood" : "text-ink-faint"}>{errors.bio?.message ?? "Two or three lines, in your own words."}</p>
+              <span className="tnum flex-none text-ink-faint">{(bio ?? "").length}/{BIO_MAX}</span>
+            </div>
+            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+              <Field label="Highlight 1 (optional)" maxLength={HIGHLIGHT_MAX} placeholder="e.g. BE, Goa Engineering College" error={errors.highlight1?.message} {...register("highlight1")} />
+              <Field label="Highlight 2 (optional)" maxLength={HIGHLIGHT_MAX} placeholder="e.g. Two years at Infosys" error={errors.highlight2?.message} {...register("highlight2")} />
+              <Field label="Highlight 3 (optional)" maxLength={HIGHLIGHT_MAX} placeholder="e.g. National case competition winner" error={errors.highlight3?.message} {...register("highlight3")} />
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className={group}>4 · Your time and photo</legend>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
               <Field label="Hours a week you can take" inputMode="numeric" placeholder="Be honest — 4 is fine" error={errors.hoursPerWeek?.message} {...register("hoursPerWeek")} />
               <div>

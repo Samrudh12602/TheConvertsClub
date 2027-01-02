@@ -109,6 +109,8 @@ export async function promoteApplication(actor: Actor, applicationId: string, ti
         userId: user.id,
         tier,
         college: app.institute,
+        bio: app.bio,
+        highlights: app.highlights,
         linkedinUrl: app.linkedinUrl,
         photoKey: app.photoKey,
         status: "ACTIVE",
@@ -157,6 +159,8 @@ export interface SubmitApplicationInput {
   phone: string;
   institute: string;
   callsConverted: string;
+  bio: string;
+  highlights: string[];
   hoursPerWeek: number;
   linkedinUrl: string;
   termsIp?: string | null;
@@ -174,6 +178,8 @@ export async function submitApplication(input: SubmitApplicationInput) {
       phone: input.phone.trim(),
       institute: input.institute.trim(),
       callsConverted: input.callsConverted.trim(),
+      bio: input.bio.trim(),
+      highlights: input.highlights,
       hoursPerWeek: input.hoursPerWeek,
       linkedinUrl: input.linkedinUrl.trim(),
       termsVersion: LEGAL_VERSION,

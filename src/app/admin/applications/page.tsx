@@ -41,6 +41,13 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                 </div>
               </div>
               <p className="text-[12px] leading-[1.5] text-ink-2">{a.callsConverted}</p>
+              {a.bio && (
+                <div className="rounded-lg bg-surface px-3 py-2">
+                  <p className="type-label text-ink-faint">For their public card</p>
+                  <p className="mt-1 text-[12px] leading-[1.5] text-ink-2">{a.bio}</p>
+                  {a.highlights.length > 0 && <p className="mt-1 text-[11.5px] text-ink-faint">{a.highlights.join(" · ")}</p>}
+                </div>
+              )}
               <p className="text-[11.5px] text-ink-faint">{a.email} · {a.phone} · {a.hoursPerWeek}h/wk · applied {fmtDate(a.createdAt)}</p>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5">
                 {a.promotedMentorId ? (

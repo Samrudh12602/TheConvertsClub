@@ -22,6 +22,7 @@ export function MentorCard({ m }: { m: PublicMentor }) {
       <h3 className="mt-4 font-display text-[20px] font-bold leading-tight text-surface">{m.name}</h3>
       {m.college && <p className={`${pill} bg-gold/15 text-gold ring-1 ring-gold/30`}>{m.college}</p>}
       {m.bio && <p className="mt-3 text-pretty text-[13.5px] leading-[1.6] text-dark-body">{m.bio}</p>}
+      {Boolean(m.highlights?.length) && <ul className="mt-3 flex flex-wrap gap-1.5">{m.highlights!.map((c) => <li key={c} className="rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-dark-text">{c}</li>)}</ul>}
       {(m.rating || (m.sessions ?? 0) > 0) && (
         <p className="tnum mt-auto border-t border-white/10 pt-3 text-[12px] font-semibold text-dark-text">
           {m.rating && <span>★ {m.rating.avg.toFixed(1)} <span className="font-normal text-dark-muted">({m.rating.count} ratings)</span></span>}

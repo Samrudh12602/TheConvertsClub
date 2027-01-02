@@ -1,5 +1,6 @@
 "use server";
 
+import { BIO_MAX, HIGHLIGHT_MAX, HIGHLIGHTS, toHighlights } from "@/lib/mentor-card";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -88,14 +89,14 @@ export async function callNotDoneAction(sessionId: string): Promise<Result> {
   try { const { mentor } = await guard(); await markCallNotDone(sessionId, { mentorId: mentor.id }); refresh(); revalidatePath("/admin", "layout"); return { ok: true }; } catch (e) { return fail(e); }
 }
 
-const profile = z.object({ bio: z.string().max(300), meetingUrl: z.string().url().max(300).or(z.literal("")), status: z.enum(["ACTIVE", "PAUSED"]), upi: z.string().max(80).optional(), accountName: z.string().max(80).optional(), accountNumber: z.string().max(30).optional(), ifsc: z.string().max(15).optional() });
+const profile = z.object({ bio: z.string().max(BIO_MAX), highlights: z.array(z.string().max(HIGHLIGHT_MAX)).max(HIGHLIGHTS), meetingUrl: z.string().url().max(300).or(z.literal("")), status: z.enum(["ACTIVE", "PAUSED"]), upi: z.string().max(80).optional(), accountName: z.string().max(80).optional(), accountNumber: z.string().max(30).optional(), ifsc: z.string().max(15).optional() });
 
 export async function saveProfileAction(input: unknown): Promise<Result> {
   try {
     const { user, mentor } = await guard();
     const p = profile.parse(input);
     const payout = p.upi || p.accountNumber ? encryptJson({ upi: p.upi || undefined, accountName: p.accountName || undefined, accountNumber: p.accountNumber || undefined, ifsc: p.ifsc || undefined }) : undefined;
-    await db.mentorProfile.update({ where: { id: mentor.id }, data: { bio: p.bio, meetingUrl: p.meetingUrl || null, status: p.status, ...(payout ? { payoutEncrypted: payout } : {}) } });
+    await db.mentorProfile.update({ where: { id: mentor.id }, data: { bio: p.bio, highlights: toHighlights(p.highlights), meetingUrl: p.meetingUrl || null, status: p.status, ...(payout ? { payoutEncrypted: payout } : {}) } });
     await audit({ actorId: user.id, action: "mentor.profile_update", entity: "MentorProfile", entityId: mentor.id, after: { status: p.status, payoutChanged: Boolean(payout) } });
     revalidatePath("/mentor", "layout");
     return { ok: true, message: "Saved." };

@@ -36,8 +36,8 @@ async function seedReference() {
     }
   }
   const rates: [MentorTier, "PI" | "GD" | "WAT" | "GUIDANCE" | "SOP", number][] = [
-    ["JUNIOR", "PI", 25000], ["JUNIOR", "GD", 12500], ["JUNIOR", "WAT", 10000], ["JUNIOR", "GUIDANCE", 15000],
-    ["SENIOR", "PI", 40000], ["SENIOR", "GD", 20000], ["SENIOR", "WAT", 15000], ["SENIOR", "GUIDANCE", 25000], ["SENIOR", "SOP", 30000],
+    ["JUNIOR", "PI", 20000], ["JUNIOR", "GD", 12500], ["JUNIOR", "WAT", 10000], ["JUNIOR", "GUIDANCE", 15000],
+    ["SENIOR", "PI", 30000], ["SENIOR", "GD", 20000], ["SENIOR", "WAT", 14000], ["SENIOR", "GUIDANCE", 20000], ["SENIOR", "SOP", 15000],
   ];
   for (const [tier, service, amountPaise] of rates) {
     await db.payRate.upsert({ where: { tier_service: { tier, service } }, update: {}, create: { tier, service, amountPaise } });

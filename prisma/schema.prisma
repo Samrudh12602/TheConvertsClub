@@ -370,6 +370,8 @@ model MentorProfile {
   userId          String       @unique
   tier            MentorTier   @default(JUNIOR)
   bio             String?
+  /// Up to three short lines shown as chips under the bio on the public mentors page.
+  highlights      String[]     @default([])
   college         String?
   batchYear       Int?
   meetingUrl      String?
@@ -429,6 +431,9 @@ model MentorApplication {
   phone            String
   institute        String
   callsConverted   String
+  /// The applicant's own words for their public mentor card; copied to the profile on promotion.
+  bio              String?
+  highlights       String[]         @default([])
   hoursPerWeek     Int
   linkedinUrl      String?
   /// Blob storage key for the submitted professional photo (private; admin-only view until promoted).
