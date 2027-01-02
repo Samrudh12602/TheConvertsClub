@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { saveProfileAction } from "@/app/mentor/actions";
+import { GoodForPicker } from "@/components/site/tag-picker";
 import { BIO_MAX, HIGHLIGHT_MAX, HIGHLIGHTS } from "@/lib/mentor-card";
 
-export function ProfileForm({ initial, payoutMasked }: { initial: { bio: string; highlights: string[]; meetingUrl: string; status: "ACTIVE" | "PAUSED" }; payoutMasked: string }) {
+export function ProfileForm({ initial, payoutMasked }: { initial: { bio: string; highlights: string[]; goodFor: string[]; meetingUrl: string; status: "ACTIVE" | "PAUSED" }; payoutMasked: string }) {
   const router = useRouter();
   const [v, setV] = useState({ ...initial, highlights: Array.from({ length: HIGHLIGHTS }, (_, i) => initial.highlights[i] ?? ""), upi: "", accountName: "", accountNumber: "", ifsc: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -21,6 +22,7 @@ export function ProfileForm({ initial, payoutMasked }: { initial: { bio: string;
         <div className="mt-3 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
           {v.highlights.map((h, i) => <Field key={i} label={`Highlight ${i + 1} (optional)`} maxLength={HIGHLIGHT_MAX} value={h} onChange={(e) => setV({ ...v, highlights: v.highlights.map((x, j) => (j === i ? e.target.value : x)) })} />)}
         </div>
+        <div className="mt-3"><GoodForPicker value={v.goodFor} onChange={(goodFor) => setV({ ...v, goodFor })} /></div>
         <div className="mt-3"><Field label="Meeting link (optional — leave blank and we create a private video room for each session)" type="url" value={v.meetingUrl} onChange={(e) => setV({ ...v, meetingUrl: e.target.value })} placeholder="https://meet.google.com/…" /></div>
         <div className="mt-3">
           <label htmlFor="status" className="type-label mb-1.5 block text-ink-faint">Status</label>

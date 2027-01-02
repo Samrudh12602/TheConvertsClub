@@ -9,6 +9,7 @@ import { getPublicMentors } from "@/lib/content";
 import { ButtonLink } from "@/components/ui/button";
 import { FounderCard, MentorCard, OpenMentorSlots } from "@/components/site/mentor-card";
 import { Head } from "@/components/site/home-v2";
+import { FreeHelp } from "@/components/site/free-help";
 import { MENTORS_FOUNDER_ON } from "@/lib/about-flag";
 
 export const generateMetadata = (): Promise<Metadata> => gatedMetadata({
@@ -45,6 +46,7 @@ export default async function MentorsPage() {
           <OpenMentorSlots count={slots} delayFrom={shown} />
         </ul>
       </section>
+      <FreeHelp />
       <section id="converts" aria-labelledby="converts-title" className="scroll-mt-24">
         <Head eyebrow="Last season" id="converts-title" title="Calls we helped *convert.*" center />
         <ConvertsTiles />

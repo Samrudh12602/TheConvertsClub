@@ -7,6 +7,7 @@ import type { PublicMentor } from "@/lib/content";
 import { OWNER } from "@/lib/owner-profile";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+const label = "text-[10.5px] font-bold uppercase tracking-[0.12em] text-dark-muted";
 const pill = "mt-1.5 w-fit rounded-full px-2.5 py-1 text-[12px] font-bold leading-none";
 
 /** One published mentor: photo (their initials until there is one), name, college, short bio, and rating and sessions once earned. */
@@ -23,6 +24,22 @@ export function MentorCard({ m }: { m: PublicMentor }) {
       {m.college && <p className={`${pill} bg-gold/15 text-gold ring-1 ring-gold/30`}>{m.college}</p>}
       {m.bio && <p className="mt-3 text-pretty text-[13.5px] leading-[1.6] text-dark-body">{m.bio}</p>}
       {Boolean(m.highlights?.length) && <ul className="mt-3 flex flex-wrap gap-1.5">{m.highlights!.map((c) => <li key={c} className="rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-dark-text">{c}</li>)}</ul>}
+      {Boolean(m.converted?.length) && (
+        <div className="mt-3">
+          <p className={label}>Converted</p>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {m.converted!.slice(0, 8).map((c) => <li key={c} className="rounded-md bg-gold/10 px-2 py-1 text-[11.5px] font-semibold text-gold ring-1 ring-gold/25">{c}</li>)}
+            {m.converted!.length > 8 && <li className="px-1 py-1 text-[11.5px] font-semibold text-dark-muted">+{m.converted!.length - 8} more</li>}
+          </ul>
+        </div>
+      )}
+      {m.examScores && <p className="tnum mt-3 text-[12px] font-semibold text-dark-text">{m.examScores}</p>}
+      {Boolean(m.goodFor?.length) && (
+        <div className="mt-3">
+          <p className={label}>Good for</p>
+          <p className="mt-1 text-[12.5px] leading-[1.55] text-dark-body">{m.goodFor!.join(" · ")}</p>
+        </div>
+      )}
       {(m.rating || (m.sessions ?? 0) > 0) && (
         <p className="tnum mt-auto border-t border-white/10 pt-3 text-[12px] font-semibold text-dark-text">
           {m.rating && <span>★ {m.rating.avg.toFixed(1)} <span className="font-normal text-dark-muted">({m.rating.count} ratings)</span></span>}

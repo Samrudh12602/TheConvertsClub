@@ -1,3 +1,4 @@
+import { FreeHelp } from "@/components/site/free-help";
 import { freeTestHref } from "@/components/site/free-test";
 import { currentUser } from "@/server/session";
 import { FOUNDER_ON } from "@/lib/about-flag";
@@ -70,6 +71,7 @@ export default async function HomePage() {
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-24 px-5 pb-16 sm:gap-32 sm:pb-24">
         <HomeValues />
         <HomeFaq items={homeFaqs(!soon)} />
+        <FreeHelp />
         <HomeFinal d={d} />
       </div>
       <MobileDock href={soon ? "/guidance" : "/packages"} label={soon ? "Book a guidance call" : "See interview prep"} />

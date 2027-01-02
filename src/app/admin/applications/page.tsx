@@ -46,6 +46,8 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                   <p className="type-label text-ink-faint">For their public card</p>
                   <p className="mt-1 text-[12px] leading-[1.5] text-ink-2">{a.bio}</p>
                   {a.highlights.length > 0 && <p className="mt-1 text-[11.5px] text-ink-faint">{a.highlights.join(" · ")}</p>}
+                  {a.examScores && <p className="mt-1 text-[11.5px] text-ink-faint">Scores: {a.examScores}</p>}
+                  {a.goodFor.length > 0 && <p className="mt-1 text-[11.5px] text-ink-faint">Good for: {a.goodFor.join(", ")}</p>}
                 </div>
               )}
               <p className="text-[11.5px] text-ink-faint">{a.email} · {a.phone} · {a.hoursPerWeek}h/wk · applied {fmtDate(a.createdAt)}</p>

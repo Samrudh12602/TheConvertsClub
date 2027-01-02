@@ -1,3 +1,4 @@
+import { FreeHelp } from "@/components/site/free-help";
 import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
 import { ComingSoon } from "@/components/site/snap-sections";
@@ -47,6 +48,7 @@ export default async function PackagesPage() {
       <SessionsSection all={all} />
       <PrepSteps />
       <div id="faq" className="scroll-mt-24"><PrepFaq /></div>
+      <FreeHelp />
       <PrepFinal guidance={guidance} />
     </DarkPage>
   );

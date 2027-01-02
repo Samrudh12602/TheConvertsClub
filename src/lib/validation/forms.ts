@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BIO_MAX, BIO_MIN, HIGHLIGHT_MAX } from "@/lib/mentor-card";
+import { BIO_MAX, BIO_MIN, HIGHLIGHT_MAX, SCORES_MAX } from "@/lib/mentor-card";
 
 const email = z.string().trim().pipe(z.email("Enter a valid email address"));
 
@@ -65,6 +65,7 @@ export const mentorApplicationSchema = z.object({
   highlight1: z.string().trim().max(HIGHLIGHT_MAX, `Keep it under ${HIGHLIGHT_MAX} characters`),
   highlight2: z.string().trim().max(HIGHLIGHT_MAX, `Keep it under ${HIGHLIGHT_MAX} characters`),
   highlight3: z.string().trim().max(HIGHLIGHT_MAX, `Keep it under ${HIGHLIGHT_MAX} characters`),
+  examScores: z.string().trim().max(SCORES_MAX, `Keep it under ${SCORES_MAX} characters`),
   linkedinUrl,
   hoursPerWeek: z
     .string()

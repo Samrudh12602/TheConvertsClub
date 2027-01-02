@@ -8,7 +8,8 @@ import { ArrowRight, Check, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { BIO_MAX, HIGHLIGHT_MAX } from "@/lib/mentor-card";
+import { GoodForPicker } from "@/components/site/tag-picker";
+import { BIO_MAX, HIGHLIGHT_MAX, SCORES_MAX } from "@/lib/mentor-card";
 import { mentorApplicationSchema, type MentorApplicationInput } from "@/lib/validation/forms";
 
 export function ApplyForm() {
@@ -16,6 +17,7 @@ export function ApplyForm() {
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoErr, setPhotoErr] = useState<string | null>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [goodFor, setGoodFor] = useState<string[]>([]);
   const {
     register,
     handleSubmit,
@@ -23,7 +25,7 @@ export function ApplyForm() {
     reset,
     setValue,
     control,
-  } = useForm<MentorApplicationInput>({ resolver: zodResolver(mentorApplicationSchema), mode: "onTouched", defaultValues: { bio: "", highlight1: "", highlight2: "", highlight3: "" } });
+  } = useForm<MentorApplicationInput>({ resolver: zodResolver(mentorApplicationSchema), mode: "onTouched", defaultValues: { bio: "", highlight1: "", highlight2: "", highlight3: "", examScores: "" } });
   const bio = useWatch({ control, name: "bio" });
 
   // The hours picker above sends its total here.
@@ -45,6 +47,7 @@ export function ApplyForm() {
     setResult(null);
     const fd = new FormData();
     Object.entries(data).forEach(([k, v]) => fd.set(k, String(v)));
+    goodFor.forEach((t) => fd.append("goodFor", t));
     fd.set("photo", file);
     const res = await fetch("/api/applications/submit", { method: "POST", body: fd });
     const j = (await res.json().catch(() => ({}))) as { error?: string };
@@ -55,6 +58,7 @@ export function ApplyForm() {
     }
     setResult({ ok: true, text: "Application received. We'll email you if we'd like to move forward." });
     reset();
+    setGoodFor([]);
     setPhotoName(null);
     fileInput.value = "";
   }
@@ -89,12 +93,12 @@ export function ApplyForm() {
             <legend className={group}>2 · Your admissions</legend>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
               <Field label="Institute and batch" placeholder="e.g. IIM Lucknow, 2026" error={errors.institute?.message} {...register("institute")} />
-              <Field label="Calls you converted" placeholder="Which ones, and in which season" error={errors.callsConverted?.message} {...register("callsConverted")} />
+              <Field label="B-schools you converted" placeholder="e.g. IIM Lucknow, XLRI, SIBM Pune" error={errors.callsConverted?.message} {...register("callsConverted")} />
             </div>
           </fieldset>
           <fieldset>
             <legend className={group}>3 · Your card on our Mentors page</legend>
-            <p className="-mt-1 mb-3 text-[12.5px] leading-[1.55] text-ink-muted">If you are accepted, students see these words next to your photo. You can change them later from your portal.</p>
+            <p className="-mt-1 mb-3 text-[12.5px] leading-[1.55] text-ink-muted">If you are accepted, students see this next to your photo, along with the B-schools you converted. You can change them later from your portal.</p>
             <label htmlFor="apply-bio" className="type-label mb-1.5 block text-ink-faint">Short bio</label>
             <textarea id="apply-bio" rows={3} maxLength={BIO_MAX} placeholder="e.g. Engineer and MBA student. I take stress rounds and help freshers tell their story well." aria-invalid={errors.bio ? true : undefined} className={`w-full rounded-lg border bg-white p-3 text-base leading-normal text-ink placeholder:text-ink-faint md:text-[13px] ${errors.bio ? "border-oxblood" : "border-line-strong"}`} {...register("bio")} />
             <div className="mt-1.5 flex justify-between gap-3 text-xs">
@@ -106,6 +110,8 @@ export function ApplyForm() {
               <Field label="Highlight 2 (optional)" maxLength={HIGHLIGHT_MAX} placeholder="e.g. Two years at Infosys" error={errors.highlight2?.message} {...register("highlight2")} />
               <Field label="Highlight 3 (optional)" maxLength={HIGHLIGHT_MAX} placeholder="e.g. National case competition winner" error={errors.highlight3?.message} {...register("highlight3")} />
             </div>
+            <div className="mt-3"><Field label="Your entrance-exam scores (optional)" maxLength={SCORES_MAX} placeholder="e.g. CAT 99.2, SNAP 99.5" error={errors.examScores?.message} {...register("examScores")} /></div>
+            <div className="mt-4"><GoodForPicker value={goodFor} onChange={setGoodFor} /></div>
           </fieldset>
           <fieldset>
             <legend className={group}>4 · Your time and photo</legend>

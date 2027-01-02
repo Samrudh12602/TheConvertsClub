@@ -72,7 +72,7 @@ export const legalDocs = async () => buildLegalDocs(await getPolicy());
 
 export type LegalSlug = LegalDocKey;
 
-export interface PublicMentor { id: string; name: string; college: string; bio: string; highlights?: string[]; photoSrc: string | null; demo?: boolean;
+export interface PublicMentor { id: string; name: string; college: string; bio: string; highlights?: string[]; converted?: string[]; examScores?: string | null; goodFor?: string[]; photoSrc: string | null; demo?: boolean;
   /** Only set once enough students have rated, so one rating never defines a mentor. */
   rating?: { avg: number; count: number } | null; sessions?: number }
 
@@ -90,7 +90,7 @@ const DEMO_MENTORS: PublicMentor[] = [
   { name: "The Converts Club team", college: "Admin", bio: "Runs the strategy calls and everything behind the scenes." },
 ].map((m, i) => ({ ...m, id: `demo-${i}`, photoSrc: null, demo: true }));
 
-/** Real ACTIVE, publicly-visible mentors, exposing name, photo, college, a short bio and its highlight lines only. Never tier. */
+/** Real ACTIVE, publicly-visible mentors, exposing name, photo, college, and what they wrote for their card (bio, highlights, schools converted, scores, tags). Never tier. */
 export async function getPublicMentors(): Promise<PublicMentor[]> {
   const rows = await db.mentorProfile.findMany({
     where: { status: "ACTIVE", publicVisible: true, isAdminMentor: false, user: { isDemo: false } },
@@ -114,6 +114,9 @@ export async function getPublicMentors(): Promise<PublicMentor[]> {
       college: m.college ?? "",
       bio: m.bio ?? "",
       highlights: m.highlights,
+      converted: m.convertedInstitutes,
+      examScores: m.examScores,
+      goodFor: m.goodFor,
       photoSrc: m.photoKey ? `/api/mentor-photo/${m.id}` : m.photoUrl,
     }));
   }

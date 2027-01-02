@@ -6,6 +6,7 @@ import { audit } from "@/server/audit";
 import { assertConfigWritable, type Actor } from "@/server/admin";
 import { adminInbox, sendEmail } from "@/server/email";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { toSchools } from "@/lib/mentor-card";
 import { tidyName } from "@/lib/format";
 import { issueTempPassword, TEMP_PASSWORD_DAYS } from "@/server/temp-password";
 import { createMentorCoupon } from "@/server/mentor-coupon";
@@ -111,6 +112,9 @@ export async function promoteApplication(actor: Actor, applicationId: string, ti
         college: app.institute,
         bio: app.bio,
         highlights: app.highlights,
+        convertedInstitutes: toSchools(app.callsConverted),
+        examScores: app.examScores,
+        goodFor: app.goodFor,
         linkedinUrl: app.linkedinUrl,
         photoKey: app.photoKey,
         status: "ACTIVE",
@@ -161,6 +165,8 @@ export interface SubmitApplicationInput {
   callsConverted: string;
   bio: string;
   highlights: string[];
+  examScores: string;
+  goodFor: string[];
   hoursPerWeek: number;
   linkedinUrl: string;
   termsIp?: string | null;
@@ -180,6 +186,8 @@ export async function submitApplication(input: SubmitApplicationInput) {
       callsConverted: input.callsConverted.trim(),
       bio: input.bio.trim(),
       highlights: input.highlights,
+      examScores: input.examScores.trim() || null,
+      goodFor: input.goodFor,
       hoursPerWeek: input.hoursPerWeek,
       linkedinUrl: input.linkedinUrl.trim(),
       termsVersion: LEGAL_VERSION,

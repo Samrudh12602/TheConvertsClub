@@ -12,7 +12,7 @@ import { ABOUT_ON } from "@/lib/about-flag";
 
 /** Pages already redesigned on the night base: they get the dark header. Add a path here when its page is converted. */
 /** Every public page is now on the night base, so the header is dark everywhere in the public area. */
-const DARK_PAGES = ["/", "/mocks", "/xat-mocks", "/guidance", "/packages", "/services", "/how-it-works", "/faq", "/mentors", "/results", "/contact", "/about", "/become-a-mentor"];
+const DARK_PAGES = ["/", "/mocks", "/xat-mocks", "/guidance", "/packages", "/services", "/how-it-works", "/faq", "/mentors", "/results", "/contact", "/about", "/become-a-mentor", "/free-call", "/practice"];
 
 const CAT_LINK = CAT_ON ? [{ href: "/cat-mocks", label: "CAT Mocks" }] : [];
 const ABOUT_LINK = ABOUT_ON ? [{ href: "/about", label: "About" }] : [];

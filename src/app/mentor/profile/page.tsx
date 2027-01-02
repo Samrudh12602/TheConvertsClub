@@ -60,7 +60,7 @@ export default async function Profile() {
         <p className="mb-3 text-[12.5px] leading-[1.6] text-ink-muted">Add your admit letters and exam results. Only you and the admin team can open them; they help us verify you converted.</p>
         <DocumentsPanel docs={rows} kinds={["ADMIT_LETTER", "CALL_LETTER", "EXAM_RESULT", "OTHER"]} defaultKind="ADMIT_LETTER" />
       </Panel>
-      <ProfileForm initial={{ bio: mentor.bio ?? "", highlights: mentor.highlights, meetingUrl: mentor.meetingUrl ?? "", status: mentor.status === "PAUSED" ? "PAUSED" : "ACTIVE" }} payoutMasked={mask(mentor.payoutEncrypted)} />
+      <ProfileForm initial={{ bio: mentor.bio ?? "", highlights: mentor.highlights, goodFor: mentor.goodFor, meetingUrl: mentor.meetingUrl ?? "", status: mentor.status === "PAUSED" ? "PAUSED" : "ACTIVE" }} payoutMasked={mask(mentor.payoutEncrypted)} />
       <Panel title={user.passwordHash ? "Change password" : "Set a password"} flush={false}>
         <SetPasswordForm hasPassword={Boolean(user.passwordHash)} />
       </Panel>

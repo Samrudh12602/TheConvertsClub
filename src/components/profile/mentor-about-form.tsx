@@ -21,7 +21,7 @@ export function MentorAboutForm({ initial }: { initial: { convertedInstitutes: s
   });
   return (
     <form className={cardCls} onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div><label htmlFor="mp-conv" className={labelCls}>Institutes you converted</label><textarea id="mp-conv" rows={2} className={areaCls} value={v.convertedInstitutes} onChange={(e) => setV({ ...v, convertedInstitutes: e.target.value })} placeholder="IIM Calcutta, XLRI Jamshedpur, FMS Delhi" /><p className="mt-1.5 text-xs text-ink-faint">Separate with commas. Shown to the admin team, not on the public page.</p></div>
+      <div><label htmlFor="mp-conv" className={labelCls}>Institutes you converted</label><textarea id="mp-conv" rows={2} className={areaCls} value={v.convertedInstitutes} onChange={(e) => setV({ ...v, convertedInstitutes: e.target.value })} placeholder="IIM Calcutta, XLRI Jamshedpur, FMS Delhi" /><p className="mt-1.5 text-xs text-ink-faint">Separate with commas. These and your scores are shown on your public card.</p></div>
       <div className={`${gridCls} mt-3`} style={gridStyle}>
         <Field label="Your entrance-exam scores" value={v.examScores} onChange={(e) => setV({ ...v, examScores: e.target.value })} placeholder="CAT 99.2 percentile, XAT 98" />
         <Field label="Company" value={v.company} onChange={(e) => setV({ ...v, company: e.target.value })} />

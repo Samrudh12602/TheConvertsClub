@@ -35,7 +35,7 @@ describe("checkoutDetailsSchema", () => {
 });
 
 describe("mentorApplicationSchema", () => {
-  const base = { name: "Rohit K", email: "r@x.in", phone: "9876543210", institute: "IIM L, 2026", callsConverted: "IIM A, 2025", linkedinUrl: "https://linkedin.com/in/rohitk", hoursPerWeek: "4", acceptTerms: true, bio: "I converted IIM A and take stress interviews.", highlight1: "", highlight2: "", highlight3: "" };
+  const base = { name: "Rohit K", email: "r@x.in", phone: "9876543210", institute: "IIM L, 2026", callsConverted: "IIM A, 2025", linkedinUrl: "https://linkedin.com/in/rohitk", hoursPerWeek: "4", acceptTerms: true, bio: "I converted IIM A and take stress interviews.", highlight1: "", highlight2: "", highlight3: "", examScores: "" };
   it("accepts a complete application", () => expect(mentorApplicationSchema.safeParse(base).success).toBe(true));
   it("needs a few lines of bio for the public card", () => {
     expect(mentorApplicationSchema.safeParse({ ...base, bio: "Too short" }).success).toBe(false);

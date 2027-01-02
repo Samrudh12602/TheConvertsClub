@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { BIO_MAX, BIO_MIN, HIGHLIGHT_MAX, toHighlights } from "@/lib/mentor-card";
+import { BIO_MAX, BIO_MIN, HIGHLIGHT_MAX, SCORES_MAX, toGoodFor, toHighlights } from "@/lib/mentor-card";
 import { rateLimit } from "@/server/ratelimit";
 import { MentorAdminError, submitApplication } from "@/server/mentors";
 
@@ -16,6 +16,7 @@ const schema = z.object({
   highlight1: z.string().trim().max(HIGHLIGHT_MAX).default(""),
   highlight2: z.string().trim().max(HIGHLIGHT_MAX).default(""),
   highlight3: z.string().trim().max(HIGHLIGHT_MAX).default(""),
+  examScores: z.string().trim().max(SCORES_MAX).default(""),
   linkedinUrl: z.url().refine((u) => /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(u), "Enter your LinkedIn profile URL"),
   hoursPerWeek: z.coerce.number().int().min(1).max(40),
   acceptTerms: z.literal("true", { error: "Please confirm and accept the Mentor Agreement to apply." }),
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { highlight1, highlight2, highlight3, ...data } = parsed.data;
-    await submitApplication({ ...data, highlights: toHighlights([highlight1, highlight2, highlight3]), termsIp: ip, photo: { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } });
+    await submitApplication({ ...data, highlights: toHighlights([highlight1, highlight2, highlight3]), goodFor: toGoodFor(fd.getAll("goodFor")), termsIp: ip, photo: { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } });
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof MentorAdminError) return NextResponse.json({ error: e.message }, { status: 400 });

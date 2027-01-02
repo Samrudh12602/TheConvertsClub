@@ -372,6 +372,8 @@ model MentorProfile {
   bio             String?
   /// Up to three short lines shown as chips under the bio on the public mentors page.
   highlights      String[]     @default([])
+  /// "Good for" tags on the public card, from GOOD_FOR in lib/mentor-card.
+  goodFor         String[]     @default([])
   college         String?
   batchYear       Int?
   meetingUrl      String?
@@ -379,9 +381,9 @@ model MentorProfile {
   photoKey        String?
   /// External photo URL, used only when photoKey is not set (e.g. admin pastes a link instead of uploading).
   photoUrl        String?
-  /// Institutes this mentor converted (their own list, shown to the admin; the public page uses `college`).
+  /// Institutes this mentor converted (their own list; shown on their public card).
   convertedInstitutes String[] @default([])
-  /// Their entrance-exam scores, in their own words ("CAT 99.2 percentile, XAT 98").
+  /// Their entrance-exam scores, in their own words ("CAT 99.2 percentile, XAT 98"). Shown on their public card.
   examScores      String?
   company         String?
   jobRole         String?
@@ -434,6 +436,8 @@ model MentorApplication {
   /// The applicant's own words for their public mentor card; copied to the profile on promotion.
   bio              String?
   highlights       String[]         @default([])
+  examScores       String?
+  goodFor          String[]         @default([])
   hoursPerWeek     Int
   linkedinUrl      String?
   /// Blob storage key for the submitted professional photo (private; admin-only view until promoted).
